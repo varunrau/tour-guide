@@ -1,0 +1,114 @@
+import SwiftUI
+
+struct LibraryView: View {
+    @Environment(Store.self) private var store
+    @State private var showAccount = false
+    @State private var enteringLink = false
+    @State private var link = ""
+    @State private var deleting: Listing?
+    @State private var failure: String?
+
+    var body: some View {
+        @Bindable var store = store
+        NavigationStack(path: $store.path) {
+            Group {
+                if store.library.isEmpty { empty } else { list }
+            }
+            .navigationTitle("Tours")
+            .navigationDestination(for: String.self) { TourView(id: $0) }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Account", systemImage: "person.crop.circle") { showAccount = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Add a tour", systemImage: "plus") {
+                        Button("Open a shared link", systemImage: "link") { enteringLink = true }
+                        Button("Create with an AI agent", systemImage: "sparkles") { showAccount = true }
+                    }
+                }
+            }
+            .sheet(isPresented: $showAccount) { AccountView() }
+            .alert("Open a shared link", isPresented: $enteringLink) {
+                TextField("https://\(API.host)/t/…", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button("Open") {
+                    let opened = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)).map(store.open) ?? false
+                    if !opened { failure = "That isn’t a tour link. It should look like https://\(API.host)/t/…" }
+                    link = ""
+                }
+                Button("Cancel", role: .cancel) { link = "" }
+            }
+            .confirmationDialog("Delete “\(deleting?.title ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, titleVisibility: .visible, presenting: deleting) { listing in
+                Button("Delete Tour", role: .destructive) { remove(listing) }
+            } message: { _ in Text("It will be deleted for everyone, and its link will stop working.") }
+            .failureAlert("That didn’t work", message: $failure)
+            .task(id: store.isSignedIn) { try? await store.refresh() }
+        }
+    }
+
+    private var list: some View {
+        ScrollView {
+            LazyVStack(spacing: 28) {
+                ForEach(store.library) { listing in
+                    NavigationLink(value: listing.id) { TourCard(listing: listing) }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            ShareLink(item: listing.shareUrl)
+                            if store.downloaded[listing.id] != nil {
+                                Button("Remove Download", systemImage: "arrow.down.circle.dotted") { store.removeDownload(listing.id) }
+                            }
+                            if listing.isOwner {
+                                Button("Delete Tour", systemImage: "trash", role: .destructive) { deleting = listing }
+                            } else {
+                                Button("Remove from Library", systemImage: "minus.circle", role: .destructive) { remove(listing) }
+                            }
+                        }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+        }
+        .refreshable {
+            do { try await store.refresh() } catch is CancellationError {} catch { failure = error.localizedDescription }
+        }
+    }
+
+    private var empty: some View {
+        ContentUnavailableView {
+            Label("No tours yet", systemImage: "headphones")
+        } description: {
+            Text("Ask your AI agent to make a tour of anywhere, or open a link someone shared with you.")
+        } actions: {
+            Button("Connect an Agent") { showAccount = true }.buttonStyle(.borderedProminent).controlSize(.large)
+            Button("Try a Sample Tour") { store.path = [API.sampleTourID] }.controlSize(.large)
+        }
+    }
+
+    private func remove(_ listing: Listing) {
+        Task { do { try await store.remove(listing) } catch { failure = error.localizedDescription } }
+    }
+}
+
+private struct TourCard: View {
+    @Environment(Store.self) private var store
+    let listing: Listing
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            MediaImage(url: store.coverURL(for: listing), maxPixels: 1200)
+                .aspectRatio(3 / 2, contentMode: .fit)
+                .overlay { if listing.coverMediaId == nil { Image(systemName: "map").font(.largeTitle).foregroundStyle(.secondary) } }
+                .clipShape(.rect(cornerRadius: 22))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(listing.title).font(.title3.bold()).fontDesign(.rounded)
+                HStack(spacing: 6) {
+                    Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
+                    if store.downloaded[listing.id] != nil {
+                        Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint).accessibilityLabel("Downloaded")
+                    }
+                }
+                .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(.rect)
+    }
+}

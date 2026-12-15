@@ -1,0 +1,71 @@
+name: TourGuide
+options:
+  bundleIdPrefix: com.varunrau
+  deploymentTarget:
+    iOS: '26.0'
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    DEVELOPMENT_TEAM: 2T4Z7K8TAX
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  TourGuide:
+    type: application
+    platform: iOS
+    sources: [TourGuide]
+    info:
+      path: TourGuide/Info.plist
+      properties:
+        CFBundleDisplayName: Tour Guide
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Shows where you are on the tour map. Your location stays on your phone.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.varunrau.tourguide
+            CFBundleURLSchemes: [tourguide]
+    entitlements:
+      path: TourGuide/TourGuide.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        com.apple.developer.associated-domains: ['applinks:tours.varunrau.com']
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.varunrau.tourguide
+        TARGETED_DEVICE_FAMILY: '1'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  TourGuideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [TourGuideTests]
+    dependencies:
+      - target: TourGuide
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  TourGuideUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [TourGuideUITests]
+    dependencies:
+      - target: TourGuide
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TourGuide:
+    build:
+      targets:
+        TourGuide: all
+    test:
+      targets: [TourGuideTests, TourGuideUITests]

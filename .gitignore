@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.local/
+.tools/
+build/
+DerivedData/
+xcuserdata/
+*.p8
+.DS_Store
+__pycache__/

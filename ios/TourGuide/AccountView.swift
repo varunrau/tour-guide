@@ -1,0 +1,167 @@
+import AuthenticationServices
+import SwiftUI
+
+struct AccountView: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var keys: [AgentKey] = []
+    @State private var newKey: NewAgentKey?
+    @State private var working = false
+    @State private var confirmingDelete = false
+    @State private var failure: String?
+
+    var body: some View {
+        NavigationStack {
+            Group { if store.isSignedIn { account } else { SignInView(failure: $failure) } }
+                .navigationTitle("Account")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+                .failureAlert("That didn’t work", message: $failure)
+                .sheet(item: $newKey, onDismiss: { Task { await loadKeys() } }) { ConnectView(key: $0) }
+        }
+    }
+
+    private var account: some View {
+        Form {
+            if let name = store.user?.name { Section { LabeledContent("Signed in as", value: name) } }
+            Section {
+                Button { connect() } label: {
+                    HStack { Label("Connect an Agent", systemImage: "sparkles"); Spacer(); if working { ProgressView() } }
+                }
+                .disabled(working)
+                ForEach(keys) { key in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(key.label)
+                        Text(key.lastUsedAt.map { "Last used \(Date(timeIntervalSince1970: $0 / 1000).formatted(.relative(presentation: .named)))" } ?? "Not used yet")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .swipeActions { Button("Revoke", role: .destructive) { revoke(key) } }
+                }
+            } header: { Text("AI agents") } footer: {
+                Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.")
+            }
+            Section {
+                Button("Sign Out") { Task { await store.signOut(); dismiss() } }
+                Button("Delete Account", role: .destructive) { confirmingDelete = true }
+            }
+        }
+        .task { await loadKeys() }
+        .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete Account", role: .destructive) {
+                attempt { try await store.deleteAccount(); dismiss() }
+            }
+        } message: { Text("This deletes every tour you’ve made, for everyone you shared it with. It can’t be undone.") }
+    }
+
+    private func attempt(_ action: @escaping () async throws -> Void) {
+        Task {
+            working = true
+            defer { working = false }
+            do { try await action() } catch { failure = error.localizedDescription }
+        }
+    }
+
+    private func loadKeys() async { if let k = try? await store.api.agentKeys() { keys = k } }
+
+    private func connect() {
+        attempt { newKey = try await store.api.createAgentKey(label: "Agent added \(Date.now.formatted(date: .abbreviated, time: .shortened))") }
+    }
+
+    private func revoke(_ key: AgentKey) {
+        attempt { try await store.api.revokeAgentKey(key.id); await loadKeys() }
+    }
+}
+
+private struct SignInView: View {
+    @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
+    @Binding var failure: String?
+    @State private var nonce = ""
+    @State private var working = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "headphones").font(.system(size: 54)).foregroundStyle(.tint)
+            Text("Make your own tours").font(.title.bold()).fontDesign(.rounded)
+            Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
+                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Spacer()
+            SignInWithAppleButton(.signIn) { request in
+                nonce = UUID().uuidString + UUID().uuidString
+                request.requestedScopes = [.fullName]
+                request.nonce = sha256(nonce)
+            } onCompletion: { finish($0) }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 52)
+            .clipShape(.capsule)
+            .disabled(working)
+            .opacity(working ? 0.5 : 1)
+        }
+        .padding(24)
+    }
+
+    private func finish(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code != .canceled { failure = error.localizedDescription }
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
+                failure = "Apple didn’t return a sign-in token."
+                return
+            }
+            let name = credential.fullName.map { $0.formatted() }.flatMap { $0.isEmpty ? nil : $0 }
+            Task {
+                working = true
+                defer { working = false }
+                do { try await store.signIn(identityToken: token, nonce: nonce, name: name) } catch { failure = error.localizedDescription }
+            }
+        }
+    }
+}
+
+/// Everything an agent needs, shown once because the server keeps only a hash of the key.
+struct ConnectView: View {
+    @Environment(\.dismiss) private var dismiss
+    let key: NewAgentKey
+    @State private var copied: String?
+
+    private var instructions: String {
+        """
+        Use Tour Guide to make me a self-guided audio tour of [PLACE].
+
+        Connect to the MCP server at \(API.origin.absoluteString)/mcp with the header "Authorization: Bearer \(key.key)".
+        If you can't use MCP, use the REST API with the same header. Documentation for both: \(API.origin.absoluteString)/docs
+
+        When you're done, send me the share link.
+        """
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(instructions).font(.callout).textSelection(.enabled)
+                    copyButton("Copy Instructions", instructions)
+                } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.") }
+                Section {
+                    copyButton("Copy MCP Address", "\(API.origin.absoluteString)/mcp/\(key.key)")
+                } header: { Text("Apps that only ask for a URL") } footer: {
+                    Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.")
+                }
+                Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.") }
+            }
+            .navigationTitle("Connect an Agent")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }
+        .interactiveDismissDisabled(copied == nil)
+    }
+
+    private func copyButton(_ title: String, _ value: String) -> some View {
+        Button { UIPasteboard.general.string = value; copied = title } label: {
+            Label(copied == title ? "Copied" : title, systemImage: copied == title ? "checkmark" : "doc.on.doc")
+        }
+    }
+}

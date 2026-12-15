@@ -1,0 +1,286 @@
+import MapKit
+import SwiftUI
+
+struct MapScreen: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let tour: Tour
+    let basemap: Basemap?
+    @State private var selection: String?
+    @State private var playing: TourView.StopSelection?
+    @State private var location = LocationPermission()
+
+    var body: some View {
+        NavigationStack {
+            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, showsUser: location.granted, selection: $selection)
+                .ignoresSafeArea()
+                .safeAreaInset(edge: .bottom) { card }
+                .navigationTitle(tour.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+                .fullScreenCover(item: $playing) { StopPager(tour: tour, startingAt: $0.id) }
+                .onAppear { location.request() }
+        }
+    }
+
+    @ViewBuilder private var card: some View {
+        if let i = tour.stops.firstIndex(where: { $0.id == selection }) {
+            let stop = tour.stops[i]
+            Button { playing = .init(id: stop.id) } label: {
+                HStack(spacing: 14) {
+                    StopBadge(number: i + 1)
+                    VStack(alignment: .leading) {
+                        Text(stop.title).font(.headline)
+                        Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
+                }
+                .multilineTextAlignment(.leading)
+                .padding(16)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+            .padding(.horizontal, 12)
+        }
+    }
+}
+
+@Observable
+final class LocationPermission: NSObject, CLLocationManagerDelegate {
+    private(set) var granted = false
+    private let manager = CLLocationManager()
+
+    func request() {
+        manager.delegate = self
+        manager.requestWhenInUseAuthorization()
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let ok = [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus)
+        Task { @MainActor in granted = ok }
+    }
+}
+
+/// Apple's map when online. Offline, the same map view draws the tour's own saved streets instead.
+struct TourMap: UIViewRepresentable {
+    let stops: [Stop]
+    let basemap: Basemap?
+    let offline: Bool
+    let interactive: Bool
+    var showsUser = false
+    @Binding var selection: String?
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.delegate = context.coordinator
+        map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
+        map.isPitchEnabled = false
+        map.showsCompass = interactive
+        if interactive {
+            let tracking = MKUserTrackingButton(mapView: map)
+            tracking.translatesAutoresizingMaskIntoConstraints = false
+            tracking.backgroundColor = .systemBackground
+            tracking.layer.cornerRadius = 12
+            map.addSubview(tracking)
+            NSLayoutConstraint.activate([
+                tracking.trailingAnchor.constraint(equalTo: map.safeAreaLayoutGuide.trailingAnchor, constant: -14),
+                tracking.topAnchor.constraint(equalTo: map.safeAreaLayoutGuide.topAnchor, constant: 60),
+                tracking.widthAnchor.constraint(equalToConstant: 44), tracking.heightAnchor.constraint(equalToConstant: 44),
+            ])
+        }
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        let c = context.coordinator
+        c.parent = self
+        if c.stops != stops { c.show(stops, on: map) }
+        c.setOffline(offline && basemap != nil ? basemap : nil, on: map)
+        if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
+    }
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        var parent: TourMap
+        private(set) var stops: [Stop] = []
+        private var offlineOverlays: [MKOverlay] = []
+        private var labels: [PlaceLabel] = []
+        private var credit: UILabel?
+
+        init(_ parent: TourMap) { self.parent = parent }
+
+        func show(_ stops: [Stop], on map: MKMapView) {
+            self.stops = stops
+            map.removeAnnotations(map.annotations.filter { $0 is StopPin })
+            let pins = stops.enumerated().map { StopPin(stop: $1, number: $0 + 1) }
+            map.addAnnotations(pins)
+            // Frame the stops, but never closer than about 300 m across.
+            var rect = pins.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1.coordinate), size: .init(width: 1, height: 1))) }
+            guard !rect.isNull else { return }
+            let least = 300 * MKMapPointsPerMeterAtLatitude(pins[0].coordinate.latitude)
+            rect = rect.insetBy(dx: min(0, (rect.width - least) / 2), dy: min(0, (rect.height - least) / 2))
+            let edge: CGFloat = parent.interactive ? 60 : 36
+            map.setVisibleMapRect(rect, edgePadding: .init(top: edge + 10, left: edge, bottom: edge, right: edge), animated: false)
+        }
+
+        func setOffline(_ basemap: Basemap?, on map: MKMapView) {
+            guard (basemap != nil) != !offlineOverlays.isEmpty else { return }
+            map.removeOverlays(offlineOverlays)
+            map.removeAnnotations(labels)
+            credit?.removeFromSuperview()
+            map.pointOfInterestFilter = basemap == nil ? .includingAll : .excludingAll
+            offlineOverlays = []; labels = []; credit = nil
+            guard let basemap else { return }
+
+            // Combining each kind into one overlay keeps thousands of buildings fast.
+            let blank = BlankTiles(urlTemplate: nil)
+            blank.canReplaceMapContent = true
+            var overlays: [MKOverlay] = [blank]
+            for kind in [Basemap.Kind.park, .water, .building] {
+                let shapes = (basemap.areas[kind] ?? []).map { shape in
+                    MKPolygon(coordinates: shape.outline, count: shape.outline.count,
+                              interiorPolygons: shape.holes.map { MKPolygon(coordinates: $0, count: $0.count) })
+                }
+                if !shapes.isEmpty { overlays.append(Shapes(shapes, kind: kind)) }
+            }
+            for kind in [Basemap.Kind.path, .road, .rail] {
+                let lines = (basemap.lines[kind] ?? []).map { MKPolyline(coordinates: $0, count: $0.count) }
+                if !lines.isEmpty { overlays.append(Lines(lines, kind: kind)) }
+            }
+            offlineOverlays = overlays
+            map.addOverlays(overlays, level: .aboveRoads)
+
+            labels = basemap.labels.map(PlaceLabel.init)
+            map.addAnnotations(labels)
+
+            let label = UILabel()
+            label.text = Basemap.attribution
+            label.font = .systemFont(ofSize: 10)
+            label.textColor = .secondaryLabel
+            label.translatesAutoresizingMaskIntoConstraints = false
+            map.addSubview(label)
+            NSLayoutConstraint.activate([label.trailingAnchor.constraint(equalTo: map.trailingAnchor, constant: -12),
+                                         label.bottomAnchor.constraint(equalTo: map.safeAreaLayoutGuide.bottomAnchor, constant: -6)])
+            credit = label
+        }
+
+        func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            switch overlay {
+            case let tiles as MKTileOverlay: return MKTileOverlayRenderer(tileOverlay: tiles)
+            case let shapes as Shapes:
+                let r = MKMultiPolygonRenderer(multiPolygon: shapes)
+                r.fillColor = switch shapes.kind {
+                case .water: UIColor(light: 0xA9D3E8, dark: 0x1D3F52)
+                case .park: UIColor(light: 0xCFE6CB, dark: 0x1E3626)
+                default: UIColor(light: 0xDAD6CD, dark: 0x36403D)
+                }
+                return r
+            case let lines as Lines:
+                let r = MKMultiPolylineRenderer(multiPolyline: lines)
+                r.lineCap = .round
+                switch lines.kind {
+                case .road: r.strokeColor = UIColor(light: 0xFFFFFF, dark: 0x57635F); r.lineWidth = 5
+                case .rail: r.strokeColor = UIColor(light: 0x9C9C9C, dark: 0x777777); r.lineWidth = 1.5
+                default: r.strokeColor = UIColor(light: 0xB9A88C, dark: 0x6B6250); r.lineWidth = 1; r.lineDashPattern = [2, 3]
+                }
+                return r
+            default: return MKOverlayRenderer(overlay: overlay)
+            }
+        }
+
+        func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            if let pin = annotation as? StopPin {
+                let view = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
+                view.glyphText = "\(pin.number)"
+                view.markerTintColor = UIColor(named: "AccentColor")
+                view.glyphTintColor = .systemBackground
+                view.displayPriority = .required
+                view.zPriority = .max
+                view.titleVisibility = parent.interactive ? .adaptive : .hidden
+                return view
+            }
+            if let place = annotation as? PlaceLabel {
+                let view = MKAnnotationView(annotation: place, reuseIdentifier: nil)
+                let label = UILabel()
+                label.text = place.name
+                label.font = .systemFont(ofSize: 11, weight: .medium)
+                label.textColor = .secondaryLabel
+                label.sizeToFit()
+                view.frame = label.bounds
+                view.addSubview(label)
+                view.displayPriority = .defaultLow
+                view.collisionMode = .rectangle
+                view.isEnabled = false
+                return view
+            }
+            return nil
+        }
+
+        func mapView(_ map: MKMapView, didSelect annotation: MKAnnotation) {
+            if let pin = annotation as? StopPin { parent.selection = pin.id }
+        }
+
+        func mapView(_ map: MKMapView, didDeselect annotation: MKAnnotation) {
+            if let pin = annotation as? StopPin, parent.selection == pin.id { parent.selection = nil }
+        }
+    }
+}
+
+private final class StopPin: NSObject, MKAnnotation {
+    let id: String
+    let number: Int
+    let coordinate: CLLocationCoordinate2D
+    let title: String?
+    init(stop: Stop, number: Int) {
+        id = stop.id
+        self.number = number
+        coordinate = stop.coordinate
+        title = stop.title
+    }
+}
+
+private final class PlaceLabel: NSObject, MKAnnotation {
+    let name: String
+    let coordinate: CLLocationCoordinate2D
+    init(_ label: Basemap.Label) {
+        name = label.name
+        coordinate = label.coordinate
+    }
+}
+
+nonisolated private final class Shapes: MKMultiPolygon {
+    let kind: Basemap.Kind
+    init(_ polygons: [MKPolygon], kind: Basemap.Kind) { self.kind = kind; super.init(polygons) }
+}
+
+nonisolated private final class Lines: MKMultiPolyline {
+    let kind: Basemap.Kind
+    init(_ lines: [MKPolyline], kind: Basemap.Kind) { self.kind = kind; super.init(lines) }
+}
+
+/// Plain ground that covers Apple's map, which is empty without a connection. MapKit loads tiles off the main thread.
+nonisolated private final class BlankTiles: MKTileOverlay {
+    private static func tile(_ color: UIColor) -> Data {
+        UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { color.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+    }
+    private static let light = tile(UIColor(red: 0.95, green: 0.945, blue: 0.925, alpha: 1))
+    private static let dark = tile(UIColor(red: 0.09, green: 0.125, blue: 0.115, alpha: 1))
+    private let isDark = UITraitCollection.current.userInterfaceStyle == .dark
+
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) {
+        result(isDark ? Self.dark : Self.light, nil)
+    }
+}
+
+private extension UIColor {
+    convenience init(light: Int, dark: Int) {
+        func color(_ hex: Int) -> UIColor {
+            UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        let (l, d) = (color(light), color(dark))
+        self.init { @Sendable in $0.userInterfaceStyle == .dark ? d : l }
+    }
+}

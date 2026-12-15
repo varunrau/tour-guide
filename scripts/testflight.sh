@@ -1,0 +1,25 @@
+#!/bin/bash
+# Archive Tour Guide, upload it to TestFlight for internal testing, and wait for Apple to process it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+asc() { python3 scripts/asc.py "$@"; }
+auth=(-allowProvisioningUpdates -authenticationKeyPath "$(asc config key_path)"
+  -authenticationKeyID "$(asc config key_id)" -authenticationKeyIssuerID "$(asc config issuer_id)")
+build=$(asc next-build)
+out=".tools/testflight/$build"
+mkdir -p "$out"
+xcodegen="$(command -v xcodegen || echo .tools/xcodegen/bin/xcodegen)"
+"$xcodegen" --quiet --spec ios/project.yml
+
+fail() { grep -iE "error" "$1" | sort -u | head -20 >&2 || true; echo "Failed. Full log: $1" >&2; exit 1; }
+
+xcodebuild -project ios/TourGuide.xcodeproj -scheme TourGuide -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath "$out/TourGuide.xcarchive" -derivedDataPath .tools/dd-release "${auth[@]}" \
+  CURRENT_PROJECT_VERSION="$build" archive > "$out/archive.log" 2>&1 || fail "$out/archive.log"
+echo "Archived build $build"
+xcodebuild -exportArchive -archivePath "$out/TourGuide.xcarchive" -exportOptionsPlist ios/ExportOptions.plist \
+  -exportPath "$out/export" "${auth[@]}" > "$out/upload.log" 2>&1 || fail "$out/upload.log"
+echo "Uploaded build $build. Waiting for Apple to process it..."
+asc wait "$build"
+echo "Build $build is on TestFlight."

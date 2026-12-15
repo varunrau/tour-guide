@@ -1,0 +1,52 @@
+# Tour Guide
+
+Self-guided audio tours made by your AI agent. Give an agent the MCP server or API, ask for a tour of anywhere, and follow it on your phone with a map, photos and voice notes, including offline.
+
+- **Agent docs:** https://tours.varunrau.com/docs (also [OpenAPI](https://tours.varunrau.com/openapi.json))
+- **MCP server:** `https://tours.varunrau.com/mcp`
+
+## How it works
+
+1. Sign in with Apple in the app, then go to **Account > Connect an Agent** and paste the instructions to your agent.
+2. The agent creates the tour: stops with coordinates, text, images and voice notes.
+3. Open the tour in the app and download it. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
+
+If a stop has no voice note, the phone reads its text aloud. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `server/` | Cloudflare Worker with D1 (data) and Workers KV (files). REST, MCP, share pages and docs. |
+| `server/src/ops.ts` | Every operation, defined once. REST routes, MCP tools, docs and OpenAPI are all generated from it. |
+| `ios/` | SwiftUI app for iOS 26 and later. `project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen). |
+| `scripts/` | TestFlight upload, sample tour, app icon. |
+
+## Develop
+
+```sh
+cd server
+npm install
+npm test
+npm run deploy        # applies database migrations, then deploys
+
+xcodegen --spec ios/project.yml && open ios/TourGuide.xcodeproj
+```
+
+The app's tests download the live sample tour, so they need a connection.
+
+To run your own copy, change the domain, database and KV ids in `server/wrangler.jsonc`, and the bundle ID, team and domain in `ios/project.yml`, `ios/ExportOptions.plist`, `scripts/asc.py` and `ios/TourGuide/API.swift`.
+
+## Release to TestFlight
+
+`bash scripts/testflight.sh` archives, uploads and waits for processing. It needs an app record in App Store Connect and `.local/asc.json`:
+
+```json
+{ "key_id": "...", "issuer_id": "...", "key_path": "~/.appstoreconnect/private_keys/AuthKey_XXXX.p8" }
+```
+
+## Limits
+
+Files can be up to 25 MB, the most Workers KV allows for one value. Tours can have up to 200 stops.
+
+Offline map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, available under the [ODbL](https://www.openstreetmap.org/copyright).

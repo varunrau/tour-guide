@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Tiny App Store Connect API helper for Tour Guide.
+
+  asc.py next-build        # one more than the newest uploaded build
+  asc.py wait BUILD        # wait until BUILD has finished processing
+  asc.py app               # the app's App Store Connect id
+  asc.py config NAME       # a value from .local/asc.json
+  asc.py get PATH          # raw GET, e.g. /v1/apps
+
+Reads .local/asc.json: key_id, issuer_id and key_path (the .p8 file).
+"""
+import base64, json, os, subprocess, sys, time, urllib.error, urllib.request
+
+CONFIG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.local/asc.json")))
+KEY_ID = CONFIG["key_id"]
+ISSUER = CONFIG["issuer_id"]
+BUNDLE = "com.varunrau.tourguide"
+KEY = os.path.expanduser(CONFIG["key_path"])
+
+
+def b64(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def der_to_raw(der: bytes) -> bytes:
+    """ECDSA signature: DER SEQUENCE(INTEGER r, INTEGER s) -> 64-byte r||s, as JWT wants."""
+    i = 2 if der[1] < 0x80 else 3
+    out = b""
+    for _ in range(2):
+        assert der[i] == 2
+        n = der[i + 1]
+        out += der[i + 2:i + 2 + n].lstrip(b"\0").rjust(32, b"\0")
+        i += 2 + n
+    return out
+
+
+def token() -> str:
+    now = int(time.time())
+    header = {"alg": "ES256", "kid": KEY_ID, "typ": "JWT"}
+    claims = {"iss": ISSUER, "aud": "appstoreconnect-v1", "iat": now, "exp": now + 1000}
+    signing = f"{b64(json.dumps(header).encode())}.{b64(json.dumps(claims).encode())}"
+    der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", KEY], input=signing.encode(),
+                         capture_output=True, check=True).stdout
+    return f"{signing}.{b64(der_to_raw(der))}"
+
+
+def call(path: str, method: str = "GET", body=None):
+    req = urllib.request.Request(
+        "https://api.appstoreconnect.apple.com" + path, method=method,
+        data=json.dumps(body).encode() if body else None,
+        headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"{}")
+
+
+def app_id():
+    status, data = call(f"/v1/apps?filter[bundleId]={BUNDLE}&fields[apps]=name,bundleId")
+    if status != 200:
+        sys.exit(f"App Store Connect error {status}: {data}")
+    # The filter matches prefixes, so insist on the exact bundle id.
+    hit = [a["id"] for a in data["data"] if a["attributes"]["bundleId"] == BUNDLE]
+    if not hit:
+        sys.exit(f"No App Store Connect app for {BUNDLE}. Create it at https://appstoreconnect.apple.com/apps")
+    return hit[0]
+
+
+def builds(limit=200):
+    status, data = call(f"/v1/builds?filter[app]={app_id()}&limit={limit}&fields[builds]=version,processingState")
+    if status != 200:
+        sys.exit(f"App Store Connect error {status}: {data}")
+    return [b["attributes"] for b in data["data"]]
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "next-build":
+        print(max((int(b["version"]) for b in builds() if b["version"].isdigit()), default=0) + 1)
+    elif cmd == "wait":
+        want = sys.argv[2]
+        deadline = time.time() + 30 * 60
+        while time.time() < deadline:
+            state = next((b["processingState"] for b in builds() if b["version"] == want), "NOT_LISTED_YET")
+            if state == "VALID":
+                return
+            if state in ("FAILED", "INVALID"):
+                sys.exit(f"Build {want} failed processing: {state}")
+            time.sleep(20)
+        sys.exit(f"Timed out waiting for build {want}")
+    elif cmd == "app":
+        print(app_id())
+    elif cmd == "config":
+        print(os.path.expanduser(CONFIG[sys.argv[2]]))
+    elif cmd == "get":
+        print(json.dumps(call(sys.argv[2])[1], indent=1))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

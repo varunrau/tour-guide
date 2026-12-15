@@ -1,0 +1,166 @@
+import { applyD1Migrations } from 'cloudflare:test'
+import { env } from 'cloudflare:workers'
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { issueToken, signInWithApple } from '../src/auth'
+import worker from '../src/index'
+import { sha256 } from '../src/util'
+
+let alice, bob, aliceSession
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+const MP3 = Uint8Array.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0])
+const stop = (title, lat = 51.5, lng = -0.14) => ({ title, lat, lng, text: `About ${title}` })
+
+const raw = (method, path, { key, body, headers = {} } = {}) => worker.fetch(new Request(`https://tours.test${path}`, {
+  method, body, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), ...headers },
+}), env)
+const call = async (method, path, key, body) => {
+  const res = await raw(method, path, { key, body: body && JSON.stringify(body) })
+  return { status: res.status, data: await res.json() }
+}
+const rpc = async (method, params, path = '/mcp', key = alice) =>
+  (await raw('POST', path, { key, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()
+const tool = async (name, args) => {
+  const { result } = await rpc('tools/call', { name, arguments: args })
+  return result.isError ? result : JSON.parse(result.content[0].text)
+}
+
+beforeAll(async () => {
+  await applyD1Migrations(env.DB, env.MIGRATIONS)
+  for (const u of ['alice', 'bob']) await env.DB.prepare('INSERT INTO users VALUES (?,?,?,0)').bind(u, `sub-${u}`, u).run()
+  alice = (await issueToken(env, 'alice', 'agent', 'test')).secret
+  aliceSession = (await issueToken(env, 'alice', 'session')).secret
+  bob = (await issueToken(env, 'bob', 'agent', 'test')).secret
+})
+
+describe('sign in with Apple', () => {
+  const setup = async () => {
+    const { publicKey, privateKey } = await generateKeyPair('RS256')
+    const keys = createLocalJWKSet({ keys: [{ ...await exportJWK(publicKey), kid: 'k', alg: 'RS256' }] })
+    const sign = async (o = {}) => new SignJWT({ nonce: await sha256('a-long-raw-nonce') }).setProtectedHeader({ alg: 'RS256', kid: 'k' })
+      .setIssuer('https://appleid.apple.com').setSubject('apple-1').setAudience(o.aud ?? env.APPLE_BUNDLE_ID).setExpirationTime(o.exp ?? '5m').sign(privateKey)
+    return { keys, sign }
+  }
+  it('creates one account per Apple ID and keeps the name', async () => {
+    const { keys, sign } = await setup()
+    const a = await signInWithApple(env, { identity_token: await sign(), nonce: 'a-long-raw-nonce', name: 'Ana' }, keys)
+    const b = await signInWithApple(env, { identity_token: await sign(), nonce: 'a-long-raw-nonce' }, keys)
+    expect(b.user).toEqual({ id: a.user.id, name: 'Ana' })
+    expect((await call('GET', '/v1/me', b.token)).data.name).toBe('Ana')
+  })
+  it('rejects another app, an expired token, and a wrong nonce', async () => {
+    const { keys, sign } = await setup()
+    const nonce = 'a-long-raw-nonce'
+    await expect(signInWithApple(env, { identity_token: await sign({ aud: 'other.app' }), nonce }, keys)).rejects.toThrow()
+    await expect(signInWithApple(env, { identity_token: await sign({ exp: '-5m' }), nonce }, keys)).rejects.toThrow()
+    await expect(signInWithApple(env, { identity_token: await sign(), nonce: 'some-other-nonce!' }, keys)).rejects.toThrow()
+  })
+})
+
+describe('tours', () => {
+  it('builds a whole tour over MCP', async () => {
+    const t = await tool('create_tour', { title: 'Palace', place: 'London', stops: [stop('One'), stop('Two')] })
+    expect(t.stops.map(s => s.title)).toEqual(['One', 'Two'])
+    const after = await tool('add_stops', { tour_id: t.id, stops: [stop('Three')] })
+    const ids = after.stops.map(s => s.id)
+    const sorted = await tool('reorder_stops', { tour_id: t.id, stop_ids: [ids[2], ids[0], ids[1]] })
+    expect(sorted.stops.map(s => s.title)).toEqual(['Three', 'One', 'Two'])
+    const edited = await tool('update_stop', { tour_id: t.id, stop_id: ids[0], title: 'Uno' })
+    expect(edited.stops[1]).toMatchObject({ title: 'Uno', text: 'About One', lat: 51.5 })
+    const img = await tool('add_media', { tour_id: t.id, stop_id: ids[0], kind: 'image', data_base64: btoa(String.fromCharCode(...PNG)), credit: 'Me' })
+    const up = await tool('create_upload', { tour_id: t.id, stop_id: ids[0], kind: 'audio', caption: 'Hello' })
+    const path = new URL(up.upload_url).pathname
+    expect((await raw('PUT', path, { body: 'not audio' })).status).toBe(415)
+    expect((await raw('PUT', path, { body: MP3 })).status).toBe(200) // still usable after a bad attempt
+    expect((await raw('PUT', path, { body: MP3 })).status).toBe(404) // but only once
+    const full = await tool('get_tour', { tour_id: t.id })
+    expect(full.cover_media_id).toBe(img.id)
+    expect(full.stops[1].media.map(m => [m.kind, m.mime])).toEqual([['image', 'image/png'], ['audio', 'audio/mpeg']])
+    expect(full.revision).toBeGreaterThan(t.revision)
+  })
+
+  it('lets anyone read by link, and edit unless the owner turns that off', async () => {
+    const { data: t } = await call('POST', '/v1/tours', alice, { title: '<script>x</script>', stops: [stop('A')] })
+    expect((await call('GET', `/v1/tours/${t.id}`)).data).toMatchObject({ id: t.id, is_owner: false, anyone_can_edit: true })
+    expect((await call('GET', `/v1/tours/${t.id}`, alice)).data.is_owner).toBe(true)
+    expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('<script>')
+    expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { title: 'Better' })).data).toMatchObject({ title: 'Better', is_owner: false })
+    expect((await call('POST', `/v1/tours/${t.id}/stops`, bob, { stops: [stop('B')] })).data.stops).toHaveLength(2)
+    // Still the owner's alone: deleting the tour and this setting.
+    expect((await call('DELETE', `/v1/tours/${t.id}`, bob)).status).toBe(403)
+    expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { anyone_can_edit: false })).status).toBe(403)
+    expect((await call('PATCH', `/v1/tours/${t.id}`, null, { title: 'x' })).status).toBe(401)
+    expect((await call('PATCH', `/v1/tours/${t.id}`, alice, { anyone_can_edit: false })).data.anyone_can_edit).toBe(false)
+    expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { title: 'mine' })).status).toBe(403)
+    expect((await call('POST', `/v1/tours/${t.id}/uploads`, bob, { kind: 'audio' })).status).toBe(403)
+    // The path decides which tour is edited, not the body.
+    const { data: other } = await call('POST', '/v1/tours', bob, { title: 'Bob' })
+    expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { tour_id: other.id, title: 'mine' })).status).toBe(403)
+  })
+
+  it('explains invalid input', async () => {
+    expect((await tool('create_tour', { title: 'T', stops: [{ title: 'S', lat: 120, lng: 0 }] }))).toMatchObject({ isError: true })
+    const r = await call('POST', '/v1/tours', alice, { titel: 'T' })
+    expect(r.status).toBe(400)
+    expect(r.data.error).toContain('title')
+  })
+
+  it('serves byte ranges and deletes files with their tour', async () => {
+    const { data: t } = await call('POST', '/v1/tours', alice, { title: 'T' })
+    const { data: m } = await call('POST', `/v1/tours/${t.id}/media`, alice, { kind: 'image', data_base64: btoa(String.fromCharCode(...PNG)) })
+    const part = await raw('GET', `/media/${m.id}`, { headers: { range: 'bytes=1-3' } })
+    expect([part.status, part.headers.get('content-range'), await part.text()]).toEqual([206, 'bytes 1-3/12', 'PNG'])
+    expect((await raw('GET', `/media/${m.id}`, { headers: { range: 'bytes=99-' } })).status).toBe(416)
+    await call('DELETE', `/v1/tours/${t.id}`, alice)
+    expect(await env.MEDIA.get(`media/${m.id}`)).toBeNull()
+  })
+
+  it('refuses to import from private addresses', async () => {
+    const { data: t } = await call('POST', '/v1/tours', alice, { title: 'T' })
+    for (const url of ['http://example.com/a.png', 'https://127.0.0.1/a', 'https://localhost/a', 'https://[::1]/a', 'https://x.internal/a']) {
+      expect((await call('POST', `/v1/tours/${t.id}/media`, alice, { kind: 'image', url })).status).toBe(400)
+    }
+  })
+})
+
+describe('accounts', () => {
+  it('saves shared tours', async () => {
+    const { data: t } = await call('POST', '/v1/tours', bob, { title: 'Shared' })
+    await call('PUT', `/v1/saved/${t.id}`, aliceSession)
+    expect((await call('GET', '/v1/tours', aliceSession)).data.tours.find(x => x.id === t.id)).toMatchObject({ is_owner: false, author: 'bob' })
+    await call('DELETE', `/v1/saved/${t.id}`, aliceSession)
+    expect((await call('GET', '/v1/tours', aliceSession)).data.tours.some(x => x.id === t.id)).toBe(false)
+  })
+  it('creates and revokes agent keys, which cannot manage the account', async () => {
+    const { data: k } = await call('POST', '/v1/agent-keys', aliceSession, { label: 'Claude' })
+    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(12)
+    expect((await call('GET', '/v1/agent-keys', k.key)).status).toBe(404)
+    expect((await call('DELETE', '/v1/me', k.key)).status).toBe(404)
+    await call('DELETE', `/v1/agent-keys/${k.id}`, aliceSession)
+    expect((await call('GET', '/v1/tours', k.key)).status).toBe(401)
+  })
+  it('deletes an account with everything in it', async () => {
+    await env.DB.prepare("INSERT INTO users VALUES ('carl','sub-carl','carl',0)").run()
+    const key = (await issueToken(env, 'carl', 'session')).secret
+    const { data: t } = await call('POST', '/v1/tours', key, { title: 'T', stops: [stop('A')] })
+    await call('DELETE', '/v1/me', key)
+    expect((await call('GET', `/v1/tours/${t.id}`)).status).toBe(404)
+    expect((await call('GET', '/v1/me', key)).status).toBe(401)
+  })
+})
+
+it('speaks MCP', async () => {
+  expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).result).toMatchObject({ protocolVersion: '2025-06-18', serverInfo: { name: 'tour-guide' } })
+  expect((await rpc('nope')).error.code).toBe(-32601)
+  expect((await raw('POST', '/mcp', { key: alice, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })).status).toBe(202)
+  expect((await raw('GET', '/mcp', { key: alice })).status).toBe(405)
+  expect((await raw('POST', '/mcp', { body: '{}' })).status).toBe(401)
+})
+
+it('documents every operation', async () => {
+  const text = await (await raw('GET', '/docs')).text()
+  const { data: spec } = await call('GET', '/openapi.json')
+  const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
+  expect(ids).toHaveLength(13)
+  for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
+})

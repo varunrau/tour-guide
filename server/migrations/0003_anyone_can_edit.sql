@@ -1,0 +1,1 @@
+ALTER TABLE tours ADD COLUMN anyone_can_edit INTEGER NOT NULL DEFAULT 1;

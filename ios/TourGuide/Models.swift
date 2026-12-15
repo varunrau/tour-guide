@@ -1,0 +1,109 @@
+import CoreLocation
+import Foundation
+
+nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
+    enum Kind: String, Codable, Sendable { case image, audio }
+    let id: String
+    let kind: Kind
+    let mime: String
+    let size: Int
+    let caption: String
+    let credit: String
+    let url: URL
+
+    var fileName: String {
+        let ext = switch mime {
+        case "image/jpeg": "jpg"
+        case "audio/mpeg": "mp3"
+        case "audio/mp4": "m4a"
+        default: mime.split(separator: "/").last.map(String.init) ?? "bin"
+        }
+        return "\(id).\(ext)"
+    }
+}
+
+nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let text: String
+    let directions: String
+    let lat: Double
+    let lng: Double
+    let media: [Media]
+
+    var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
+    var images: [Media] { media.filter { $0.kind == .image } }
+    var voiceNotes: [Media] { media.filter { $0.kind == .audio } }
+}
+
+nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let summary: String
+    let place: String
+    let author: String?
+    let revision: Int
+    let updatedAt: Double
+    var isOwner: Bool
+    var anyoneCanEdit: Bool
+    let shareUrl: URL
+    let coverMediaId: String?
+    let media: [Media]
+    let stops: [Stop]
+
+    var allMedia: [Media] { media + stops.flatMap(\.media) }
+    var cover: Media? { allMedia.first { $0.id == coverMediaId } }
+    var downloadSize: Int { allMedia.reduce(0) { $0 + $1.size } }
+    var listing: Listing {
+        Listing(id: id, title: title, place: place, author: author, revision: revision, isOwner: isOwner,
+                shareUrl: shareUrl, stopCount: stops.count, coverMediaId: coverMediaId)
+    }
+}
+
+/// A tour as it appears in the library.
+nonisolated struct Listing: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let place: String
+    let author: String?
+    let revision: Int
+    var isOwner: Bool
+    let shareUrl: URL
+    let stopCount: Int
+    let coverMediaId: String?
+}
+
+nonisolated extension JSONDecoder {
+    static var api: JSONDecoder {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }
+}
+
+nonisolated extension JSONEncoder {
+    static var api: JSONEncoder {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return e
+    }
+}
+
+extension String {
+    /// Markdown as plain words, for reading aloud.
+    var spoken: String {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: self, options: options)).map { String($0.characters) } ?? self
+    }
+}
+
+/// Finds the tour id in a share link or the app's own link.
+func tourID(from url: URL) -> String? {
+    let parts: [String] = switch url.scheme?.lowercased() {
+    case "tourguide": [url.host() ?? ""] + url.pathComponents.filter { $0 != "/" }
+    case "https" where url.host()?.lowercased() == API.host: url.pathComponents.filter { $0 != "/" }
+    default: []
+    }
+    guard parts.count == 2, parts[0] == "t", !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
+    return parts[1]
+}
