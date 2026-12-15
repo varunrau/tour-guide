@@ -9,10 +9,13 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 export const INSTRUCTIONS = `Build self-guided audio tours that people follow on their phone, including offline.
 
 1. Research the place. Pick stops in a sensible walking order, each with accurate coordinates: the exact spot to stand, not the centre of the whole site.
-2. Call create_tour with every stop. Write text as a guide would speak: what to look at, why it matters, one good story. 100-250 words per stop.
-3. Add at least one image per stop with add_media (public https url) or create_upload (local file). Only use images you may share, and fill in credit.
-4. Voice notes are optional. If a stop has none, the app narrates its text in a natural guide's voice, but only in English. For other languages, attach a voice note (kind "audio", MP3 or M4A) to every stop. Only attach audio from a natural neural voice or a person, never a basic system voice such as macOS say or espeak.
-5. Call get_tour to check the result, then give the user share_url.
+2. Call create_tour with every stop, and an accent_color that belongs to the place. Write text as a guide would speak: what to look at, why it matters, one good story. 100-250 words per stop.
+3. Give each stop two to five images that earn their place: the view, a detail people miss, how it once looked. Use add_photos for public https urls, or create_upload for each local file. Only use images you may share, and fill in credit.
+4. Choose a photo_layout for each stop to suit its images, and vary it through the tour. Use compare only for two images from the same viewpoint.
+5. If you can generate images, do so for what no photo can show: a ruin as it once stood, a lost building, a cutaway, a scene from a story. Base it on your research and keep the style consistent. Use real photos for what the visitor sees today. Never present a generated image as a photo: start its caption with "Illustration:" and set credit to "AI-generated".
+6. Annotate an image when the text tells people to find something in it. Open the image and look at it before you choose positions, put each point on the thing itself, and use two to five points with short labels. If you can't see images, don't annotate.
+7. Voice notes are optional. If a stop has none, the app narrates its text in a natural guide's voice, but only in English. For other languages, attach a voice note (kind "audio", MP3 or M4A) to every stop. Only attach audio from a natural neural voice or a person, never a basic system voice such as macOS say or espeak.
+8. Call get_tour to check the result, then give the user share_url.
 
 You can also edit tours other people made, unless the owner turned that off. The tour id is the last part of its share link.`
 

@@ -31,6 +31,7 @@ struct StopPager: View {
             .scrollPosition(id: Binding { current } set: { if let id = $0 { current = id } })
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom) { PlayerBar(index: index, count: tour.stops.count, go: go) }
+            .tint(Color(tour.accent)) // not the toolbar
             .navigationTitle("Stop \(index + 1) of \(tour.stops.count)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -65,50 +66,31 @@ struct StopPager: View {
 }
 
 private struct StopPage: View {
-    @Environment(Store.self) private var store
     let stop: Stop
     let number: Int
     let tourID: String
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if !stop.images.isEmpty { images }
+            VStack(alignment: .leading, spacing: 20) {
+                if !stop.images.isEmpty { PhotoGallery(photos: stop.images, layout: stop.layout, subject: stop.title, tourID: tourID) }
                 HStack(alignment: .top, spacing: 12) {
-                    StopBadge(number: number, size: 36)
+                    StopBadge(number: number, size: 38)
                     Text(stop.title).font(.title.bold()).fontDesign(.rounded)
                 }
                 if !stop.directions.isEmpty {
-                    Label(stop.directions, systemImage: "signpost.right").font(.subheadline).foregroundStyle(.secondary)
+                    Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }
+                        .font(.subheadline)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.tint.opacity(0.1), in: .rect(cornerRadius: 16))
                 }
-                Prose(text: stop.text)
+                Prose(text: stop.text, leads: true)
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-    }
-
-    private var images: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(stop.images) { image in
-                    VStack(alignment: .leading, spacing: 6) {
-                        MediaImage(url: store.url(for: image, in: tourID))
-                            .aspectRatio(4 / 3, contentMode: .fit)
-                            .clipShape(.rect(cornerRadius: 22))
-                            .accessibilityElement().accessibilityLabel(image.caption.isEmpty ? "Photo of \(stop.title)" : image.caption).accessibilityAddTraits(.isImage)
-                        let note = [image.caption, image.credit].filter { !$0.isEmpty }.joined(separator: " · ")
-                        if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
-                    }
-                    .containerRelativeFrame(.horizontal)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.viewAligned)
-        .scrollIndicators(stop.images.count > 1 ? .visible : .hidden)
-        .scrollDisabled(stop.images.count < 2)
     }
 }
 
@@ -145,7 +127,7 @@ private struct PlayerBar: View {
                 Button("Previous stop", systemImage: "backward.end.fill") { go(-1) }.disabled(index == 0)
                 Button { audio.toggle() } label: {
                     ZStack {
-                        Circle().fill(Color.accentColor)
+                        Circle().fill(.tint)
                         if audio.isPreparing { ProgressView().tint(Color(.systemBackground)) } else {
                             Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill").font(.title2).foregroundStyle(Color(.systemBackground))
                         }

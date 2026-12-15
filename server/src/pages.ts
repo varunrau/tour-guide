@@ -7,15 +7,41 @@ const CSS = `
 :root{--ink:#16302b;--soft:#5d716c;--line:#d5dfdb;--bg:#f4f7f5;--card:#fff;--accent:#0b6e5b;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--ink:#e7efec;--soft:#9db0aa;--line:#2b3d38;--bg:#0f1a17;--card:#172622;--accent:#5cc9b0}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 ui-rounded,-apple-system,system-ui,sans-serif}
-main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:14px}a{color:var(--accent)}
+main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:18px}a{color:var(--accent)}
 h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 8px}
-.soft{color:var(--soft);font-size:.92rem}.cover{width:100%;aspect-ratio:3/2;object-fit:cover}audio{width:100%;margin:12px 0}
+.soft{color:var(--soft);font-size:.92rem}audio{width:100%;margin:12px 0}
 .btn{display:inline-block;background:var(--accent);color:var(--bg);padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:600;margin:14px 0}
-.stop{border-top:1px solid var(--line);padding:28px 0}figure{margin:12px 0}figcaption{margin-top:6px}
+.hero{position:relative;margin:-24px calc(50% - 50vw) 24px;height:min(74vh,620px);overflow:hidden;color:#fff}
+.hero img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.hero div{position:absolute;inset:auto 0 0;padding:140px max(20px,calc(50vw - 320px)) 26px;background:linear-gradient(transparent,rgb(0 0 0/.78))}
+.hero h1{font-size:clamp(2.1rem,6vw,3.3rem);margin:0 0 6px}.hero p{margin:0;opacity:.88}
+.stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:center;font-size:1.55rem}
+.n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:1rem}
+figure{margin:0}figcaption{margin-top:8px}.photos{margin:18px 0}.pic{position:relative}.pic img{width:100%}
+.carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding-inline:20px;scroll-padding:20px}
+.carousel figure{flex:0 0 88%;scroll-snap-align:start}.carousel figure:only-child{flex-basis:100%}
+.stack figure+figure{margin-top:22px}.grid{columns:2;column-gap:10px}.grid figure{break-inside:avoid;padding-bottom:12px}.grid figure:only-child{column-span:all}
+.feature{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.feature figure:first-child{grid-column:1/-1}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare figure:nth-child(n+3){grid-column:1/-1}
+.ring,.mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+.ring{aspect-ratio:1;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.45),inset 0 0 0 1px rgb(0 0 0/.45)}
+.mark{display:grid;place-items:center;width:26px;height:26px;background:#fff;color:#10241f;font:700 .82rem/1 ui-rounded,system-ui,sans-serif;box-shadow:0 1px 6px rgb(0 0 0/.5)}
+.ring .mark{left:85%;top:15%;transform:translate(calc(-50% + 8px),calc(-50% - 8px))}
+.points{margin:8px 0 0;padding-left:1.5em;font-size:.92rem}.points li{margin:3px 0}
 pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
 
-const page = (title: string, body: string, head = '') => new Response(
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}</style><main>${body}</main></html>`,
+/** Mixes a colour towards black or white until it reads against the page in light or dark mode. The app does the same. */
+export function readable(hex: string, dark: boolean) {
+  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const luminance = (c: number[]) => c.map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  for (let mix = 0; ; mix += 0.04) {
+    const c = rgb.map(v => v + ((dark ? 1 : 0) - v) * Math.min(mix, 1)), l = luminance(c)
+    if (dark ? (l + 0.05) / 0.05 >= 7 : 1.05 / (l + 0.05) >= 5) return `#${c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`
+  }
+}
+
+const page = (title: string, body: string, head = '', accent: string | null = null) => new Response(
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}${accent ? `:root{--accent:${readable(accent, false)}}@media(prefers-color-scheme:dark){:root{--accent:${readable(accent, true)}}}` : ''}</style><main>${body}</main></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'", 'referrer-policy': 'no-referrer' } })
 
 /** The small part of Markdown that stops support. Input is escaped first. */
@@ -23,21 +49,37 @@ const prose = (s: string) => h(s).split(/\n\s*\n/).filter(x => x.trim()).map(p =
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener nofollow">$1</a>')
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>')}</p>`).join('')
 
-const mediaHtml = (items: any[]) => items.map(m => m.kind === 'audio'
-  ? `${m.caption ? `<div class="soft">${h(m.caption)}</div>` : ''}<audio controls preload="none" src="/media/${m.id}"></audio>`
-  : `<figure><img loading="lazy" src="/media/${m.id}" alt="${h(m.caption)}"><figcaption class="soft">${h([m.caption, m.credit].filter(Boolean).join(' · '))}</figcaption></figure>`).join('')
+const audioHtml = (items: any[]) => items.filter(m => m.kind === 'audio').map(m =>
+  `${m.caption ? `<div class="soft">${h(m.caption)}</div>` : ''}<audio controls preload="none" src="/media/${m.id}"></audio>`).join('')
+
+/** Photos keep their own shape here, so annotations land where the agent put them. */
+function photosHtml(items: any[], layout = 'carousel') {
+  const photos = items.filter(m => m.kind === 'image')
+  if (!photos.length) return ''
+  return `<div class="photos ${photos.length < 2 ? 'stack' : h(layout)}">${photos.map(m => {
+    const note = [m.caption, m.credit].filter(Boolean).join(' · ')
+    const marks = m.annotations.map((a: any, i: number) => {
+      const at = `left:${a.x * 100}%;top:${a.y * 100}%`
+      // With a ring, the number sits just outside it so it doesn't cover what's inside.
+      return a.radius ? `<span class="ring" style="${at};width:${a.radius * 200}%"><span class="mark">${i + 1}</span></span>` : `<span class="mark" style="${at}">${i + 1}</span>`
+    }).join('')
+    const points = m.annotations.map((a: any) => `<li><strong>${h(a.label)}</strong>${a.text ? ` ${h(a.text)}` : ''}</li>`).join('')
+    return `<figure><div class="pic"><img loading="lazy" src="/media/${m.id}" alt="${h(m.caption)}">${marks}</div>${points ? `<ol class="points">${points}</ol>` : ''}${note ? `<figcaption class="soft">${h(note)}</figcaption>` : ''}</figure>`
+  }).join('')}</div>`
+}
 
 export async function tourPage(env: Env, id: string) {
   const t = await loadTour(env, id)
   const cover = t.cover_media_id ? `/media/${t.cover_media_id}` : null
   const head = `<meta property="og:title" content="${h(t.title)}"><meta property="og:description" content="${h(t.summary.slice(0, 200))}">
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
-  return page(t.title, `${cover ? `<img class="cover" src="${cover}" alt="">` : ''}
-    <h1>${h(t.title)}</h1><div class="soft">${h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))}</div>
-    <a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${mediaHtml(t.media.filter((m: any) => m.id !== t.cover_media_id))}
-    ${t.stops.map((s: any, i: number) => `<section class="stop"><h2>${i + 1}. ${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${mediaHtml(s.media)}${prose(s.text)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></section>`).join('')}`, head)
+  const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
+  const intro = t.media.filter((m: any) => m.id !== t.cover_media_id)
+  return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
+    <a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${photosHtml(intro)}${audioHtml(intro)}
+    ${t.stops.map((s: any, i: number) => `<section class="stop"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${photosHtml(s.media, s.photo_layout)}${audioHtml(s.media)}${prose(s.text)}
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></section>`).join('')}`, head, t.accent_color)
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>

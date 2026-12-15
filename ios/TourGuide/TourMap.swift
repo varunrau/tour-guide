@@ -12,9 +12,10 @@ struct MapScreen: View {
 
     var body: some View {
         NavigationStack {
-            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, showsUser: location.granted, selection: $selection)
+            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, selection: $selection)
                 .ignoresSafeArea()
                 .safeAreaInset(edge: .bottom) { card }
+                .tint(Color(tour.accent))
                 .navigationTitle(tour.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
@@ -69,6 +70,7 @@ struct TourMap: UIViewRepresentable {
     let basemap: Basemap?
     let offline: Bool
     let interactive: Bool
+    let accent: UIColor
     var showsUser = false
     @Binding var selection: String?
 
@@ -195,7 +197,7 @@ struct TourMap: UIViewRepresentable {
             if let pin = annotation as? StopPin {
                 let view = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
                 view.glyphText = "\(pin.number)"
-                view.markerTintColor = UIColor(named: "AccentColor")
+                view.markerTintColor = parent.accent
                 view.glyphTintColor = .systemBackground
                 view.displayPriority = .required
                 view.zPriority = .max

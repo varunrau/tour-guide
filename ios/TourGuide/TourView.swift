@@ -7,6 +7,7 @@ struct TourView: View {
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
+    @State private var topInset = 0.0
     @State private var playing: StopSelection?
 
     struct StopSelection: Identifiable, Hashable { let id: String }
@@ -35,16 +36,16 @@ struct TourView: View {
             VStack(alignment: .leading, spacing: 24) {
                 if let cover = tour.cover {
                     MediaImage(url: store.url(for: cover, in: id))
-                        .aspectRatio(4 / 3, contentMode: .fit)
-                        .clipShape(.rect(cornerRadius: 22))
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(tour.title).font(.largeTitle.bold()).fontDesign(.rounded)
-                    Text([tour.place, tour.author.map { "by \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .foregroundStyle(.secondary)
-                }
+                        .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + topInset }
+                        .overlay { PhotoScrim() }
+                        .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20) }
+                        .padding(.horizontal, -20)
+                        .padding(.top, -topInset) // reaches up behind the toolbar
+                } else { heading(tour) }
                 actions(tour)
                 if !tour.summary.isEmpty { Prose(text: tour.summary) }
+                let photos = tour.media.filter { $0.kind == .image && $0.id != tour.coverMediaId }
+                if !photos.isEmpty { PhotoGallery(photos: photos, subject: tour.title, tourID: id) }
                 if !tour.stops.isEmpty {
                     map(tour)
                     stops(tour)
@@ -53,6 +54,8 @@ struct TourView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ShareLink(item: tour.shareUrl, subject: Text(tour.title))
@@ -68,6 +71,13 @@ struct TourView: View {
         .failureAlert("Couldn’t change that setting", message: $settingFailure)
         .fullScreenCover(isPresented: $showMap) { MapScreen(tour: tour, basemap: basemap) }
         .fullScreenCover(item: $playing) { StopPager(tour: tour, startingAt: $0.id) }
+    }
+
+    private func heading(_ tour: Tour) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(tour.title).font(.largeTitle.bold()).fontDesign(.rounded)
+            Text([tour.place, tour.author.map { "by \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline).opacity(0.85)
+        }
     }
 
     @ViewBuilder private func actions(_ tour: Tour) -> some View {
@@ -114,7 +124,8 @@ struct TourView: View {
 
     private func map(_ tour: Tour) -> some View {
         Button { showMap = true } label: {
-            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: false, selection: .constant(nil))
+            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: false, accent: tour.accent, selection: .constant(nil))
+                .id(tour.accentColor) // pins are coloured once, when they're made
                 .frame(height: 200)
                 .allowsHitTesting(false)
                 .clipShape(.rect(cornerRadius: 22))
@@ -142,7 +153,7 @@ struct TourView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if let image = stop.images.first {
                             MediaImage(url: store.url(for: image, in: id), maxPixels: 240)
-                                .frame(width: 60, height: 60).clipShape(.rect(cornerRadius: 12))
+                                .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: 16))
                         }
                     }
                     .multilineTextAlignment(.leading)

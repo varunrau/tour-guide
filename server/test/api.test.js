@@ -4,6 +4,7 @@ import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { issueToken, signInWithApple } from '../src/auth'
 import worker from '../src/index'
+import { readable } from '../src/pages'
 import { sha256 } from '../src/util'
 
 let alice, bob, aliceSession
@@ -79,6 +80,56 @@ describe('tours', () => {
     expect(full.revision).toBeGreaterThan(t.revision)
   })
 
+  it('lays out and annotates photos', async () => {
+    const t = await tool('create_tour', { title: 'T', stops: [stop('A'), { ...stop('B'), photo_layout: 'stack' }] })
+    expect(t.stops.map(s => s.photo_layout)).toEqual(['carousel', 'stack'])
+    const [a, b] = t.stops.map(s => s.id)
+    const data_base64 = btoa(String.fromCharCode(...PNG)), point = { x: 0.25, y: 0.5, radius: 0.1, label: '<b>Door</b>' }
+    const first = await tool('add_media', { tour_id: t.id, stop_id: a, kind: 'image', data_base64 })
+    const r = await tool('add_photos', { tour_id: t.id, stop_id: b, layout: 'grid', photos: [
+      { data_base64, caption: 'one', annotations: [point] }, { data_base64: btoa('not an image') }, { data_base64, caption: 'two' }] })
+    expect(r.added).toHaveLength(2)
+    expect(r.failed).toMatchObject([{ index: 1 }])
+    expect(r.stop).toMatchObject({ photo_layout: 'grid', media: [{ caption: 'one', annotations: [point] }, { caption: 'two', annotations: [] }] })
+
+    const sorted = await tool('reorder_photos', { tour_id: t.id, stop_id: b, media_ids: [r.added[1], r.added[0]] })
+    expect(sorted.stops[1].media.map(m => m.caption)).toEqual(['two', 'one'])
+    expect(sorted.cover_media_id).toBe(first.id)
+    expect(await tool('reorder_photos', { tour_id: t.id, stop_id: b, media_ids: [first.id, r.added[0]] })).toMatchObject({ isError: true })
+
+    const html = await (await raw('GET', `/t/${t.id}`)).text()
+    expect(html).toContain('class="photos grid"')
+    expect(html).toContain('left:25%;top:50%')
+    expect(html).not.toContain('<b>Door')
+
+    const edited = await tool('update_media', { tour_id: t.id, media_id: r.added[0], caption: 'uno' })
+    expect(edited.stops[1].media[1]).toMatchObject({ caption: 'uno', annotations: [point] })
+    const cleared = await tool('update_media', { tour_id: t.id, media_id: r.added[0], annotations: [] })
+    expect(cleared.stops[1].media[1]).toMatchObject({ caption: 'uno', annotations: [] })
+    expect((await call('PATCH', `/v1/tours/${t.id}/media/${first.id}`, alice, { annotations: [{ ...point, x: 2 }] })).status).toBe(400)
+
+    const up = await tool('create_upload', { tour_id: t.id, stop_id: a, kind: 'image', annotations: [point] })
+    await raw('PUT', new URL(up.upload_url).pathname, { body: PNG })
+    const voice = await tool('add_media', { tour_id: t.id, stop_id: a, kind: 'audio', data_base64: btoa(String.fromCharCode(...MP3)) })
+    expect((await tool('get_tour', { tour_id: t.id })).stops[0].media[1].annotations).toEqual([point])
+    expect(await tool('update_media', { tour_id: t.id, media_id: voice.id, annotations: [point] })).toMatchObject({ isError: true })
+
+    await tool('update_tour', { tour_id: t.id, anyone_can_edit: false })
+    expect((await call('PATCH', `/v1/tours/${t.id}/media/${first.id}`, bob, { caption: 'x' })).status).toBe(403)
+    expect((await call('POST', `/v1/tours/${t.id}/stops/${a}/photos`, bob, { photos: [{ data_base64 }] })).status).toBe(403)
+  })
+
+  it('colours a tour with a readable accent', async () => {
+    const t = await tool('create_tour', { title: 'T', accent_color: '#B5472F' })
+    expect(t.accent_color).toBe('#B5472F')
+    expect(await (await raw('GET', `/t/${t.id}`)).text()).toContain(`--accent:${readable('#B5472F', false)}`)
+    expect(await tool('update_tour', { tour_id: t.id, accent_color: 'red;}' })).toMatchObject({ isError: true })
+    expect((await tool('update_tour', { tour_id: t.id, accent_color: '' })).accent_color).toBeNull()
+    expect(readable('#0B6E5B', false)).toBe('#0b6e5b') // already fine, so left alone
+    expect(readable('#FFFF00', false)).not.toBe('#ffff00')
+    expect(readable('#000000', true)).not.toBe('#000000')
+  })
+
   it('lets anyone read by link, and edit unless the owner turns that off', async () => {
     const { data: t } = await call('POST', '/v1/tours', alice, { title: '<script>x</script>', stops: [stop('A')] })
     expect((await call('GET', `/v1/tours/${t.id}`)).data).toMatchObject({ id: t.id, is_owner: false, anyone_can_edit: true })
@@ -133,7 +184,7 @@ describe('accounts', () => {
   })
   it('creates and revokes agent keys, which cannot manage the account', async () => {
     const { data: k } = await call('POST', '/v1/agent-keys', aliceSession, { label: 'Claude' })
-    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(12)
+    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(15)
     expect((await call('GET', '/v1/agent-keys', k.key)).status).toBe(404)
     expect((await call('DELETE', '/v1/me', k.key)).status).toBe(404)
     await call('DELETE', `/v1/agent-keys/${k.id}`, aliceSession)
@@ -161,6 +212,6 @@ it('documents every operation', async () => {
   const text = await (await raw('GET', '/docs')).text()
   const { data: spec } = await call('GET', '/openapi.json')
   const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
-  expect(ids).toHaveLength(13)
+  expect(ids).toHaveLength(16)
   for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
 })

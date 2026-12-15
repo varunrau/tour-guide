@@ -21,6 +21,34 @@ struct TourGuideTests {
         #expect(try JSONDecoder.api.decode(Tour.self, from: JSONEncoder.api.encode(tour)) == tour)
     }
 
+    @Test func readsPhotoLayoutsAndPoints() throws {
+        func stop(_ extra: String) throws -> Stop {
+            try JSONDecoder.api.decode(Stop.self, from: Data(#"{"id":"s","title":"S","text":"","directions":"","lat":0,"lng":0,"media":[]\#(extra)}"#.utf8))
+        }
+        #expect(try stop("").layout == .carousel) // saved by an older version of the app
+        #expect(try stop(#","photo_layout":"grid""#).layout == .grid)
+        #expect(try stop(#","photo_layout":"hologram""#).layout == .carousel)
+    }
+
+    @Test func keepsAccentColorsReadable() throws {
+        let green = try #require(RGB(hex: "#0B6E5B"))
+        #expect(green.readable(dark: false) == green) // already fine, so left alone
+        for hex in ["#FFFF00", "#000000", "#FFFFFF", "#B5472F"] {
+            let color = try #require(RGB(hex: hex))
+            #expect(1.05 / (color.readable(dark: false).luminance + 0.05) >= 5)
+            #expect((color.readable(dark: true).luminance + 0.05) / 0.05 >= 7)
+        }
+        #expect(RGB(hex: "red") == nil)
+    }
+
+    @Test func keepsPointsInPlaceWhenPhotosAreCropped() {
+        let wide = CGSize(width: 200, height: 100), square = CGSize(width: 100, height: 100)
+        func at(_ x: Double, _ y: Double) -> CGPoint { PointOverlay.position(of: Annotation(x: x, y: y, label: ""), imageSize: wide, in: square) }
+        #expect(at(0.5, 0.5) == CGPoint(x: 50, y: 50))
+        #expect(at(0.25, 1) == CGPoint(x: 0, y: 100)) // the left quarter is cropped away
+        #expect(at(0, 0).x == -50)
+    }
+
     private func stop(_ text: String) -> Stop { Stop(id: "s", title: "S", text: text, directions: "", lat: 0, lng: 0, media: []) }
 
     @Test func narratesOnlyEnglishStopsWithoutVoiceNotes() {

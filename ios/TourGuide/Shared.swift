@@ -1,6 +1,42 @@
 import ImageIO
 import SwiftUI
 
+extension Tour {
+    /// The tour's own colour, adjusted to stay readable in light and dark mode, or the app's green.
+    var accent: UIColor {
+        guard let hex = accentColor, let rgb = RGB(hex: hex) else { return UIColor(named: "AccentColor") ?? .tintColor }
+        let light = UIColor(rgb.readable(dark: false)), dark = UIColor(rgb.readable(dark: true))
+        return UIColor { @Sendable in $0.userInterfaceStyle == .dark ? dark : light }
+    }
+}
+
+nonisolated struct RGB: Equatable {
+    var parts: [Double]
+
+    init?(hex: String) {
+        guard hex.count == 7, hex.first == "#", let value = Int(hex.dropFirst(), radix: 16) else { return nil }
+        parts = [16, 8, 0].map { Double(value >> $0 & 0xFF) / 255 }
+    }
+
+    var luminance: Double {
+        zip(parts, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + ($1.0 <= 0.04045 ? $1.0 / 12.92 : pow(($1.0 + 0.055) / 1.055, 2.4)) * $1.1 }
+    }
+
+    /// Mixes towards white on a dark page, or black on a light one, until it stands out. The web page does the same.
+    func readable(dark: Bool) -> RGB {
+        var result = self
+        for mix in stride(from: 0.0, through: 1, by: 0.04) {
+            result.parts = parts.map { $0 + ((dark ? 1 : 0) - $0) * mix }
+            if dark ? (result.luminance + 0.05) / 0.05 >= 7 : 1.05 / (result.luminance + 0.05) >= 5 { break }
+        }
+        return result
+    }
+}
+
+extension UIColor {
+    convenience init(_ rgb: RGB) { self.init(red: rgb.parts[0], green: rgb.parts[1], blue: rgb.parts[2], alpha: 1) }
+}
+
 /// The numbered disc that stands for a stop everywhere: list, player and map.
 struct StopBadge: View {
     let number: Int
@@ -10,32 +46,53 @@ struct StopBadge: View {
             .font(.system(size: size * 0.47, weight: .bold, design: .rounded))
             .foregroundStyle(Color(.systemBackground))
             .frame(width: size, height: size)
-            .background(Color.accentColor, in: .circle)
+            .background(.tint, in: .circle)
             .accessibilityHidden(true)
     }
 }
 
 /// Shows an image from disk or the web, decoded no larger than it needs to be.
 struct MediaImage: View {
+    enum Shape {
+        /// Fills whatever space the layout gives it.
+        case fill
+        case ratio(CGFloat)
+        /// The photo's own shape, uncropped.
+        case natural
+    }
+
     let url: URL?
     var maxPixels = 1400
+    var shape = Shape.fill
+    var points: [Annotation] = []
     @State private var image: UIImage?
 
     var body: some View {
+        Group {
+            switch shape {
+            case .fill: picture
+            case .ratio(let ratio): picture.aspectRatio(ratio, contentMode: .fit)
+            case .natural: picture.aspectRatio(image.map { $0.size.width / $0.size.height } ?? 4 / 3, contentMode: .fit)
+            }
+        }
+        .task(id: url) {
+            image = nil
+            guard let url else { return }
+            image = await Self.load(url, maxPixels: maxPixels)
+        }
+    }
+
+    private var picture: some View {
         // The clear base takes whatever size the layout gives; the image only fills it.
         Color(.secondarySystemFill)
             .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
+            .overlay { if let image, !points.isEmpty { PointOverlay(points: points, imageSize: image.size) } }
             .clipped()
-            .task(id: url) {
-                image = nil
-                guard let url else { return }
-                image = await Self.load(url, maxPixels: maxPixels)
-            }
     }
 
     private static let cache = NSCache<NSString, UIImage>()
 
-    private static func load(_ url: URL, maxPixels: Int) async -> UIImage? {
+    static func load(_ url: URL, maxPixels: Int) async -> UIImage? {
         let key = "\(url.absoluteString)#\(maxPixels)" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
@@ -53,15 +110,25 @@ struct MediaImage: View {
 /// Paragraphs with inline Markdown.
 struct Prose: View {
     let text: String
+    /// Sets the first paragraph larger.
+    var leads = false
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
+            ForEach(Array(text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { i, paragraph in
                 Text((try? AttributedString(markdown: paragraph, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(paragraph))
+                    .font(leads && i == 0 ? .title3 : .body)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .lineSpacing(4)
+        .lineSpacing(5)
         .textSelection(.enabled)
+    }
+}
+
+/// Darkens the bottom of a photo so white text reads over it.
+struct PhotoScrim: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.8), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 }
 

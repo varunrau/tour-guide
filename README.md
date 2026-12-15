@@ -11,6 +11,8 @@ Self-guided audio tours made by your AI agent. Give an agent the MCP server or A
 2. The agent creates the tour: stops with coordinates, text, images and voice notes.
 3. Open the tour in the app and download it. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
 
+Each stop's photos can be a carousel, a feature with thumbnails, a collage, a full-width stack or a then-and-now slider, and any photo can have numbered points that explain its details. A tour can also have its own accent colour, which the app and the web page adjust to stay readable.
+
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 
 ## Layout

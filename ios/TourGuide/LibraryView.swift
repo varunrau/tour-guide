@@ -47,7 +47,7 @@ struct LibraryView: View {
 
     private var list: some View {
         ScrollView {
-            LazyVStack(spacing: 28) {
+            LazyVStack(spacing: 20) {
                 ForEach(store.library) { listing in
                     NavigationLink(value: listing.id) { TourCard(listing: listing) }
                         .buttonStyle(.plain)
@@ -93,22 +93,23 @@ private struct TourCard: View {
     let listing: Listing
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            MediaImage(url: store.coverURL(for: listing), maxPixels: 1200)
-                .aspectRatio(3 / 2, contentMode: .fit)
-                .overlay { if listing.coverMediaId == nil { Image(systemName: "map").font(.largeTitle).foregroundStyle(.secondary) } }
-                .clipShape(.rect(cornerRadius: 22))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(listing.title).font(.title3.bold()).fontDesign(.rounded)
-                HStack(spacing: 6) {
-                    Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
-                    if store.downloaded[listing.id] != nil {
-                        Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint).accessibilityLabel("Downloaded")
+        MediaImage(url: store.coverURL(for: listing), maxPixels: 1200, shape: .ratio(1))
+            .overlay { if listing.coverMediaId == nil { Color.accentColor.overlay { Image(systemName: "map").font(.largeTitle).foregroundStyle(.white) } } }
+            .overlay { PhotoScrim() }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(listing.title).font(.title2.bold()).fontDesign(.rounded)
+                    HStack(spacing: 6) {
+                        Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
+                        if store.downloaded[listing.id] != nil { Image(systemName: "arrow.down.circle.fill").accessibilityLabel("Downloaded") }
                     }
+                    .font(.subheadline).opacity(0.85)
                 }
-                .font(.subheadline).foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(.white)
+                .padding(20)
             }
-        }
+            .clipShape(.rect(cornerRadius: 28))
         .contentShape(.rect)
     }
 }

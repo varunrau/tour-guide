@@ -1,6 +1,17 @@
 import CoreLocation
 import Foundation
 
+/// A numbered point on a photo. x and y run from 0 to 1 from the top left; radius is a fraction of the width.
+nonisolated struct Annotation: Codable, Hashable, Sendable {
+    let x: Double
+    let y: Double
+    var radius: Double?
+    let label: String
+    var text: String?
+}
+
+nonisolated enum PhotoLayout: String, Sendable { case carousel, feature, grid, stack, compare }
+
 nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable { case image, audio }
     let id: String
@@ -10,7 +21,10 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     let caption: String
     let credit: String
     let url: URL
+    /// Missing from tours downloaded by older versions of the app.
+    var annotations: [Annotation]?
 
+    var points: [Annotation] { annotations ?? [] }
     var fileName: String {
         let ext = switch mime {
         case "image/jpeg": "jpg"
@@ -30,7 +44,10 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     let lat: Double
     let lng: Double
     let media: [Media]
+    /// A string, so a layout added later doesn't stop the tour from opening.
+    var photoLayout: String?
 
+    var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
     var images: [Media] { media.filter { $0.kind == .image } }
     var voiceNotes: [Media] { media.filter { $0.kind == .audio } }
@@ -48,6 +65,8 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     var anyoneCanEdit: Bool
     let shareUrl: URL
     let coverMediaId: String?
+    /// "#RRGGBB", chosen by whoever made the tour.
+    var accentColor: String?
     let media: [Media]
     let stops: [Stop]
 
