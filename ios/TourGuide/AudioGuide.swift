@@ -2,16 +2,17 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
-/// Plays a stop's voice notes, or reads its text aloud if it has none. Keeps going with the phone locked.
+/// Plays a stop's voice notes, or has the narrator read its text if it has none. Keeps going with the phone locked.
 @Observable
 final class AudioGuide {
-    struct Track: Equatable { let title: String; let url: URL? ; let speech: String? }
+    struct Track: Equatable { let title: String; let url: URL?; let narration: Stop? }
 
     private(set) var stopID: String?
     private(set) var tracks: [Track] = []
     private(set) var index = 0
     private(set) var isPlaying = false
     private(set) var isPreparing = false
+    var isNarrated: Bool { tracks.indices.contains(index) && tracks[index].narration != nil }
     private(set) var elapsed = 0.0
     private(set) var duration = 0.0
     private(set) var failed = false
@@ -20,6 +21,7 @@ final class AudioGuide {
 
     private let player = AVPlayer()
     private var subtitle = ""
+    private var record: ((Stop) async throws -> URL)?
     private var loading: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
@@ -42,9 +44,18 @@ final class AudioGuide {
         subtitle = tour.title
         tracks = stop.voiceNotes.enumerated().map { i, note in
             Track(title: note.caption.isEmpty ? (stop.voiceNotes.count > 1 ? "\(stop.title), part \(i + 1)" : stop.title) : note.caption,
-                  url: store.url(for: note, in: tour.id), speech: nil)
+                  url: store.url(for: note, in: tour.id), narration: nil)
         }
-        if tracks.isEmpty, !stop.text.isEmpty { tracks = [Track(title: stop.title, url: nil, speech: "\(stop.title). \(stop.text.spoken)")] }
+        if Narrator.canRead(stop) {
+            tracks = [Track(title: stop.title, url: nil, narration: stop)]
+            record = { try await store.narration(for: $0, in: tour.id) }
+            // Start now so it's likely ready by the time play is pressed, then get ahead by one stop.
+            let next = tour.stops.firstIndex(of: stop).flatMap { tour.stops.dropFirst($0 + 1).first }
+            Task {
+                _ = try? await store.narration(for: stop, in: tour.id)
+                if let next, stopID == stop.id, Narrator.canRead(next) { _ = try? await store.narration(for: next, in: tour.id) }
+            }
+        }
     }
 
     func unload() {
@@ -52,7 +63,7 @@ final class AudioGuide {
         loading = nil
         player.pause()
         player.replaceCurrentItem(with: nil)
-        stopID = nil; tracks = []; index = 0
+        stopID = nil; tracks = []; index = 0; record = nil
         isPlaying = false; isPreparing = false; failed = false
         elapsed = 0; duration = 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -77,7 +88,8 @@ final class AudioGuide {
         isPreparing = true
         loading = Task {
             do {
-                let url = if let url = track.url { url } else { try await Narrator.file(for: track.speech ?? "") }
+                let source: URL? = if let stop = track.narration { try await record?(stop) } else { track.url }
+                guard let url = source else { throw Narrator.Failure.unavailable }
                 let asset = AVURLAsset(url: url)
                 let length = try await asset.load(.duration).seconds
                 try Task.checkCancellation()
@@ -167,64 +179,5 @@ final class AudioGuide {
         on(center.changePlaybackPositionCommand) { guide, position in guide.seek(to: position) }
         on(center.nextTrackCommand) { guide, _ in guide.onSkip?(1) }
         on(center.previousTrackCommand) { guide, _ in guide.onSkip?(-1) }
-    }
-}
-
-/// Turns text into an audio file with the phone's own voice, so it can be paused, scrubbed and used offline.
-enum Narrator {
-    static func file(for text: String) async throws -> URL {
-        let destination = URL.cachesDirectory.appending(path: "speech-\(sha256(text)).caf")
-        if FileManager.default.fileExists(atPath: destination.path) { return destination }
-        let partial = URL.cachesDirectory.appending(path: "\(UUID().uuidString).caf")
-        let writer = SpeechWriter(url: partial)
-        try await writer.write(text)
-        try? FileManager.default.moveItem(at: partial, to: destination)
-        return destination
-    }
-}
-
-nonisolated private final class SpeechWriter: @unchecked Sendable {
-    private let url: URL
-    private let synthesizer = AVSpeechSynthesizer()
-    private let lock = NSLock()
-    private var file: AVAudioFile?
-    private var continuation: CheckedContinuation<Void, Error>?
-
-    init(url: URL) { self.url = url }
-
-    func write(_ text: String) async throws {
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-                lock.withLock { continuation = c }
-                let utterance = AVSpeechUtterance(string: text)
-                utterance.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
-                synthesizer.write(utterance) { @Sendable [self] buffer in receive(buffer) }
-            }
-        } onCancel: { finish(.failure(CancellationError())) }
-    }
-
-    private func receive(_ buffer: AVAudioBuffer) {
-        guard let pcm = buffer as? AVAudioPCMBuffer else { return }
-        // An empty buffer marks the end.
-        guard pcm.frameLength > 0 else { return finish(.success(())) }
-        do {
-            try lock.withLock {
-                guard continuation != nil else { return }
-                if file == nil { file = try AVAudioFile(forWriting: url, settings: pcm.format.settings, commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved) }
-                try file?.write(from: pcm)
-            }
-        } catch { finish(.failure(error)) }
-    }
-
-    private func finish(_ result: Result<Void, Error>) {
-        let c = lock.withLock {
-            let c = continuation
-            continuation = nil
-            let wroteNothing = file == nil
-            file = nil // closes the file
-            return c.map { ($0, wroteNothing) }
-        }
-        guard let (continuation, wroteNothing) = c else { return }
-        if case .success = result, wroteNothing { continuation.resume(throwing: CocoaError(.fileWriteUnknown)) } else { continuation.resume(with: result) }
     }
 }

@@ -26,6 +26,7 @@ struct TourView: View {
 
     private func load() async {
         failure = nil
+        defer { Task { await store.narrate(id) } } // picks up where an interrupted recording left off
         do { try await store.load(id) } catch is CancellationError {} catch { failure = error.localizedDescription }
     }
 
@@ -82,6 +83,9 @@ struct TourView: View {
             .controlSize(.large).font(.headline)
             if case .failed(let message) = store.downloads[id] {
                 Text("Download failed. \(message)").font(.footnote).foregroundStyle(.red)
+            } else if let progress = store.narrating[id] {
+                Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

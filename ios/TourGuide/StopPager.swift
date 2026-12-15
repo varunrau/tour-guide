@@ -18,13 +18,18 @@ struct StopPager: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $current) {
-                ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                    StopPage(stop: stop, number: i + 1, tourID: tour.id).tag(stop.id)
+            // A paged TabView can ignore a change of selection made while the player is updating.
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
+                        StopPage(stop: stop, number: i + 1, tourID: tour.id).containerRelativeFrame(.horizontal)
+                    }
                 }
+                .scrollTargetLayout()
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea(edges: .bottom)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding { current } set: { if let id = $0 { current = id } })
+            .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom) { PlayerBar(index: index, count: tour.stops.count, go: go) }
             .navigationTitle("Stop \(index + 1) of \(tour.stops.count)")
             .navigationBarTitleDisplayMode(.inline)
@@ -80,7 +85,7 @@ private struct StopPage: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
-            .padding(.bottom, 190)
+            .padding(.bottom, 24)
         }
     }
 
@@ -123,6 +128,8 @@ private struct PlayerBar: View {
                     Label(audio.tracks[audio.index].title, systemImage: "chevron.up.chevron.down").font(.subheadline).lineLimit(1)
                 }
             }
+            if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").font(.footnote).foregroundStyle(.secondary) }
+            if audio.isPreparing, audio.isNarrated { Text("Recording the narration. The first one can take a minute.").font(.footnote).foregroundStyle(.secondary) }
             if audio.failed { Text("This voice note couldn’t be played.").font(.footnote).foregroundStyle(.red) }
             HStack(spacing: 10) {
                 Text(clock(dragging ?? audio.elapsed))

@@ -21,9 +21,19 @@ struct TourGuideTests {
         #expect(try JSONDecoder.api.decode(Tour.self, from: JSONEncoder.api.encode(tour)) == tour)
     }
 
-    @Test func turnsTextIntoPlayableAudio() async throws {
-        let url = try await Narrator.file(for: "Welcome to the tour. \(UUID().uuidString.prefix(4))")
-        #expect(try await AVURLAsset(url: url).load(.duration).seconds > 0.5)
+    private func stop(_ text: String) -> Stop { Stop(id: "s", title: "S", text: text, directions: "", lat: 0, lng: 0, media: []) }
+
+    @Test func narratesOnlyEnglishStopsWithoutVoiceNotes() {
+        #expect(Narrator.canRead(stop("Look across the valley. That long line of **red towers** is the Alhambra.")))
+        #expect(!Narrator.canRead(stop("Mira al otro lado del valle. Esa larga línea de torres rojas es la Alhambra.")))
+        #expect(!Narrator.canRead(stop("")))
+    }
+
+    @Test func recordsNarrationWithBundledVoice() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let url = try await Narrator().recording(for: stop("Welcome to the *Alhambra*.\n\nIt was finished in 1391."), in: folder)
+        let seconds = try await AVURLAsset(url: url).load(.duration).seconds
+        #expect((2...12).contains(seconds))
     }
 
     /// Downloads the live sample tour, then reads it back with a fresh store, as after a restart with no signal.

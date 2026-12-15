@@ -11,7 +11,7 @@ Self-guided audio tours made by your AI agent. Give an agent the MCP server or A
 2. The agent creates the tour: stops with coordinates, text, images and voice notes.
 3. Open the tour in the app and download it. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
 
-If a stop has no voice note, the phone reads its text aloud. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
+If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 
 ## Layout
 
@@ -30,8 +30,11 @@ npm install
 npm test
 npm run deploy        # applies database migrations, then deploys
 
+bash scripts/fetch_voice_model.sh   # narration model, 223 MB, not in git
 xcodegen --spec ios/project.yml && open ios/TourGuide.xcodeproj
 ```
+
+The narrator also needs a voice file, which isn't in the repo; `scripts/fetch_voice_model.sh` explains how to make one.
 
 The app's tests download the live sample tour, so they need a connection.
 
@@ -48,5 +51,7 @@ To run your own copy, change the domain, database and KV ids in `server/wrangler
 ## Limits
 
 Files can be up to 25 MB, the most Workers KV allows for one value. Tours can have up to 200 stops.
+
+Narration: Pocket TTS by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by [FluidInference](https://github.com/FluidInference/FluidAudio).
 
 Offline map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, available under the [ODbL](https://www.openstreetmap.org/copyright).

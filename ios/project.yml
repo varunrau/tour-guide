@@ -3,6 +3,10 @@ options:
   bundleIdPrefix: com.varunrau
   deploymentTarget:
     iOS: '26.0'
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio.git
+    revision: e2097ea7cca9e1457c927d16e3aea97053f0e3b0
 settings:
   base:
     SWIFT_VERSION: '6.0'
@@ -17,7 +21,14 @@ targets:
   TourGuide:
     type: application
     platform: iOS
-    sources: [TourGuide]
+    sources:
+      - TourGuide
+      - path: NarratorModel # from scripts/fetch_voice_model.sh
+        type: folder
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - package: FluidAudio
     info:
       path: TourGuide/Info.plist
       properties:

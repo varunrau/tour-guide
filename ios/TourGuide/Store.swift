@@ -14,6 +14,9 @@ final class Store {
     private(set) var downloads: [String: Download] = [:]
     /// Newest revision seen on the server, for offering updates.
     private(set) var latest: [String: Int] = [:]
+    /// Tours whose narration is being recorded on this phone, and how many stops are done.
+    private(set) var narrating: [String: (done: Int, total: Int)] = [:]
+    private let narrator = Narrator()
     private(set) var user: User?
     private(set) var isOnline = true
     var path: [String] = []
@@ -203,8 +206,9 @@ final class Store {
             downloaded[id] = tour.revision
             latest[id] = tour.revision
             downloads[id] = nil
+            Task { await narrate(id) }
             // Files from an older version of the tour.
-            let wanted = Set(tour.allMedia.map(\.fileName) + tiles.map(\.fileName) + ["tour.json", "downloaded.json"])
+            let wanted = Set(tour.allMedia.map(\.fileName) + tiles.map(\.fileName) + tour.stops.map(Narrator.fileName) + ["tour.json", "downloaded.json"])
             for file in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where !wanted.contains(file) {
                 try? FileManager.default.removeItem(at: folder.appending(path: file))
             }
@@ -219,6 +223,26 @@ final class Store {
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: temporary, to: destination)
         return media.size
+    }
+
+    /// A stop read aloud by the app. Downloaded tours keep their recordings; others go in the cache.
+    func narration(for stop: Stop, in id: String) async throws -> URL {
+        let saved = folderURL(id).appending(path: Narrator.fileName(for: stop))
+        if FileManager.default.fileExists(atPath: saved.path) { return saved }
+        return try await narrator.recording(for: stop, in: downloaded[id] == nil ? .cachesDirectory.appending(path: "Narration") : folderURL(id))
+    }
+
+    /// Records every stop of a downloaded tour that has no voice note, so playback starts at once later.
+    func narrate(_ id: String) async {
+        guard narrating[id] == nil, downloaded[id] != nil, let tour = tours[id] else { return }
+        let folder = folderURL(id)
+        let waiting = tour.stops.filter { Narrator.canRead($0) && !FileManager.default.fileExists(atPath: folder.appending(path: Narrator.fileName(for: $0)).path) }
+        guard !waiting.isEmpty else { return }
+        defer { narrating[id] = nil }
+        for (i, stop) in waiting.enumerated() {
+            narrating[id] = (i, waiting.count)
+            guard downloaded[id] != nil, (try? await narration(for: stop, in: id)) != nil else { return }
+        }
     }
 
     func removeDownload(_ id: String) {

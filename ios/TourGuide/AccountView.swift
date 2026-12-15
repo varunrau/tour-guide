@@ -43,6 +43,8 @@ struct AccountView: View {
             Section {
                 Button("Sign Out") { Task { await store.signOut(); dismiss() } }
                 Button("Delete Account", role: .destructive) { confirmingDelete = true }
+            } footer: {
+                Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.")
             }
         }
         .task { await loadKeys() }

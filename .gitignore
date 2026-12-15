@@ -9,3 +9,4 @@ xcuserdata/
 *.p8
 .DS_Store
 __pycache__/
+ios/NarratorModel/

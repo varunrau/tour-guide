@@ -9,6 +9,11 @@ final class TourGuideUITests: XCTestCase {
         add(a)
     }
 
+    /// The title on screen, ignoring the same title on the tour page underneath.
+    @MainActor private func visible(_ title: String, in app: XCUIApplication) -> XCUIElement? {
+        app.staticTexts.matching(identifier: title).allElementsBoundByIndex.first { $0.isHittable }
+    }
+
     @MainActor func testTakeATourOnlineThenOffline() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -19,7 +24,7 @@ final class TourGuideUITests: XCTestCase {
         XCTAssert(app.buttons["Start Tour"].waitForExistence(timeout: 20))
         sleep(3)
         shot("02-tour")
-        if app.buttons["Download"].exists { app.buttons["Download"].tap() }
+        for name in ["Download", "Update"] where app.buttons[name].exists { app.buttons[name].tap() }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
         app.swipeUp()
         sleep(2)
@@ -36,6 +41,22 @@ final class TourGuideUITests: XCTestCase {
         XCTAssert(app.navigationBars["Stop 2 of 6"].waitForExistence(timeout: 5))
         sleep(1)
         shot("05-next-stop")
+        XCTAssertNotNil(visible("Victoria Memorial", in: app), "The page should move with the header")
+        visible("Victoria Memorial", in: app)?.swipeLeft()
+        XCTAssert(app.navigationBars["Stop 3 of 6"].waitForExistence(timeout: 5))
+        app.buttons["Previous stop"].tap()
+        XCTAssert(app.navigationBars["Stop 2 of 6"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertNotNil(visible("Victoria Memorial", in: app))
+        app.buttons["Close"].tap()
+        // Starting partway through has to open on that stop.
+        let third = app.buttons["Stop 3, The East Front and the Balcony"]
+        while !third.isHittable { app.swipeUp(velocity: .slow) }
+        third.tap()
+        XCTAssert(app.navigationBars["Stop 3 of 6"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("05b-third-stop")
+        XCTAssertNotNil(visible("The East Front and the Balcony", in: app))
         app.buttons["Close"].tap()
 
         app.terminate()

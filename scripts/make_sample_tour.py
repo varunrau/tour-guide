@@ -2,9 +2,9 @@
 """Builds the sample Buckingham Palace tour through the live MCP server, the way an agent would.
 
 Needs an agent key on the first line of .local/sample-tokens. Prints the new tour's id; put it in
-API.sampleTourID in the app. Voice notes are made with macOS `say`.
+API.sampleTourID in the app. Voice notes are added separately; without them the app narrates the text.
 """
-import json, pathlib, subprocess, tempfile, urllib.parse, urllib.request
+import json, pathlib, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KEY = (ROOT / ".local/sample-tokens").read_text().split()[0]
@@ -56,11 +56,6 @@ def main():
     for made, s in zip(tour["stops"], STOPS):
         tool("add_media", tour_id=tour["id"], stop_id=made["id"], kind="image", caption=s["caption"], credit=s["credit"],
              url="https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(s["image"]) + "?width=1600")
-        with tempfile.TemporaryDirectory() as d:
-            subprocess.run(["say", "-v", "Daniel", "-o", f"{d}/a.aiff", s["text"].replace("*", "")], check=True)
-            subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", f"{d}/a.aiff", f"{d}/a.m4a"], check=True)
-            up = tool("create_upload", tour_id=tour["id"], stop_id=made["id"], kind="audio", caption=s["title"])
-            print(subprocess.run(["curl", "-sS", "-T", f"{d}/a.m4a", up["upload_url"]], capture_output=True, text=True, check=True).stdout)
     print(tour["id"], tour["share_url"])
 
 

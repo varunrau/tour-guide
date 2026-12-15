@@ -11,7 +11,7 @@ export const INSTRUCTIONS = `Build self-guided audio tours that people follow on
 1. Research the place. Pick stops in a sensible walking order, each with accurate coordinates: the exact spot to stand, not the centre of the whole site.
 2. Call create_tour with every stop. Write text as a guide would speak: what to look at, why it matters, one good story. 100-250 words per stop.
 3. Add at least one image per stop with add_media (public https url) or create_upload (local file). Only use images you may share, and fill in credit.
-4. If you can make audio, add a voice note per stop (kind "audio", MP3 or M4A). If you can't, skip it: the phone reads the text aloud.
+4. Voice notes are optional. If a stop has none, the app narrates its text in a natural guide's voice, but only in English. For other languages, attach a voice note (kind "audio", MP3 or M4A) to every stop. Only attach audio from a natural neural voice or a person, never a basic system voice such as macOS say or espeak.
 5. Call get_tour to check the result, then give the user share_url.
 
 You can also edit tours other people made, unless the owner turned that off. The tour id is the last part of its share link.`

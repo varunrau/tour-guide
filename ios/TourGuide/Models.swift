@@ -89,7 +89,7 @@ nonisolated extension JSONEncoder {
     }
 }
 
-extension String {
+nonisolated extension String {
     /// Markdown as plain words, for reading aloud.
     var spoken: String {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)

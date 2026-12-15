@@ -15,7 +15,7 @@ const kind = z.enum(['image', 'audio']).describe('"audio" is a voice note')
 
 const stopFields = {
   title: z.string().min(1).max(200),
-  text: z.string().max(20000).optional().describe('What to tell the visitor here. Markdown bold, italics and links work; separate paragraphs with blank lines. Read aloud on the phone if the stop has no voice note.'),
+  text: z.string().max(20000).optional().describe('What to tell the visitor here. Markdown bold, italics and links work; separate paragraphs with blank lines. The app narrates this in English if the stop has no voice note, so write it to be spoken.'),
   directions: z.string().max(2000).optional().describe('How to get here from the previous stop'),
   lat, lng,
 }
