@@ -10,7 +10,7 @@ const id = (what: string) => z.string().min(1).max(40).describe(`${what} id`)
 const lat = z.number().min(-90).max(90).describe('Latitude in decimal degrees (WGS 84)')
 const lng = z.number().min(-180).max(180).describe('Longitude in decimal degrees (WGS 84)')
 const caption = z.string().max(500).optional().describe('Image caption, or the title of a voice note')
-const credit = z.string().max(500).optional().describe('Attribution, e.g. "Jane Doe, CC BY-SA 4.0"')
+const credit = z.string().max(500).optional().describe('Attribution, only if the licence asks for it, e.g. "Jane Doe, CC BY-SA 4.0"')
 const kind = z.enum(['image', 'audio']).describe('"audio" is a voice note')
 
 const annotation = z.strictObject({

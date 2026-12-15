@@ -10,7 +10,7 @@ export const INSTRUCTIONS = `Build self-guided audio tours that people follow on
 
 1. Research the place. Pick stops in a sensible walking order, each with accurate coordinates: the exact spot to stand, not the centre of the whole site.
 2. Call create_tour with every stop, and an accent_color that belongs to the place. Write text as a guide would speak: what to look at, why it matters, one good story. 100-250 words per stop.
-3. Give each stop two to five images that earn their place: the view, a detail people miss, how it once looked. Use add_photos for public https urls, or create_upload for each local file. Only use images you may share, and fill in credit.
+3. Give each stop two to five images that earn their place: the view, a detail people miss, how it once looked. Use add_photos for public https urls, or create_upload for each local file. Only use images you may share. A credit is only needed when the image's licence asks for one, as most Creative Commons licences do.
 4. Choose a photo_layout for each stop to suit its images, and vary it through the tour. Use compare only for two images from the same viewpoint.
 5. If you can generate images, do so for what no photo can show: a ruin as it once stood, a lost building, a cutaway, a scene from a story. Base it on your research and keep the style consistent. Use real photos for what the visitor sees today.
 6. Annotate an image when the text tells people to find something in it. Open the image and look at it before you choose positions, put each point on the thing itself, and use two to five points with short labels. If you can't see images, don't annotate.
