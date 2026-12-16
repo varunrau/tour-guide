@@ -11,11 +11,24 @@ struct TourGuideApp: App {
         if let token = ProcessInfo.processInfo.environment["TG_SESSION"] { Keychain.token = token.isEmpty ? nil : token }
         #endif
         _store = State(initialValue: Store())
+        useSerifTitles()
+    }
+
+    /// Navigation titles don't follow fontDesign.
+    private func useSerifTitles() {
+        func serif(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
+            let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
+            let plain = UIFont.systemFont(ofSize: size, weight: weight)
+            return plain.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? plain
+        }
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: serif(.largeTitle, .bold)]
+        UINavigationBar.appearance().titleTextAttributes = [.font: serif(.headline, .semibold)]
     }
 
     var body: some Scene {
         WindowGroup {
             LibraryView()
+                .fontDesign(.serif)
                 .environment(store)
                 .environment(audio)
                 .onOpenURL { _ = store.open($0) }

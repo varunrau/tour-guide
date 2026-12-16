@@ -23,6 +23,8 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     let url: URL
     /// Missing from tours downloaded by older versions of the app.
     var annotations: [Annotation]?
+    /// The second at which each word of the stop's text is spoken, if this voice note came with that.
+    var wordTimes: [Double]?
 
     var points: [Annotation] { annotations ?? [] }
     var fileName: String {
@@ -36,6 +38,16 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// A tour inside a stop, as much as is needed to offer it.
+nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let stopCount: Int
+    let coverMediaId: String?
+
+    var length: String { "\(stopCount) \(stopCount == 1 ? "stop" : "stops")" }
+}
+
 nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     let id: String
     let title: String
@@ -46,6 +58,8 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     let media: [Media]
     /// A string, so a layout added later doesn't stop the tour from opening.
     var photoLayout: String?
+    /// Another tour that goes into this stop in detail.
+    var detailTour: DetailTour?
 
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
@@ -71,6 +85,14 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     let stops: [Stop]
 
     var allMedia: [Media] { media + stops.flatMap(\.media) }
+    /// Tours this one opens from its stops, each listed once.
+    var detailIDs: [String] { stops.compactMap(\.detailTour?.id).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
+    /// True when every stop is in the same place, as in a tour of one painting, so a map would say nothing.
+    var isInOnePlace: Bool {
+        guard let first = stops.first else { return true }
+        let here = CLLocation(latitude: first.lat, longitude: first.lng)
+        return stops.count > 1 && stops.allSatisfy { here.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) < 10 }
+    }
     var cover: Media? { allMedia.first { $0.id == coverMediaId } }
     var downloadSize: Int { allMedia.reduce(0) { $0 + $1.size } }
     var listing: Listing {
@@ -90,6 +112,8 @@ nonisolated struct Listing: Codable, Hashable, Identifiable, Sendable {
     let shareUrl: URL
     let stopCount: Int
     let coverMediaId: String?
+    /// Tours of yours that open this one from a stop.
+    var partOf: [String]?
 }
 
 nonisolated extension JSONDecoder {

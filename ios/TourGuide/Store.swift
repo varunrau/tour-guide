@@ -39,9 +39,10 @@ final class Store {
         library = read([Listing].self, root.appending(path: "library.json")) ?? []
         user = UserDefaults.standard.data(forKey: "user").flatMap { try? JSONDecoder().decode(User.self, from: $0) }
         for listing in library {
-            if let tour = read(Tour.self, folderURL(listing.id).appending(path: "tour.json")) { tours[listing.id] = tour }
-            if let revision = read(Int.self, folderURL(listing.id).appending(path: "downloaded.json")) { downloaded[listing.id] = revision }
+            restore(listing.id)
         }
+        // Tours inside those, which the library doesn't list.
+        for listing in library { for id in inside(listing.id) { restore(id) } }
         #if DEBUG
         if ProcessInfo.processInfo.environment["TG_OFFLINE"] != nil { isOnline = false; return }
         #endif
@@ -50,6 +51,23 @@ final class Store {
             MainActor.assumeIsolated { self?.isOnline = online } // delivered on the main queue below
         }
         monitor.start(queue: .main)
+    }
+
+    /// Reads a tour from disk, then any that its stops open.
+    private func restore(_ id: String) {
+        guard tours[id] == nil, let tour = read(Tour.self, folderURL(id).appending(path: "tour.json")) else { return }
+        tours[id] = tour
+        if let revision = read(Int.self, folderURL(id).appending(path: "downloaded.json")) { downloaded[id] = revision }
+        tour.detailIDs.forEach(restore)
+    }
+
+    /// Every tour reachable through a tour's stops that is on this phone, not counting itself.
+    private func inside(_ id: String) -> Set<String> {
+        var found: Set<String> = [], queue = [id]
+        while let next = queue.popLast() {
+            for detail in tours[next]?.detailIDs ?? [] where detail != id && tours[detail] != nil && found.insert(detail).inserted { queue.append(detail) }
+        }
+        return found
     }
 
     // MARK: Files
@@ -79,6 +97,12 @@ final class Store {
         return API.origin.appending(path: "media/\(id)")
     }
 
+    func coverURL(for detail: DetailTour) -> URL? {
+        guard let id = detail.coverMediaId else { return nil }
+        if let cover = tours[detail.id]?.allMedia.first(where: { $0.id == id }) { return url(for: cover, in: detail.id) }
+        return API.origin.appending(path: "media/\(id)")
+    }
+
     func basemap(_ id: String) async -> Basemap? {
         guard let tour = tours[id] else { return nil }
         let folder = folderURL(id)
@@ -91,6 +115,12 @@ final class Store {
     }
 
     // MARK: Library
+
+    /// The library without tours that are already inside another one here.
+    var shelf: [Listing] {
+        let ids = Set(library.map(\.id))
+        return library.filter { listing in !(listing.partOf ?? []).contains { ids.contains($0) } }
+    }
 
     func refresh() async throws {
         guard isSignedIn else { return }
@@ -107,11 +137,12 @@ final class Store {
     }
 
     /// Opens a tour, fetching the newest version unless a downloaded copy is in use.
-    func load(_ id: String) async throws {
+    /// One opened from another tour's stop isn't added to the library.
+    func load(_ id: String, fromStop: Bool = false) async throws {
         do {
             let tour = try await api.tour(id)
             try adopt(tour)
-            if !library.contains(where: { $0.id == id }) {
+            if !fromStop, !library.contains(where: { $0.id == id }) {
                 library.insert(tour.listing, at: 0)
                 saveLibrary()
                 if isSignedIn, !tour.isOwner { try? await api.save(id) }
@@ -133,7 +164,12 @@ final class Store {
     private func keep(_ tour: Tour) throws {
         try write(tour, folderURL(tour.id).appending(path: "tour.json"))
         tours[tour.id] = tour
-        if let i = library.firstIndex(where: { $0.id == tour.id }) { library[i] = tour.listing; saveLibrary() }
+        if let i = library.firstIndex(where: { $0.id == tour.id }) {
+            var listing = tour.listing
+            listing.partOf = library[i].partOf
+            library[i] = listing
+            saveLibrary()
+        }
     }
 
     func open(_ url: URL) -> Bool {
@@ -147,7 +183,9 @@ final class Store {
         if listing.isOwner { try await api.deleteTour(listing.id) } else if isSignedIn { try await api.unsave(listing.id) }
         library.removeAll { $0.id == listing.id }
         saveLibrary()
+        let held = inside(listing.id)
         forget(listing.id)
+        for id in held.subtracting(kept) { forget(id) }
     }
 
     func setAnyoneCanEdit(_ id: String, _ on: Bool) async throws {
@@ -160,6 +198,9 @@ final class Store {
         }
         try adopt(tour)
     }
+
+    /// Tours in the library, and those inside them.
+    private var kept: Set<String> { library.reduce(into: Set(library.map(\.id))) { $0.formUnion(inside($1.id)) } }
 
     private func forget(_ id: String) {
         try? FileManager.default.removeItem(at: folderURL(id))
@@ -180,17 +221,27 @@ final class Store {
         let background = UIApplication.shared.beginBackgroundTask()
         defer { UIApplication.shared.endBackgroundTask(background) }
         do {
-            let tour = try await api.tour(id)
-            let folder = folderURL(id)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let missing = tour.allMedia.filter { !FileManager.default.fileExists(atPath: folder.appending(path: $0.fileName).path) }
-            let total = Double(max(1, missing.reduce(0) { $0 + $1.size }))
+            // The tour, and every tour its stops open.
+            var found = [try await api.tour(id)]
+            var queue = found[0].detailIDs
+            while let next = queue.popLast() {
+                guard !found.contains(where: { $0.id == next }) else { continue }
+                do {
+                    let tour = try await api.tour(next)
+                    found.append(tour)
+                    queue += tour.detailIDs
+                } catch let error as APIError where error.status == 404 {} // deleted a moment ago
+            }
+            for tour in found { try FileManager.default.createDirectory(at: folderURL(tour.id), withIntermediateDirectories: true) }
+            let missing = found.flatMap { tour in tour.allMedia.map { (media: $0, file: folderURL(tour.id).appending(path: $0.fileName)) } }
+                .filter { !FileManager.default.fileExists(atPath: $0.file.path) }
+            let total = Double(max(1, missing.reduce(0) { $0 + $1.media.size }))
             var done = 0.0
             try await withThrowingTaskGroup(of: Int.self) { group in
                 var queue = missing.makeIterator()
                 func next() {
-                    guard let media = queue.next() else { return }
-                    group.addTask { try await Self.fetch(media, to: folder.appending(path: media.fileName)) }
+                    guard let item = queue.next() else { return }
+                    group.addTask { try await Self.fetch(item.media, to: item.file) }
                 }
                 for _ in 0..<4 { next() }
                 while let size = try await group.next() {
@@ -199,19 +250,24 @@ final class Store {
                     next()
                 }
             }
-            let tiles = Basemap.tiles(for: tour.stops)
-            try await Basemap.download(tiles, to: folder)
-            try keep(tour)
-            try write(tour.revision, folder.appending(path: "downloaded.json"))
-            downloaded[id] = tour.revision
-            latest[id] = tour.revision
-            downloads[id] = nil
-            Task { await narrate(id) }
-            // Files from an older version of the tour.
-            let wanted = Set(tour.allMedia.map(\.fileName) + tiles.map(\.fileName) + tour.stops.map(Narrator.fileName) + ["tour.json", "downloaded.json"])
-            for file in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where !wanted.contains(file) {
-                try? FileManager.default.removeItem(at: folder.appending(path: file))
+            for tour in found { try await Basemap.download(Basemap.tiles(for: tour.stops), to: folderURL(tour.id)) }
+            let before = inside(id)
+            for tour in found.reversed() { // the outer tour last, so it's only marked as downloaded with all of it here
+                let folder = folderURL(tour.id)
+                try keep(tour)
+                try write(tour.revision, folder.appending(path: "downloaded.json"))
+                downloaded[tour.id] = tour.revision
+                latest[tour.id] = tour.revision
+                // Files from an older version of the tour.
+                let wanted = Set(tour.allMedia.map(\.fileName) + Basemap.tiles(for: tour.stops).map(\.fileName) + tour.stops.map(Narrator.fileName) + ["tour.json", "downloaded.json"])
+                for file in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where !wanted.contains(file) {
+                    try? FileManager.default.removeItem(at: folder.appending(path: file))
+                }
             }
+            for old in before.subtracting(kept) { forget(old) }
+            downloads[id] = nil
+            let ids = found.map(\.id)
+            Task { for id in ids { await narrate(id) } }
         } catch {
             downloads[id] = .failed(error.localizedDescription)
         }
@@ -246,11 +302,15 @@ final class Store {
     }
 
     func removeDownload(_ id: String) {
-        guard let tour = tours[id] else { return }
-        try? FileManager.default.removeItem(at: folderURL(id))
-        downloaded[id] = nil
-        downloads[id] = nil
-        try? keep(tour)
+        // Tours inside this one go too, unless another download still needs them.
+        let needed = library.filter { $0.id != id && downloaded[$0.id] != nil }.reduce(into: Set<String>()) { $0.formUnion(inside($1.id)) }
+        for id in inside(id).subtracting(needed).union([id]) {
+            guard let tour = tours[id] else { continue }
+            try? FileManager.default.removeItem(at: folderURL(id))
+            downloaded[id] = nil
+            downloads[id] = nil
+            try? keep(tour)
+        }
     }
 
     // MARK: Account
@@ -282,7 +342,7 @@ final class Store {
 
     func deleteAccount() async throws {
         try await api.deleteAccount()
-        for listing in library { forget(listing.id) }
+        for id in kept { forget(id) }
         library = []
         clearSession()
     }

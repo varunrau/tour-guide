@@ -12,7 +12,7 @@ struct LibraryView: View {
         @Bindable var store = store
         NavigationStack(path: $store.path) {
             Group {
-                if store.library.isEmpty { empty } else { list }
+                if store.shelf.isEmpty { empty } else { list }
             }
             .navigationTitle("Tours")
             .navigationDestination(for: String.self) { TourView(id: $0) }
@@ -47,8 +47,8 @@ struct LibraryView: View {
 
     private var list: some View {
         ScrollView {
-            LazyVStack(spacing: 20) {
-                ForEach(store.library) { listing in
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 20)], spacing: 20) {
+                ForEach(store.shelf) { listing in
                     NavigationLink(value: listing.id) { TourCard(listing: listing) }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -98,7 +98,7 @@ private struct TourCard: View {
             .overlay { PhotoScrim() }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(listing.title).font(.title2.bold()).fontDesign(.rounded)
+                    Text(listing.title).font(.title2.bold())
                     HStack(spacing: 6) {
                         Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
                         if store.downloaded[listing.id] != nil { Image(systemName: "arrow.down.circle.fill").accessibilityLabel("Downloaded") }

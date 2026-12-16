@@ -43,7 +43,7 @@ struct StopBadge: View {
     var size = 32.0
     var body: some View {
         Text("\(number)")
-            .font(.system(size: size * 0.47, weight: .bold, design: .rounded))
+            .font(.system(size: size * 0.47, weight: .bold, design: .serif))
             .foregroundStyle(Color(.systemBackground))
             .frame(width: size, height: size)
             .background(.tint, in: .circle)

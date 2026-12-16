@@ -10,9 +10,12 @@
 		00346EFF72353A437CDACB8B /* TourGuideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B415606977F0FE17EFE3D0C1 /* TourGuideApp.swift */; };
 		0745217C5A5BE5BD6B3935DB /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 35680775D03621B35DE8EF14 /* FluidAudio */; };
 		1C2036E9606DDE3F32681F2B /* PhotoGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */; };
+		1E0F6012C22EADAA80D16C31 /* FollowText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5595B3BC0DB0CF263039FC /* FollowText.swift */; };
 		1FEC92A9EFF0A09DD22D065E /* NarratorModel in Resources */ = {isa = PBXBuildFile; fileRef = 1846B56975508FF0800B27AC /* NarratorModel */; };
 		2B4A17784D02AF7C2BDCBD78 /* TourGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E185A823BB4AC033B6B2C75 /* TourGuideTests.swift */; };
 		2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2542D554D9615DE9FD2D2243 /* Basemap.swift */; };
+		2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */; };
+		32F46F70C83539641D7EAE83 /* Panes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F74C1C165AF9BCC267E450 /* Panes.swift */; };
 		4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AB1C1E47238E73A7BC9203 /* Narrator.swift */; };
 		52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36371B49B95438C9631132D3 /* Models.swift */; };
 		534299E481259958098A338D /* TourMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */; };
@@ -48,6 +51,7 @@
 /* Begin PBXFileReference section */
 		02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoGallery.swift; sourceTree = "<group>"; };
 		060B14BFDE67FCA7E5283A19 /* TourGuideTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		09F74C1C165AF9BCC267E450 /* Panes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panes.swift; sourceTree = "<group>"; };
 		1846B56975508FF0800B27AC /* NarratorModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = NarratorModel; sourceTree = SOURCE_ROOT; };
 		1E1E519396C7AFA485E1B6EF /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		2542D554D9615DE9FD2D2243 /* Basemap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basemap.swift; sourceTree = "<group>"; };
@@ -55,6 +59,7 @@
 		36371B49B95438C9631132D3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		40083A3211EA5B845BFE2345 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		51AACC222988DAA54215DED8 /* TourGuideUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenText.swift; sourceTree = "<group>"; };
 		73628454D3A705C2107F908C /* TourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourView.swift; sourceTree = "<group>"; };
 		77AB1C1E47238E73A7BC9203 /* Narrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Narrator.swift; sourceTree = "<group>"; };
 		7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourMap.swift; sourceTree = "<group>"; };
@@ -66,6 +71,7 @@
 		B4B46C673ADD78A5ACAF98B2 /* TourGuideUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourGuideUITests.swift; sourceTree = "<group>"; };
 		BC2E6A7CBB966338334334B8 /* AudioGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioGuide.swift; sourceTree = "<group>"; };
 		C7F36EC61FA23F01DC3F17AB /* TourGuide.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TourGuide.entitlements; sourceTree = "<group>"; };
+		CC5595B3BC0DB0CF263039FC /* FollowText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowText.swift; sourceTree = "<group>"; };
 		D641D4415C88986464B1ECAD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EF34C603AB55C85D08D4733C /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		F7CA8CF88C4C3C73361B8B42 /* StopPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopPager.swift; sourceTree = "<group>"; };
@@ -110,12 +116,15 @@
 				D641D4415C88986464B1ECAD /* Assets.xcassets */,
 				BC2E6A7CBB966338334334B8 /* AudioGuide.swift */,
 				2542D554D9615DE9FD2D2243 /* Basemap.swift */,
+				CC5595B3BC0DB0CF263039FC /* FollowText.swift */,
 				824CBEAC2C66E00466BC5D76 /* Info.plist */,
 				EF34C603AB55C85D08D4733C /* LibraryView.swift */,
 				36371B49B95438C9631132D3 /* Models.swift */,
 				77AB1C1E47238E73A7BC9203 /* Narrator.swift */,
+				09F74C1C165AF9BCC267E450 /* Panes.swift */,
 				02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */,
 				91F8B6605BF4DF9D9CF7567C /* Shared.swift */,
+				612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */,
 				F7CA8CF88C4C3C73361B8B42 /* StopPager.swift */,
 				1E1E519396C7AFA485E1B6EF /* Store.swift */,
 				C7F36EC61FA23F01DC3F17AB /* TourGuide.entitlements */,
@@ -288,11 +297,14 @@
 				F4079AFD5EAC03FC86A1F422 /* AccountView.swift in Sources */,
 				E3796E3CF65F8180EE9F61DA /* AudioGuide.swift in Sources */,
 				2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */,
+				1E0F6012C22EADAA80D16C31 /* FollowText.swift in Sources */,
 				D3709C0501B4852402E0199D /* LibraryView.swift in Sources */,
 				52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */,
 				4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */,
+				32F46F70C83539641D7EAE83 /* Panes.swift in Sources */,
 				1C2036E9606DDE3F32681F2B /* PhotoGallery.swift in Sources */,
 				F340E209241359C1837B527C /* Shared.swift in Sources */,
+				2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */,
 				B64F23C7DF828DD9B1E07236 /* StopPager.swift in Sources */,
 				C5EAACD54AA8C0C6F33ACCEE /* Store.swift in Sources */,
 				00346EFF72353A437CDACB8B /* TourGuideApp.swift in Sources */,

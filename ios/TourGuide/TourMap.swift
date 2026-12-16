@@ -77,7 +77,8 @@ struct TourMap: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> MKMapView {
-        let map = MKMapView()
+        let map = StopsMapView()
+        map.isPreview = !interactive
         map.delegate = context.coordinator
         map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
         map.isPitchEnabled = false
@@ -155,8 +156,10 @@ struct TourMap: UIViewRepresentable {
             offlineOverlays = overlays
             map.addOverlays(overlays, level: .aboveRoads)
 
-            labels = basemap.labels.map(PlaceLabel.init)
-            map.addAnnotations(labels)
+            if parent.interactive { // street names only clutter the small preview
+                labels = basemap.labels.map(PlaceLabel.init)
+                map.addAnnotations(labels)
+            }
 
             let label = UILabel()
             label.text = Basemap.attribution
@@ -228,6 +231,22 @@ struct TourMap: UIViewRepresentable {
         func mapView(_ map: MKMapView, didDeselect annotation: MKAnnotation) {
             if let pin = annotation as? StopPin, parent.selection == pin.id { parent.selection = nil }
         }
+    }
+}
+
+/// Offline maps have a label for every street, and listing them all for VoiceOver takes many seconds.
+/// Only the stops are worth reading out.
+private final class StopsMapView: MKMapView {
+    var isPreview = false
+
+    override var accessibilityElements: [Any]? {
+        get {
+            if isPreview { return [] }
+            guard annotations.contains(where: { $0 is PlaceLabel }) else { return super.accessibilityElements }
+            let pins = annotations.compactMap { $0 as? StopPin }.sorted { $0.number < $1.number }
+            return pins.compactMap { view(for: $0) } + subviews.filter { $0 is MKUserTrackingButton }
+        }
+        set { super.accessibilityElements = newValue }
     }
 }
 

@@ -13,6 +13,12 @@ Self-guided audio tours made by your AI agent. Give an agent the MCP server or A
 
 Each stop's photos can be a carousel, a feature with thumbnails, a collage, a full-width stack or a then-and-now slider, and any photo can have numbered points that explain its details. A tour can also have its own accent colour, which the app and the web page adjust to stay readable.
 
+A stop can open another tour that covers it in detail, such as a tour of one painting inside a tour of the museum. Visitors choose whether to go in, and return to where they left off. The inner tour is an ordinary tour with its own link, and it's downloaded along with the outer one.
+
+As a voice note plays, the app highlights each word and keeps it in view. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
+
+On an iPhone Duo's inner screen, photos are on the left and the text is on the right, clear of the fold.
+
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 
 ## Layout

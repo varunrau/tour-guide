@@ -16,18 +16,28 @@ final class AudioGuide {
     private(set) var elapsed = 0.0
     private(set) var duration = 0.0
     private(set) var failed = false
+    /// The word being spoken, counted through the stop's text. Nil when nothing has been played or the words can't be followed.
+    private(set) var word: Int?
+    /// Whether the recording is the stop's text read aloud, as far as can be told before it's loaded.
+    var canFollow: Bool { tracks.count == 1 && !text.words.isEmpty && !cannotFollow }
     /// Set by the stop screen so the lock screen's arrows can change stops.
     var onSkip: ((Int) -> Void)?
 
     private let player = AVPlayer()
     private var subtitle = ""
+    private var text = SpokenText("")
+    private var wordTimes: [Double] = []
+    private var cannotFollow = false
+    /// Where to begin once the recording is loaded.
+    private var startAt: Start?
+    private enum Start { case seconds(Double), word(Int) }
     private var record: ((Stop) async throws -> URL)?
     private var loading: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
 
     init() {
-        player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] time in
+        player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(time.seconds) }
         }
         interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
@@ -37,10 +47,13 @@ final class AudioGuide {
         setUpRemoteCommands()
     }
 
-    func prepare(stop: Stop, tour: Tour, store: Store) {
+    func prepare(stop: Stop, tour: Tour, store: Store, at seconds: Double = 0) {
         guard stopID != stop.id else { return }
         unload()
         stopID = stop.id
+        text = SpokenText(stop.text)
+        wordTimes = stop.voiceNotes.count == 1 ? stop.voiceNotes[0].wordTimes ?? [] : []
+        if seconds > 0 { elapsed = seconds; startAt = .seconds(seconds) }
         subtitle = tour.title
         tracks = stop.voiceNotes.enumerated().map { i, note in
             Track(title: note.caption.isEmpty ? (stop.voiceNotes.count > 1 ? "\(stop.title), part \(i + 1)" : stop.title) : note.caption,
@@ -66,6 +79,7 @@ final class AudioGuide {
         stopID = nil; tracks = []; index = 0; record = nil
         isPlaying = false; isPreparing = false; failed = false
         elapsed = 0; duration = 0
+        word = nil; wordTimes = []; text = SpokenText(""); cannotFollow = false; startAt = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
@@ -99,14 +113,48 @@ final class AudioGuide {
                 endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated { self?.finishedTrack() }
                 }
+                await loadWordTimes(from: url)
+                try Task.checkCancellation()
                 player.replaceCurrentItem(with: item)
                 isPreparing = false
+                switch startAt {
+                case .seconds(let seconds): seek(to: seconds)
+                case .word(let word): if wordTimes.indices.contains(word) { seek(to: wordTimes[word]) }
+                case nil: break
+                }
+                startAt = nil
                 start()
             } catch {
                 guard !Task.isCancelled else { return }
                 isPreparing = false
                 failed = true
             }
+        }
+    }
+
+    /// Estimates when each word is spoken if the voice note didn't come with that.
+    private func loadWordTimes(from url: URL) async {
+        guard canFollow, wordTimes.count != text.words.count else { return }
+        let text = text
+        let found = await Task.detached(priority: .userInitiated) { () -> [Double]? in
+            if url.isFileURL { return try? WordTiming.estimate(text, from: url) }
+            guard let (file, _) = try? await URLSession.shared.download(from: url) else { return nil }
+            defer { try? FileManager.default.removeItem(at: file) }
+            return try? WordTiming.estimate(text, from: file)
+        }.value
+        guard !Task.isCancelled else { return }
+        wordTimes = found ?? []
+        cannotFollow = found == nil
+    }
+
+    /// Plays from a word of the text.
+    func play(fromWord index: Int) {
+        if player.currentItem != nil, wordTimes.indices.contains(index) {
+            seek(to: wordTimes[index])
+            if !isPlaying { play() }
+        } else {
+            startAt = .word(index)
+            play()
         }
     }
 
@@ -129,13 +177,17 @@ final class AudioGuide {
     func seek(to seconds: Double) {
         guard player.currentItem != nil else { return }
         elapsed = min(max(0, seconds), duration)
+        word = SpokenText.word(at: elapsed, in: wordTimes) ?? (wordTimes.isEmpty ? nil : 0)
         player.seek(to: CMTime(seconds: elapsed, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         publish()
     }
 
     private func tick(_ seconds: Double) {
         guard player.currentItem != nil, seconds.isFinite else { return }
-        elapsed = seconds
+        // Ticks come often enough for single words, so only report what has changed.
+        if abs(seconds - elapsed) >= 0.2 { elapsed = seconds }
+        let now = SpokenText.word(at: seconds + 0.05, in: wordTimes) ?? (wordTimes.isEmpty ? nil : 0)
+        if now != word { word = now }
         // Playback can stop without us, such as when headphones are unplugged.
         if isPlaying, player.timeControlStatus == .paused, seconds < duration - 0.5 { isPlaying = false; publish() }
     }
@@ -147,6 +199,7 @@ final class AudioGuide {
         index = 0
         player.replaceCurrentItem(with: nil)
         elapsed = 0
+        word = nil
         publish()
     }
 

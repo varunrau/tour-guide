@@ -2,12 +2,15 @@ import SwiftUI
 
 struct TourView: View {
     @Environment(Store.self) private var store
+    @Environment(\.horizontalSizeClass) private var width
     let id: String
+    /// Opened from a stop of another tour, rather than from the library or a link.
+    var fromStop = false
     @State private var failure: String?
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
-    @State private var topInset = 0.0
+    @State private var insets = EdgeInsets()
     @State private var playing: StopSelection?
 
     struct StopSelection: Identifiable, Hashable { let id: String }
@@ -28,33 +31,49 @@ struct TourView: View {
     private func load() async {
         failure = nil
         defer { Task { await store.narrate(id) } } // picks up where an interrupted recording left off
-        do { try await store.load(id) } catch is CancellationError {} catch { failure = error.localizedDescription }
+        do { try await store.load(id, fromStop: fromStop) } catch is CancellationError {} catch { failure = error.localizedDescription }
     }
 
-    private func content(_ tour: Tour) -> some View {
+    @ViewBuilder private func layout(_ tour: Tour) -> some View {
+        if width == .regular, let cover = tour.cover {
+            Panes {
+                MediaImage(url: store.url(for: cover, in: id))
+                    .overlay { PhotoScrim() }
+                    .ignoresSafeArea()
+                    .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(28) }
+            } words: { scroll(tour, showsCover: false) }
+        } else { scroll(tour, showsCover: true) }
+    }
+
+    private func scroll(_ tour: Tour, showsCover: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if let cover = tour.cover {
+                if !showsCover { Color.clear.frame(height: 0) } else if let cover = tour.cover {
                     MediaImage(url: store.url(for: cover, in: id))
-                        .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + topInset }
+                        .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
                         .overlay { PhotoScrim() }
-                        .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20) }
-                        .padding(.horizontal, -20)
-                        .padding(.top, -topInset) // reaches up behind the toolbar
+                        .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing) }
+                        .padding(.leading, -20 - insets.leading)
+                        .padding(.trailing, -20 - insets.trailing)
+                        .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
                 } else { heading(tour) }
                 actions(tour)
                 if !tour.summary.isEmpty { Prose(text: tour.summary) }
                 let photos = tour.media.filter { $0.kind == .image && $0.id != tour.coverMediaId }
                 if !photos.isEmpty { PhotoGallery(photos: photos, subject: tour.title, tourID: id) }
                 if !tour.stops.isEmpty {
-                    map(tour)
+                    if !tour.isInOnePlace { map(tour) }
                     stops(tour)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+    }
+
+    private func content(_ tour: Tour) -> some View {
+        layout(tour)
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -75,7 +94,7 @@ struct TourView: View {
 
     private func heading(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(tour.title).font(.largeTitle.bold()).fontDesign(.rounded)
+            Text(tour.title).font(.largeTitle.bold())
             Text([tour.place, tour.author.map { "by \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline).opacity(0.85)
         }
     }
@@ -90,7 +109,7 @@ struct TourView: View {
                 .disabled(tour.stops.isEmpty)
                 downloadButton(tour)
             }
-            .controlSize(.large).font(.headline)
+            .controlSize(.large).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
             if case .failed(let message) = store.downloads[id] {
                 Text("Download failed. \(message)").font(.footnote).foregroundStyle(.red)
             } else if let progress = store.narrating[id] {
@@ -141,7 +160,7 @@ struct TourView: View {
 
     private func stops(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Stops").font(.title2.bold()).fontDesign(.rounded).padding(.bottom, 6)
+            Text("Stops").font(.title2.bold()).padding(.bottom, 6)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {
@@ -149,6 +168,9 @@ struct TourView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stop.title).font(.headline)
                             if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
+                            if let detail = stop.detailTour {
+                                Label("\(detail.length) inside", systemImage: "plus.magnifyingglass").font(.subheadline).foregroundStyle(.tint)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if let image = stop.images.first {

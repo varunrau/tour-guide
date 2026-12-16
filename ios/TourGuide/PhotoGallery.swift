@@ -182,7 +182,7 @@ struct PointBadge: View {
 
     var body: some View {
         Text("\(number)")
-            .font(.system(size: size * 0.5, weight: .bold, design: .rounded))
+            .font(.system(size: size * 0.5, weight: .bold, design: .default))
             .foregroundStyle(selected ? Color(.systemBackground) : .black)
             .frame(width: size, height: size)
             .background(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.white), in: .circle)

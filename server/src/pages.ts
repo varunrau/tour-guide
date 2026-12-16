@@ -6,7 +6,7 @@ import { type Env, escapeHtml as h } from './util'
 const CSS = `
 :root{--ink:#16302b;--soft:#5d716c;--line:#d5dfdb;--bg:#f4f7f5;--card:#fff;--accent:#0b6e5b;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--ink:#e7efec;--soft:#9db0aa;--line:#2b3d38;--bg:#0f1a17;--card:#172622;--accent:#5cc9b0}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 ui-rounded,-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 ui-serif,'New York','Iowan Old Style','Source Serif 4',Georgia,serif}
 main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:18px}a{color:var(--accent)}
 h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 8px}
 .soft{color:var(--soft);font-size:.92rem}audio{width:100%;margin:12px 0}
@@ -25,9 +25,12 @@ figure{margin:0}figcaption{margin-top:8px}.photos{margin:18px 0}.pic{position:re
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare figure:nth-child(n+3){grid-column:1/-1}
 .ring,.mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
 .ring{aspect-ratio:1;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.45),inset 0 0 0 1px rgb(0 0 0/.45)}
-.mark{display:grid;place-items:center;width:26px;height:26px;background:#fff;color:#10241f;font:700 .82rem/1 ui-rounded,system-ui,sans-serif;box-shadow:0 1px 6px rgb(0 0 0/.5)}
+.mark{display:grid;place-items:center;width:26px;height:26px;background:#fff;color:#10241f;font:700 .82rem/1 system-ui,sans-serif;box-shadow:0 1px 6px rgb(0 0 0/.5)}
 .ring .mark{left:85%;top:15%;transform:translate(calc(-50% + 8px),calc(-50% - 8px))}
 .points{margin:8px 0 0;padding-left:1.5em;font-size:.92rem}.points li{margin:3px 0}
+h1,h2{font-weight:600;letter-spacing:-.01em}
+.inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
+.inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
 pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
 
 /** Mixes a colour towards black or white until it reads against the page in light or dark mode. The app does the same. */
@@ -68,6 +71,9 @@ function photosHtml(items: any[], layout = 'carousel') {
   }).join('')}</div>`
 }
 
+const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
+  <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
+
 export async function tourPage(env: Env, id: string) {
   const t = await loadTour(env, id)
   const cover = t.cover_media_id ? `/media/${t.cover_media_id}` : null
@@ -78,7 +84,7 @@ export async function tourPage(env: Env, id: string) {
   return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     <a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${photosHtml(intro)}${audioHtml(intro)}
     ${t.stops.map((s: any, i: number) => `<section class="stop"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${photosHtml(s.media, s.photo_layout)}${audioHtml(s.media)}${prose(s.text)}
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${photosHtml(s.media, s.photo_layout)}${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}
       <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></section>`).join('')}`, head, t.accent_color)
 }
 

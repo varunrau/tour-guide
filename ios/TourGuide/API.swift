@@ -25,7 +25,13 @@ struct User: Codable { let id: String; let name: String? }
 
 struct API {
     nonisolated static let host = "tours.varunrau.com"
-    static let origin = URL(string: "https://\(host)")!
+    static let origin: URL = {
+        #if DEBUG
+        // Lets a simulator build use a server on this Mac.
+        if let local = ProcessInfo.processInfo.environment["TG_ORIGIN"].flatMap(URL.init) { return local }
+        #endif
+        return URL(string: "https://\(host)")!
+    }()
     static let sampleTourID = "ZUbnHFDensgjW6"
 
     var token: String?

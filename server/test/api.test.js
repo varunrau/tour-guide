@@ -119,6 +119,57 @@ describe('tours', () => {
     expect((await call('POST', `/v1/tours/${t.id}/stops/${a}/photos`, bob, { photos: [{ data_base64 }] })).status).toBe(403)
   })
 
+  it('puts tours inside tours', async () => {
+    const inner = await tool('create_tour', { title: 'The <i>Roof</i>', stops: [stop('Ramp'), stop('View')] })
+    const outer = await tool('create_tour', { title: 'City', stops: [{ ...stop('Setas'), detail_tour_id: inner.id }, stop('Bridge')] })
+    expect(outer.stops[0].detail_tour).toEqual({ id: inner.id, title: 'The <i>Roof</i>', stop_count: 2, cover_media_id: null, share_url: `https://tours.varunrau.com/t/${inner.id}` })
+    expect(outer.stops[1].detail_tour).toBeNull()
+    const listed = (await tool('list_tours', {})).tours
+    expect(listed.find(t => t.id === inner.id).part_of).toEqual([outer.id])
+    expect(listed.find(t => t.id === outer.id).part_of).toEqual([])
+    const html = await (await raw('GET', `/t/${outer.id}`)).text()
+    expect(html).toContain(`href="/t/${inner.id}"`)
+    expect(html).not.toContain('<i>Roof')
+
+    // No loops, however long, and no missing tours.
+    const set = (tour_id, stop_id, detail_tour_id) => tool('update_stop', { tour_id, stop_id, detail_tour_id })
+    expect(await set(inner.id, inner.stops[0].id, inner.id)).toMatchObject({ isError: true })
+    expect(await set(inner.id, inner.stops[0].id, outer.id)).toMatchObject({ isError: true })
+    expect(await set(inner.id, inner.stops[0].id, 'nope')).toMatchObject({ isError: true })
+    expect(await tool('add_stops', { tour_id: inner.id, stops: [{ ...stop('X'), detail_tour_id: outer.id }] })).toMatchObject({ isError: true })
+    const third = await tool('create_tour', { title: 'Third', stops: [stop('A')] })
+    expect((await set(inner.id, inner.stops[0].id, third.id)).stops[0].detail_tour.id).toBe(third.id)
+    expect(await set(third.id, third.stops[0].id, outer.id)).toMatchObject({ isError: true })
+
+    // A change deep inside updates every tour around it.
+    const before = (await tool('get_tour', { tour_id: outer.id })).revision
+    await tool('update_tour', { tour_id: third.id, title: 'Third!' })
+    expect((await tool('get_tour', { tour_id: outer.id })).revision).toBe(before + 1)
+
+    // Other stop edits leave it alone, an empty string removes it, and deleting it keeps the stop.
+    expect((await tool('update_stop', { tour_id: outer.id, stop_id: outer.stops[0].id, title: 'Las Setas' })).stops[0].detail_tour.id).toBe(inner.id)
+    expect((await set(inner.id, inner.stops[0].id, '')).stops[0].detail_tour).toBeNull()
+    await tool('delete_tour', { tour_id: inner.id })
+    const after = await tool('get_tour', { tour_id: outer.id })
+    expect(after.stops[0]).toMatchObject({ title: 'Las Setas', detail_tour: null })
+    expect(after.revision).toBeGreaterThan(before + 1)
+  })
+
+  it('keeps word times that fit the text', async () => {
+    const t = await tool('create_tour', { title: 'T', stops: [{ ...stop('A'), text: 'See **the  gate**.\n\nMore [on it](https://x.test/a b)' }] })
+    const at = { tour_id: t.id, stop_id: t.stops[0].id }, data_base64 = btoa(String.fromCharCode(...MP3)), word_times = [0, 0.3, 0.5, 1.4, 1.6, 1.8]
+    expect(await tool('add_media', { ...at, kind: 'audio', data_base64, word_times: [0, 1] })).toMatchObject({ isError: true })
+    expect(await tool('add_media', { ...at, kind: 'audio', data_base64, word_times: [0, 3, 2, 4, 5, 6] })).toMatchObject({ isError: true })
+    expect(await tool('add_media', { tour_id: t.id, kind: 'audio', data_base64, word_times })).toMatchObject({ isError: true })
+    const up = await tool('create_upload', { ...at, kind: 'audio', word_times })
+    await raw('PUT', new URL(up.upload_url).pathname, { body: MP3 })
+    const [voice] = (await tool('get_tour', { tour_id: t.id })).stops[0].media
+    expect(voice.word_times).toEqual(word_times)
+    expect((await tool('update_media', { tour_id: t.id, media_id: voice.id, word_times: [] })).stops[0].media[0].word_times).toBeNull()
+    await tool('update_media', { tour_id: t.id, media_id: voice.id, word_times })
+    expect((await tool('update_stop', { ...at, text: 'A new text' })).stops[0].media[0].word_times).toBeNull()
+  })
+
   it('colours a tour with a readable accent', async () => {
     const t = await tool('create_tour', { title: 'T', accent_color: '#B5472F' })
     expect(t.accent_color).toBe('#B5472F')

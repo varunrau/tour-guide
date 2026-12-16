@@ -40,3 +40,11 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
 
 export const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+/** Marks a tour as changed, along with every tour it sits inside, so downloads of any of them offer an update. */
+export const touch = (env: Env, tourId: string) => env.DB.prepare(`
+  WITH RECURSIVE around(id) AS (SELECT ?2 UNION SELECT s.tour_id FROM stops s JOIN around ON s.detail_tour_id=around.id)
+  UPDATE tours SET revision=revision+1, updated_at=?1 WHERE id IN (SELECT id FROM around)`).bind(Date.now(), tourId)
+
+/** Words as the app counts them: split at white space, after links are reduced to their visible text. */
+export const wordCount = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').split(/\s+/).filter(Boolean).length

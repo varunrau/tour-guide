@@ -30,6 +30,53 @@ struct TourGuideTests {
         #expect(try stop(#","photo_layout":"hologram""#).layout == .carousel)
     }
 
+    @Test func splitsTextForFollowing() {
+        let text = SpokenText("It opened in *2011*. People said: **Las Setas**!\n\nSee [the market](https://example.com/a b) \u{201C}now.\u{201D} Then go")
+        #expect(text.words.map(\.plain).prefix(9) == ["It", "opened", "in", "2011.", "People", "said:", "Las", "Setas!", "See"])
+        #expect(text.paragraphs.count == 2 && text.paragraphs[0] == 0..<8)
+        #expect(text.sentences.prefix(2) == [0..<4, 4..<8])
+        #expect(text.sentences.last?.upperBound == text.words.count) // an unfinished sentence still counts
+        #expect(text.sentence(containing: 5) == 4..<8)
+        #expect(SpokenText("").words.isEmpty)
+    }
+
+    @Test func findsTheWordBeingSpoken() {
+        let times = [0.5, 1, 1, 2]
+        #expect(SpokenText.word(at: 0.2, in: times) == nil)
+        #expect(SpokenText.word(at: 0.5, in: times) == 0)
+        #expect(SpokenText.word(at: 1.4, in: times) == 2)
+        #expect(SpokenText.word(at: 99, in: times) == 3)
+    }
+
+    @Test func estimatesWordTimesFromPauses() throws {
+        // Two sentences of equal length, with a long pause between them that starts later than halfway.
+        let text = SpokenText("One two three four. Five six nine ten.")
+        let times = try #require(WordTiming.estimate(text, pauses: [.init(start: 2, end: 3)], length: 4.6))
+        #expect(times.count == 8 && times == times.sorted())
+        #expect(times[0] == 0 && abs(times[4] - 3) < 0.05, "The second sentence starts after the pause")
+        #expect(times[3] < 2)
+        // Far too long or short to be this text read aloud.
+        #expect(WordTiming.estimate(text, pauses: [], length: 60) == nil)
+        #expect(WordTiming.estimate(text, pauses: [], length: 0.5) == nil)
+    }
+
+    @Test func readsToursInsideTours() throws {
+        func tour(_ stops: String) throws -> Tour {
+            try JSONDecoder.api.decode(Tour.self, from: Data(#"{"id":"t","title":"T","summary":"","place":"","author":null,"revision":1,"updated_at":1,"is_owner":false,"anyone_can_edit":true,"share_url":"https://x.test/t/t","cover_media_id":null,"media":[],"stops":[\#(stops)]}"#.utf8))
+        }
+        func stop(_ id: String, _ lat: Double, _ detail: String) -> String {
+            #"{"id":"\#(id)","title":"","text":"","directions":"","lat":\#(lat),"lng":0,"media":[{"id":"a","kind":"audio","mime":"audio/mp4","size":1,"caption":"","credit":"","url":"https://x.test/a","word_times":[0,0.5]}],"detail_tour":\#(detail)}"#
+        }
+        let inner = #"{"id":"d","title":"D","stop_count":1,"cover_media_id":null,"share_url":"https://x.test/t/d"}"#
+        let outer = try tour([stop("1", 1, inner), stop("2", 2, "null"), stop("3", 3, inner)].joined(separator: ","))
+        #expect(outer.detailIDs == ["d"])
+        #expect(outer.stops[0].detailTour?.length == "1 stop" && outer.stops[1].detailTour == nil)
+        #expect(outer.stops[0].media[0].wordTimes == [0, 0.5])
+        #expect(try JSONDecoder.api.decode(Tour.self, from: JSONEncoder.api.encode(outer)) == outer)
+        #expect(!outer.isInOnePlace)
+        #expect(try tour([stop("1", 1, "null"), stop("2", 1, "null")].joined(separator: ",")).isInOnePlace) // one painting
+    }
+
     @Test func keepsAccentColorsReadable() throws {
         let green = try #require(RGB(hex: "#0B6E5B"))
         #expect(green.readable(dark: false) == green) // already fine, so left alone
