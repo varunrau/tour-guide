@@ -122,7 +122,7 @@ export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio to
   <p>Building one? Point your agent at <a href="/docs">the API and MCP docs</a>.</p><p class="soft"><a href="/privacy">Privacy</a></p>`)
 
 /** Keep this true: it describes what the app and server store and who they talk to. */
-export const privacyPage = () => page('Privacy · Tour Guide', `<h1>Privacy</h1><p class="soft">Tour Guide app and website. Updated 16 December 2026.</p>
+export const privacyPage = () => page('Privacy · Tour Guide', `<style>main{max-width:720px}h2{margin-top:32px}</style><h1>Privacy</h1><p class="soft">Tour Guide app and website. Updated 16 December 2026.</p>
   <p>Tour Guide collects only what it needs to work. There are no ads, analytics or tracking, and your information is never sold.</p>
   <h2>Without an account</h2><p>You can open, listen to and download tours without signing in.</p>
   <h2>With an account</h2><p>If you sign in with Apple, we store the ID Apple gives us for you and your name, if you share it. We don’t ask for your email address. We also store the tours you make, with their text, photos and recordings, the tours you save, and the names of the agent keys you create and when they were last used.</p>
@@ -130,7 +130,7 @@ export const privacyPage = () => page('Privacy · Tour Guide', `<h1>Privacy</h1>
   <h2>What stays on your phone</h2><p>Your location, used to show where you are on the map, and the questions and photos you give the Ask assistant. We never receive them.</p>
   <h2>Other services</h2><p>Our server and files are hosted by Cloudflare. Maps come from Apple and OpenFreeMap. When the assistant looks something up, your phone opens the tour’s source pages directly. Like any website, these services receive your IP address when your phone connects to them, and they have their own privacy policies.</p>
   <h2>Deleting your information</h2><p>You can delete your account in the app, from the Account screen. This removes your name, your tours and everything in them from our server.</p>
-  <h2>Questions</h2><p>If you’re testing the app, use Send Beta Feedback in TestFlight. If this policy changes, the new version will be on this page.</p>`, '<style>h2{margin-top:32px}</style>')
+  <h2>Questions</h2><p>If you’re testing the app, use Send Beta Feedback in TestFlight. If this policy changes, the new version will be on this page.</p>`)
 
 /** Plain Markdown: it is read by agents more often than by people. */
 export function docs(env: Env) {
