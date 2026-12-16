@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archive Tour Guide, upload it to TestFlight for internal testing, and wait for Apple to process it.
+# Archive Tour Guide, upload it to TestFlight, and wait for Apple to process it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
