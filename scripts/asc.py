@@ -3,7 +3,7 @@
 
   asc.py next-build        # one more than the newest uploaded build
   asc.py wait BUILD        # wait until BUILD has finished processing
-  asc.py share BUILD GROUP # add BUILD to a tester group, by the group's name
+  asc.py share BUILD GROUP # add BUILD to a tester group, by name, and submit it for Beta App Review
   asc.py app               # the app's App Store Connect id
   asc.py config NAME       # a value from .local/asc.json
   asc.py get PATH          # raw GET, e.g. /v1/apps
@@ -76,7 +76,7 @@ def builds(limit=200):
 
 
 def share(version, group):
-    """Add a build to a tester group. Outside testers can install it once it has passed Beta App Review."""
+    """Add a build to a group of outside testers and submit it for Beta App Review, which it has to pass first."""
     app = app_id()
     _, found = call(f"/v1/builds?filter[app]={app}&filter[version]={version}")
     _, groups = call(f"/v1/apps/{app}/betaGroups?limit=200")
@@ -91,8 +91,17 @@ def share(version, group):
         status, data = call(f"/v1/betaGroups/{gid}/relationships/builds", "POST",
                             {"data": [{"type": "builds", "id": build}]})
         if status in (200, 204):
-            return
-    sys.exit(f"Couldn't add build {version} to {group}: {status} {data}")
+            break
+    else:
+        sys.exit(f"Couldn't add build {version} to {group}: {status} {data}")
+    _, detail = call(f"/v1/builds/{build}/buildBetaDetail")
+    if detail["data"]["attributes"]["externalBuildState"] != "READY_FOR_BETA_SUBMISSION":
+        return  # already submitted
+    status, data = call("/v1/betaAppReviewSubmissions", "POST", {"data": {
+        "type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
+    if status != 201:
+        sys.exit(f"Build {version} is in {group} but wasn't submitted for review: "
+                 + " ".join(e.get("detail", "") for e in data.get("errors", [])))
 
 
 def main():

@@ -107,6 +107,7 @@ struct TourView: View {
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                downloadButton(tour)
                 ShareLink(item: tour.shareUrl, subject: Text(tour.title))
                 if tour.isOwner, store.isSignedIn {
                     Menu("Tour settings", systemImage: "ellipsis") {
@@ -138,13 +139,7 @@ struct TourView: View {
 
     @ViewBuilder private func actions(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Both labels in full if they fit on one line each, or else just the icon for the second.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { startButton(tour); downloadButton(tour).labelStyle(.titleAndIcon) }
-                HStack(spacing: 12) { startButton(tour); downloadButton(tour, fills: false).labelStyle(.iconOnly) }
-                VStack(spacing: 12) { startButton(tour); downloadButton(tour).labelStyle(.titleAndIcon) } // very large text
-            }
-            .controlSize(.large).font(.headline).lineLimit(1)
+            startButton(tour).controlSize(.large).font(.headline).lineLimit(1)
             if case .failed(let message) = store.downloads[id] {
                 Text("Download failed. \(message)").font(.footnote).foregroundStyle(.red)
             } else if let progress = store.narrating[id] {
@@ -172,28 +167,25 @@ struct TourView: View {
         .disabled(tour.stops.isEmpty)
     }
 
-    @ViewBuilder private func downloadButton(_ tour: Tour, fills: Bool = true) -> some View {
-        let width: CGFloat? = fills ? .infinity : nil
-        if store.downloaded[id] != nil {
-            Menu {
+    /// Every state is the same size, so the toolbar holds still as a download starts and finishes.
+    @ViewBuilder private func downloadButton(_ tour: Tour) -> some View {
+        if case .downloading(let progress) = store.downloads[id] {
+            Button {} label: {
+                Image(systemName: "arrow.down.circle").hidden().overlay { ProgressRing(value: progress).padding(3.25) }
+            }
+            .disabled(true)
+            .accessibilityLabel("Downloading")
+            .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
+        } else if store.downloaded[id] != nil {
+            Menu("Downloaded", systemImage: "arrow.down.circle.fill") {
                 if store.updateAvailable(id) { Button("Update", systemImage: "arrow.trianglehead.2.clockwise") { Task { await store.download(id) } } }
                 if store.isPartOfDownload(id) { Text("Included with the tour it’s part of") } else {
                     Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
                 }
-            } label: { Label("Downloaded", systemImage: "checkmark").fixedSize().frame(maxWidth: width) }
-            .buttonStyle(.bordered)
-        } else if case .downloading(let progress) = store.downloads[id] {
-            Button {} label: {
-                Label { Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit() } icon: { ProgressView() }
-                    .fixedSize().frame(maxWidth: width)
             }
-            .buttonStyle(.bordered).disabled(true)
         } else {
-            Button { Task { await store.download(id) } } label: {
-                Label("Download", systemImage: "arrow.down").fixedSize().frame(maxWidth: width)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityHint(ByteCountFormatter.string(fromByteCount: Int64(tour.downloadSize), countStyle: .file))
+            Button("Download", systemImage: "arrow.down.circle") { Task { await store.download(id) } }
+                .accessibilityHint(ByteCountFormatter.string(fromByteCount: Int64(tour.downloadSize), countStyle: .file))
         }
     }
 
@@ -245,5 +237,17 @@ struct TourView: View {
                 .accessibilityLabel("Stop \(i + 1), \(stop.title)")
             }
         }
+    }
+}
+
+private struct ProgressRing: View {
+    let value: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.primary.opacity(0.25), lineWidth: 2)
+            Circle().trim(from: 0, to: max(0.03, value)).stroke(.primary, style: .init(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+        }
+        .animation(.smooth, value: value)
     }
 }

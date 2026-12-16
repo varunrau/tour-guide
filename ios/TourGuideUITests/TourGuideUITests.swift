@@ -24,8 +24,11 @@ final class TourGuideUITests: XCTestCase {
         XCTAssert(app.buttons["Start Tour"].waitForExistence(timeout: 20))
         sleep(3)
         shot("02-tour")
+        let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
         for name in ["Download", "Update available"] where app.buttons[name].exists { app.buttons[name].tap() }
+        shot("02b-downloading")
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
+        XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
         app.swipeUp()
         sleep(2)
         shot("03-stops")
