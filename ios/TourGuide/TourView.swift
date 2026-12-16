@@ -13,6 +13,10 @@ struct TourView: View {
     @State private var insets = EdgeInsets()
     @State private var playing: StopSelection?
 
+    /// The picture the open stop closes to: the cover, or a stop's own.
+    @State private var door = ""
+    @Namespace private var pictures
+
     struct StopSelection: Identifiable, Hashable { let id: String }
 
     var body: some View {
@@ -21,10 +25,14 @@ struct TourView: View {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
                 } description: { Text(failure) } actions: { Button("Try Again") { Task { await load() } } }
-            } else { ProgressView() }
+            } else if let preview = store.preview(of: id) { opening(preview) } else { ProgressView() }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: id) { await load() }
+        .task(id: store.tours[id]?.stops.first) {
+            // Ready for Start Tour, so the first stop doesn't open with gaps.
+            for photo in store.tours[id]?.stops.first?.images.prefix(4) ?? [] { _ = await MediaImage.load(store.url(for: photo, in: id), maxPixels: 1400) }
+        }
         .task(id: store.downloaded[id]) { basemap = store.downloaded[id] == nil ? nil : await store.basemap(id) }
     }
 
@@ -39,35 +47,57 @@ struct TourView: View {
             Panes {
                 MediaImage(url: store.url(for: cover, in: id))
                     .overlay { PhotoScrim() }
+                    .opens("cover", in: pictures, corner: 0)
                     .ignoresSafeArea()
                     .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(28) }
             } words: { scroll(tour, showsCover: false) }
         } else { scroll(tour, showsCover: true) }
     }
 
-    private func scroll(_ tour: Tour, showsCover: Bool) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if !showsCover { Color.clear.frame(height: 0) } else if let cover = tour.cover {
-                    MediaImage(url: store.url(for: cover, in: id))
-                        .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
-                        .overlay { PhotoScrim() }
-                        .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing) }
-                        .padding(.leading, -20 - insets.leading)
-                        .padding(.trailing, -20 - insets.trailing)
-                        .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
-                } else { heading(tour) }
-                actions(tour)
-                if !tour.summary.isEmpty { Prose(text: tour.summary) }
-                let photos = tour.media.filter { $0.kind == .image && $0.id != tour.coverMediaId }
-                if !photos.isEmpty { PhotoGallery(photos: photos, subject: tour.title, tourID: id) }
-                if !tour.stops.isEmpty {
-                    if !tour.isInOnePlace { map(tour) }
-                    stops(tour)
+    /// The cover and title alone, for a tour that's still being fetched.
+    private func opening(_ preview: Store.Preview) -> some View {
+        VStack(spacing: 40) {
+            MediaImage(url: preview.cover)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
+                .overlay { PhotoScrim() }
+                .overlay(alignment: .bottomLeading) {
+                    Text(preview.title).font(.largeTitle.bold()).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing)
                 }
+                .padding(.leading, -insets.leading).padding(.trailing, -insets.trailing).padding(.top, -insets.top)
+            ProgressView()
+            Spacer(minLength: 0)
+        }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+    }
+
+    private func scroll(_ tour: Tour, showsCover: Bool) -> some View {
+        ScrollViewReader { page in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if !showsCover { Color.clear.frame(height: 0) } else if let cover = tour.cover {
+                        MediaImage(url: store.url(for: cover, in: id))
+                            .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
+                            .overlay { PhotoScrim() }
+                            .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing) }
+                            .opens("cover", in: pictures, corner: 0)
+                            .padding(.leading, -20 - insets.leading)
+                            .padding(.trailing, -20 - insets.trailing)
+                            .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
+                    } else { heading(tour) }
+                    actions(tour)
+                    if !tour.summary.isEmpty { Prose(text: tour.summary) }
+                    let photos = tour.media.filter { $0.kind == .image && $0.id != tour.coverMediaId }
+                    if !photos.isEmpty { PhotoGallery(photos: photos, subject: tour.title, tourID: id) }
+                    if !tour.stops.isEmpty {
+                        if !tour.isInOnePlace { map(tour) }
+                        stops(tour)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 40)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 40)
+            // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
+            .onChange(of: door) { if playing != nil, door != "cover" { page.scrollTo(door, anchor: .center) } }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
     }
@@ -88,8 +118,15 @@ struct TourView: View {
             }
         }
         .failureAlert("Couldn’t change that setting", message: $settingFailure)
-        .fullScreenCover(isPresented: $showMap) { MapScreen(tour: tour, basemap: basemap) }
-        .fullScreenCover(item: $playing) { StopPager(tour: tour, startingAt: $0.id) }
+        .fullScreenCover(isPresented: $showMap) {
+            MapScreen(tour: tour, basemap: basemap)
+                .navigationTransition(.zoom(sourceID: "map", in: pictures))
+                .interactiveDismissDisabled() // dragging moves the map
+        }
+        .fullScreenCover(item: $playing) { playing in
+            StopPager(tour: tour, startingAt: playing.id) { door = $0 }
+                .navigationTransition(.zoom(sourceID: door, in: pictures))
+        }
     }
 
     private func heading(_ tour: Tour) -> some View {
@@ -101,40 +138,57 @@ struct TourView: View {
 
     @ViewBuilder private func actions(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Button { if let first = tour.stops.first { playing = .init(id: first.id) } } label: {
-                    Label("Start Tour", systemImage: "play.fill").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(tour.stops.isEmpty)
-                downloadButton(tour)
+            // Both labels in full if they fit on one line each, or else just the icon for the second.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { startButton(tour); downloadButton(tour).labelStyle(.titleAndIcon) }
+                HStack(spacing: 12) { startButton(tour); downloadButton(tour, fills: false).labelStyle(.iconOnly) }
+                VStack(spacing: 12) { startButton(tour); downloadButton(tour).labelStyle(.titleAndIcon) } // very large text
             }
-            .controlSize(.large).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+            .controlSize(.large).font(.headline).lineLimit(1)
             if case .failed(let message) = store.downloads[id] {
                 Text("Download failed. \(message)").font(.footnote).foregroundStyle(.red)
             } else if let progress = store.narrating[id] {
                 Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
                     .font(.footnote).foregroundStyle(.secondary)
+            } else if store.downloaded[id] != nil, store.updateAvailable(id) {
+                if case .downloading(let progress) = store.downloads[id] {
+                    Text("Updating, \(progress, format: .percent.precision(.fractionLength(0)))").monospacedDigit().font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Button { Task { await store.download(id) } } label: {
+                        Label("Update available", systemImage: "arrow.trianglehead.2.clockwise").font(.footnote).foregroundStyle(.secondary)
+                            .padding(.vertical, 12).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).padding(.vertical, -12)
+                }
             }
         }
     }
 
-    @ViewBuilder private func downloadButton(_ tour: Tour) -> some View {
-        if case .downloading(let progress) = store.downloads[id] {
+    private func startButton(_ tour: Tour) -> some View {
+        Button { if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) } } label: {
+            Label("Start Tour", systemImage: "play.fill").fixedSize().frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(tour.stops.isEmpty)
+    }
+
+    @ViewBuilder private func downloadButton(_ tour: Tour, fills: Bool = true) -> some View {
+        let width: CGFloat? = fills ? .infinity : nil
+        if store.downloaded[id] != nil {
+            Menu {
+                if store.updateAvailable(id) { Button("Update", systemImage: "arrow.trianglehead.2.clockwise") { Task { await store.download(id) } } }
+                Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
+            } label: { Label("Downloaded", systemImage: "checkmark").fixedSize().frame(maxWidth: width) }
+            .buttonStyle(.bordered)
+        } else if case .downloading(let progress) = store.downloads[id] {
             Button {} label: {
                 Label { Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit() } icon: { ProgressView() }
-                    .frame(maxWidth: .infinity)
+                    .fixedSize().frame(maxWidth: width)
             }
             .buttonStyle(.bordered).disabled(true)
-        } else if store.downloaded[id] != nil, !store.updateAvailable(id) {
-            Menu {
-                Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
-            } label: { Label("Downloaded", systemImage: "checkmark").frame(maxWidth: .infinity) }
-            .buttonStyle(.bordered)
         } else {
-            let update = store.updateAvailable(id)
             Button { Task { await store.download(id) } } label: {
-                Label(update ? "Update" : "Download", systemImage: update ? "arrow.trianglehead.2.clockwise" : "arrow.down").frame(maxWidth: .infinity)
+                Label("Download", systemImage: "arrow.down").fixedSize().frame(maxWidth: width)
             }
             .buttonStyle(.bordered)
             .accessibilityHint(ByteCountFormatter.string(fromByteCount: Int64(tour.downloadSize), countStyle: .file))
@@ -153,6 +207,7 @@ struct TourView: View {
                         .padding(10).glassEffect(.regular, in: .circle).padding(10)
                 }
                 .contentShape(.rect)
+                .opens("map", in: pictures, corner: 22)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open map")
@@ -162,9 +217,9 @@ struct TourView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Stops").font(.title2.bold()).padding(.bottom, 6)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                Button { playing = .init(id: stop.id) } label: {
+                Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {
-                        StopBadge(number: i + 1)
+                        if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stop.title).font(.headline)
                             if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
@@ -176,6 +231,7 @@ struct TourView: View {
                         if let image = stop.images.first {
                             MediaImage(url: store.url(for: image, in: id), maxPixels: 240)
                                 .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: 16))
+                                .opens(stop.id, in: pictures, corner: 16)
                         }
                     }
                     .multilineTextAlignment(.leading)
@@ -183,6 +239,7 @@ struct TourView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .id(stop.id)
                 .accessibilityLabel("Stop \(i + 1), \(stop.title)")
             }
         }

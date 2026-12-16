@@ -19,6 +19,12 @@ final class Store {
     private let narrator = Narrator()
     private(set) var user: User?
     private(set) var isOnline = true
+    /// On Wi-Fi that isn't a phone's hotspot, and without Low Data Mode.
+    private var onWiFi = false
+    /// How many stop screens are open. Updates wait, so a tour never changes while it's being followed.
+    private var touring = 0
+    private var isUpdating = false
+    private var lastCheck = Date.distantPast
     var path: [String] = []
 
     private(set) var api = API()
@@ -48,7 +54,14 @@ final class Store {
         #endif
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            MainActor.assumeIsolated { self?.isOnline = online } // delivered on the main queue below
+            let free = online && !path.isExpensive && !path.isConstrained && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet))
+            MainActor.assumeIsolated { // delivered on the main queue below
+                guard let self else { return }
+                self.isOnline = online
+                let joined = free && !self.onWiFi
+                self.onWiFi = free
+                if joined { Task { await self.updateOnWiFi() } }
+            }
         }
         monitor.start(queue: .main)
     }
@@ -103,6 +116,15 @@ final class Store {
         return API.origin.appending(path: "media/\(id)")
     }
 
+    struct Preview { let title: String, cover: URL? }
+
+    /// What's known about a tour before it's been fetched, from wherever it was opened.
+    func preview(of id: String) -> Preview? {
+        if let listing = library.first(where: { $0.id == id }) { return Preview(title: listing.title, cover: coverURL(for: listing)) }
+        let detail = tours.values.lazy.flatMap(\.stops).compactMap(\.detailTour).first { $0.id == id }
+        return detail.map { Preview(title: $0.title, cover: coverURL(for: $0)) }
+    }
+
     func basemap(_ id: String) async -> Basemap? {
         guard let tour = tours[id] else { return nil }
         let folder = folderURL(id)
@@ -134,6 +156,7 @@ final class Store {
         let ids = Set(remote.map(\.id))
         library = remote + library.filter { !ids.contains($0.id) && downloaded[$0.id] != nil }
         saveLibrary()
+        Task { await updateOnWiFi() }
     }
 
     /// Opens a tour, fetching the newest version unless a downloaded copy is in use.
@@ -147,6 +170,7 @@ final class Store {
                 saveLibrary()
                 if isSignedIn, !tour.isOwner { try? await api.save(id) }
             }
+            if updateAvailable(id) { Task { await updateOnWiFi() } }
         } catch {
             if tours[id] == nil { throw error }
         }
@@ -214,8 +238,38 @@ final class Store {
         return newest > have
     }
 
-    func download(_ id: String) async {
+    func startTouring() { touring += 1 }
+
+    func stopTouring() {
+        touring = max(0, touring - 1)
+        if touring == 0 { Task { await updateOnWiFi() } }
+    }
+
+    /// Brings downloaded tours up to date when that costs the visitor nothing.
+    func updateOnWiFi() async {
+        guard onWiFi, touring == 0, !isUpdating else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+        if lastCheck.timeIntervalSinceNow < -600 {
+            lastCheck = .now
+            // The library only lists new versions for someone signed in, so ask about each download.
+            for id in downloaded.keys { if let tour = try? await api.tour(id) { latest[id] = tour.revision } }
+        }
+        await updateDownloads()
+    }
+
+    func updateDownloads() async {
+        // Tours in the library first, as each brings the ones inside it.
+        let shown = Set(library.map(\.id))
+        for id in downloaded.keys.sorted(by: { shown.contains($0) && !shown.contains($1) }) where updateAvailable(id) && touring == 0 {
+            await download(id, quietly: true)
+        }
+    }
+
+    /// Fetches a tour and everything in it. Quietly means nobody asked: it gives way to a tour in progress and doesn't report failure.
+    func download(_ id: String, quietly: Bool = false) async {
         if case .downloading = downloads[id] { return }
+        let isUpdate = downloaded[id] != nil
         downloads[id] = .downloading(0)
         // Lets a download finish if the phone is locked partway through.
         let background = UIApplication.shared.beginBackgroundTask()
@@ -251,6 +305,7 @@ final class Store {
                 }
             }
             for tour in found { try await Basemap.download(Basemap.tiles(for: tour.stops), to: folderURL(tour.id)) }
+            if quietly && touring > 0 || isUpdate && downloaded[id] == nil { throw CancellationError() } // begun, or removed, meanwhile
             let before = inside(id)
             for tour in found.reversed() { // the outer tour last, so it's only marked as downloaded with all of it here
                 let folder = folderURL(tour.id)
@@ -269,7 +324,7 @@ final class Store {
             let ids = found.map(\.id)
             Task { for id in ids { await narrate(id) } }
         } catch {
-            downloads[id] = .failed(error.localizedDescription)
+            downloads[id] = quietly || error is CancellationError ? nil : .failed(error.localizedDescription)
         }
     }
 

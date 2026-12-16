@@ -8,9 +8,44 @@ struct PhotoGallery: View {
     let subject: String
     let tourID: String
     @State private var opened: Media?
+    /// The photo last on screen in the viewer, which is where it closes to.
+    @State private var viewed: String?
+    /// The picture missing from the page because it's in the viewer.
+    @State private var lifted: String?
+    @State private var frames = Frames()
 
     var body: some View {
-        content.fullScreenCover(item: $opened) { PhotoViewer(photos: photos, subject: subject, tourID: tourID, startingAt: $0.id) }
+        content.fullScreenCover(item: $opened) { photo in
+            PhotoViewer(photos: photos, subject: subject, tourID: tourID, startingAt: photo.id) { id in
+                viewed = id
+                lifted = source(of: id)
+            } frame: { frames.of[source(of: $0)] } closed: {
+                lifted = nil
+                withoutAnimation { opened = nil }
+            }
+            .presentationBackground(.clear)
+        }
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        var plain = Transaction()
+        plain.disablesAnimations = true
+        withTransaction(plain, change)
+    }
+
+    /// The picture on the page that stands for a photo: its own, unless the layout tucks it behind another.
+    private func source(of id: String) -> String {
+        guard photos.count > 1, let i = photos.firstIndex(where: { $0.id == id }) else { return id }
+        return switch layout {
+        case .feature: photos[min(i, 3)].id
+        case .compare: photos[i < 2 ? 0 : i].id
+        default: id
+        }
+    }
+
+    private func open(_ photo: Media) {
+        viewed = photo.id
+        withoutAnimation { opened = photo } // the viewer moves the photo itself
     }
 
     @ViewBuilder private var content: some View {
@@ -39,6 +74,7 @@ struct PhotoGallery: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $viewed, anchor: .leading) // follows the viewer, so the photo it closes to is in sight
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
     }
@@ -74,7 +110,8 @@ struct PhotoGallery: View {
     private var compare: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 8) {
-                PhotoComparison(before: photos[0], after: photos[1], tourID: tourID) { opened = $0 }
+                PhotoComparison(before: photos[0], after: photos[1], tourID: tourID, open: open)
+                    .modifier(Liftable(id: photos[0].id, frames: frames, lifted: lifted))
                 HStack(alignment: .top, spacing: 16) {
                     PhotoNote(photo: photos[0])
                     PhotoNote(photo: photos[1], alignment: .trailing)
@@ -101,7 +138,7 @@ struct PhotoGallery: View {
     }
 
     private func tile(_ photo: Media, shape: MediaImage.Shape, hidden: Int = 0) -> some View {
-        Button { opened = photo } label: {
+        Button { open(photo) } label: {
             MediaImage(url: store.url(for: photo, in: tourID), shape: shape, points: photo.points)
                 .overlay {
                     if hidden > 0 {
@@ -110,11 +147,26 @@ struct PhotoGallery: View {
                 }
                 .clipShape(.rect(cornerRadius: 20))
                 .contentShape(.rect)
+                .modifier(Liftable(id: photo.id, frames: frames, lifted: lifted))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption)
         .accessibilityHint("Opens full screen")
         .accessibilityAddTraits(.isImage)
+    }
+}
+
+/// Where each picture on the page is on screen. Not observed, as it changes with every bit of scrolling.
+private final class Frames { var of: [String: CGRect] = [:] }
+
+private struct Liftable: ViewModifier {
+    let id: String
+    let frames: Frames
+    let lifted: String?
+
+    func body(content: Content) -> some View {
+        content.opacity(lifted == id ? 0 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.of[id] = $0 }
     }
 }
 
@@ -236,31 +288,131 @@ struct PointOverlay: View {
 }
 
 /// Full screen photos: swipe between them, pinch or double-tap to zoom, tap a point to read about it.
+/// The photo flies here from its place on the page, and back to it when closed or dragged away.
 private struct PhotoViewer: View {
     @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
     let photos: [Media]
     let subject: String
     let tourID: String
     @State private var current: String?
     @State private var point: Int?
+    private let moved: (String) -> Void
+    /// Where a photo is on the page underneath, if it's there.
+    private let frame: (String) -> CGRect?
+    private let closed: () -> Void
 
-    init(photos: [Media], subject: String, tourID: String, startingAt id: String) {
-        (self.photos, self.subject, self.tourID) = (photos, subject, tourID)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private enum Stage { case opening, open, dragging, closing }
+    @State private var stage = Stage.opening
+    /// From 0, on the page, to 1, full screen.
+    @State private var arrival = 0.0
+    @State private var drag = CGSize.zero
+    /// The space each photo is fitted into.
+    @State private var room = CGRect.zero
+    @State private var zoomed = false
+
+    init(photos: [Media], subject: String, tourID: String, startingAt id: String,
+         moved: @escaping (String) -> Void, frame: @escaping (String) -> CGRect?, closed: @escaping () -> Void) {
+        (self.photos, self.subject, self.tourID, self.moved, self.frame, self.closed) = (photos, subject, tourID, moved, frame, closed)
         _current = State(initialValue: id)
     }
 
     private var index: Int { photos.firstIndex { $0.id == current } ?? 0 }
 
+    private var photo: Media { photos[index] }
+    /// How far the photo has been dragged towards closing, from 0 to 1.
+    private var pull: Double { min(1, abs(drag.height) / 400) }
+
     var body: some View {
+        pages
+            .opacity(arrival * (1 - pull))
+            .overlay { if stage != .open, let image = MediaImage.ready(store.url(for: photo, in: tourID)) { flying(image) } }
+            .onChange(of: room, initial: true) { if stage == .opening, arrival == 0, room.height > 0 { arrive() } }
+            .accessibilityAction(.escape) { close() }
+            // Not preferredColorScheme, which leaves the rest of the app dark afterwards.
+            .environment(\.colorScheme, .dark)
+            .onChange(of: current) {
+                point = nil
+                zoomed = false
+                if let current { moved(current) }
+            }
+    }
+
+    /// The photo between the page and the screen: cropped as it is on the page at one end, whole at the other.
+    private func flying(_ image: UIImage) -> some View {
+        GeometryReader { space in
+            let origin = space.frame(in: .global).origin
+            let there = fitted(image.size)
+            let start = home(space.frame(in: .global))
+            let here = start ?? there.insetBy(dx: there.width * 0.06, dy: there.height * 0.06)
+            let box = CGRect(x: mix(here.minX, there.minX), y: mix(here.minY, there.minY), width: mix(here.width, there.width), height: mix(here.height, there.height))
+            Color.clear
+                .overlay { Image(uiImage: image).resizable().scaledToFill() }
+                .overlay { PointOverlay(points: photo.points, imageSize: image.size) }
+                .clipShape(.rect(cornerRadius: max(0, 20 * (1 - arrival))))
+                .frame(width: max(1, box.width), height: max(1, box.height))
+                .scaleEffect(1 - pull * 0.25)
+                .position(x: box.midX - origin.x + drag.width, y: box.midY - origin.y + drag.height)
+                .opacity(start == nil ? arrival : 1)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * arrival }
+
+    private func fitted(_ size: CGSize) -> CGRect {
+        let scale = min(room.width / size.width, room.height / size.height)
+        let (width, height) = (size.width * scale, size.height * scale)
+        return CGRect(x: room.midX - width / 2, y: room.midY - height / 2, width: width, height: height)
+    }
+
+    /// The photo's place on the page, unless that's scrolled out of sight.
+    private func home(_ screen: CGRect) -> CGRect? {
+        guard !reduceMotion, let place = frame(photo.id), place.width > 1, place.intersects(screen) else { return nil }
+        return place
+    }
+
+    private func arrive() {
+        moved(photo.id)
+        Task { // once it has been drawn where it starts from
+            try? await Task.sleep(for: .milliseconds(30))
+            guard stage == .opening, arrival == 0 else { return } // the layout can settle more than once
+            withAnimation(.spring(duration: 0.42, bounce: 0.12)) { arrival = 1 } completion: { if stage == .opening { stage = .open } }
+        }
+    }
+
+    private func close() {
+        guard stage != .closing else { return }
+        stage = .closing
+        withAnimation(.spring(duration: 0.38, bounce: 0.08)) { arrival = 0; drag = .zero } completion: { closed() }
+    }
+
+    /// Dragging up or down pulls the photo off the screen. Sideways still changes photo.
+    private var dragAway: some Gesture {
+        DragGesture(minimumDistance: 14, coordinateSpace: .global)
+            .onChanged { value in
+                if stage == .open, !zoomed, abs(value.translation.height) > abs(value.translation.width) * 1.4 { stage = .dragging }
+                if stage == .dragging { drag = value.translation }
+            }
+            .onEnded { value in
+                guard stage == .dragging else { return }
+                if abs(value.predictedEndTranslation.height) > 220 { close(); return }
+                withAnimation(.spring(duration: 0.35, bounce: 0.15)) { drag = .zero } completion: { if stage == .dragging { stage = .open } }
+            }
+    }
+
+    private var pages: some View {
         NavigationStack {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(photos) { photo in
                         ZoomablePhoto(url: store.url(for: photo, in: tourID), label: photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption,
-                                      points: photo.points, selected: photo.id == current ? point : nil) { i in
+                                      points: photo.points, selected: photo.id == current ? point : nil, zoomed: $zoomed) { i in
                             withAnimation { point = point == i ? nil : i }
                         }
+                        .opacity(stage == .open || photo.id != current ? 1 : 0) // while it's flying
                         .containerRelativeFrame([.horizontal, .vertical])
                     }
                 }
@@ -268,17 +420,17 @@ private struct PhotoViewer: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $current)
+            .scrollDisabled(stage == .dragging)
+            .simultaneousGesture(dragAway)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if stage == .opening || stage == .open { room = $0 } }
             .scrollIndicators(.hidden)
             .background(.black)
             .safeAreaInset(edge: .bottom) { details(photos[index]) }
             .navigationTitle(photos.count > 1 ? "\(index + 1) of \(photos.count)" : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close photo", systemImage: "xmark") { dismiss() }.tint(.primary) } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close photo", systemImage: "xmark") { close() }.tint(.primary) } }
         }
-        // Not preferredColorScheme, which leaves the rest of the app dark afterwards.
-        .environment(\.colorScheme, .dark)
-        .onChange(of: current) { point = nil }
     }
 
     private func details(_ photo: Media) -> some View {
@@ -317,8 +469,10 @@ private struct ZoomablePhoto: View {
     let label: String
     let points: [Annotation]
     let selected: Int?
+    @Binding var zoomed: Bool
     let select: (Int) -> Void
-    @State private var image: UIImage?
+    @State private var loaded: UIImage?
+    private var image: UIImage? { loaded ?? MediaImage.ready(url) }
     @State private var zoom = 1.0
     @State private var zoomAtStart: Double?
     @State private var offset = CGPoint.zero
@@ -354,13 +508,14 @@ private struct ZoomablePhoto: View {
                     .onEnded { _ in zoomAtStart = nil })
             } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .task(id: url) { image = await MediaImage.load(url, maxPixels: 3000) }
+        .task(id: url) { loaded = await MediaImage.load(url, maxPixels: 3000) }
     }
 
     /// Zooms so that whatever is under the fingers stays there.
     private func setZoom(_ target: Double, keeping spot: CGPoint, in frame: CGSize) {
         let change = target / zoom
         zoom = target
+        zoomed = target > 1
         position.scrollTo(point: CGPoint(x: max(0, (offset.x + spot.x) * change - spot.x), y: max(0, (offset.y + spot.y) * change - spot.y)))
     }
 }

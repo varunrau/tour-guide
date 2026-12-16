@@ -9,6 +9,7 @@ struct MapScreen: View {
     @State private var selection: String?
     @State private var playing: TourView.StopSelection?
     @State private var location = LocationPermission()
+    @Namespace private var pictures
 
     var body: some View {
         NavigationStack {
@@ -19,7 +20,10 @@ struct MapScreen: View {
                 .navigationTitle(tour.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-                .fullScreenCover(item: $playing) { StopPager(tour: tour, startingAt: $0.id) }
+                .fullScreenCover(item: $playing) { playing in
+                    StopPager(tour: tour, startingAt: playing.id) { selection = $0 }
+                        .navigationTransition(.zoom(sourceID: "card", in: pictures))
+                }
                 .onAppear { location.request() }
         }
     }
@@ -43,6 +47,7 @@ struct MapScreen: View {
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+            .opens("card", in: pictures, corner: 26)
             .padding(.horizontal, 12)
         }
     }

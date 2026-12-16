@@ -24,12 +24,13 @@ final class TourGuideUITests: XCTestCase {
         XCTAssert(app.buttons["Start Tour"].waitForExistence(timeout: 20))
         sleep(3)
         shot("02-tour")
-        for name in ["Download", "Update"] where app.buttons[name].exists { app.buttons[name].tap() }
+        for name in ["Download", "Update available"] where app.buttons[name].exists { app.buttons[name].tap() }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
         app.swipeUp()
         sleep(2)
         shot("03-stops")
-        app.swipeDown(); app.swipeDown()
+        // Pulling down again from the top would close the tour.
+        while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
 
         app.buttons["Start Tour"].tap()
         XCTAssert(app.buttons["Play"].waitForExistence(timeout: 5))

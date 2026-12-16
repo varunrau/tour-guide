@@ -131,6 +131,26 @@ struct TourGuideTests {
         #expect(map.labels.contains { $0.name == "Buckingham Palace Road" })
     }
 
+    @Test func updatesDownloadsOnlyBetweenTours() async throws {
+        let id = API.sampleTourID, root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let first = Store(root: root, token: nil)
+        try await first.load(id)
+        await first.download(id)
+        let newest = try #require(first.downloaded[id])
+        // Make the copy on this phone look like an older version.
+        try Data("\(newest - 1)".utf8).write(to: root.appending(path: "\(id)/downloaded.json"))
+        let store = Store(root: root, token: nil)
+        store.startTouring()
+        try await store.load(id)
+        #expect(store.updateAvailable(id))
+        await store.updateDownloads()
+        #expect(store.downloaded[id] == newest - 1, "A tour shouldn't change while someone is following it")
+        store.stopTouring()
+        await store.updateDownloads()
+        while store.downloads[id] != nil { try await Task.sleep(for: .milliseconds(50)) } // closing the stop may have started it already
+        #expect(store.downloaded[id] == newest && !store.updateAvailable(id))
+    }
+
     @Test func limitsMapTilesForLargeTours() {
         func stop(_ lat: Double, _ lng: Double) -> Stop { Stop(id: "", title: "", text: "", directions: "", lat: lat, lng: lng, media: []) }
         #expect(Basemap.tiles(for: []).isEmpty)

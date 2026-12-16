@@ -4,6 +4,7 @@ import SwiftUI
 struct TourGuideApp: App {
     @State private var store: Store
     @State private var audio = AudioGuide()
+    @Environment(\.scenePhase) private var phase
 
     init() {
         #if DEBUG
@@ -31,6 +32,7 @@ struct TourGuideApp: App {
                 .fontDesign(.serif)
                 .environment(store)
                 .environment(audio)
+                .onChange(of: phase) { if phase == .active { Task { await store.updateOnWiFi() } } }
                 .onOpenURL { _ = store.open($0) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { _ = store.open(url) }

@@ -13,11 +13,17 @@ struct StopPager: View {
     /// The tour opened from a stop, and tours opened from that.
     @State private var path: [String] = []
     @State private var leftOffAt = 0.0
+    /// What was tapped to open the tour inside: a picture or a button.
+    @State private var door = ""
+    @Namespace private var pictures
     /// Room for controls at the sides: an iPhone Duo's outer screen, or a phone on its side.
     @State private var sides = EdgeInsets()
 
-    init(tour: Tour, startingAt id: String) {
-        self.tour = tour
+    /// Tells the screen underneath which stop this would close to.
+    private let moved: (String) -> Void
+
+    init(tour: Tour, startingAt id: String, moved: @escaping (String) -> Void) {
+        (self.tour, self.moved) = (tour, moved)
         _current = State(initialValue: id)
     }
 
@@ -38,17 +44,29 @@ struct StopPager: View {
                         }
                     }
                 }
-                .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true) }
+                .background(Color(.systemBackground))
+                .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
         }
-        .onChange(of: current, initial: true) { audio.prepare(stop: stop, tour: tour, store: store) }
+        // The photo viewer's clear background would otherwise apply to this screen too.
+        .background(Color(.systemBackground), ignoresSafeAreaEdges: .all)
+        .presentationBackground(Color(.systemBackground))
+        .interactiveDismissDisabled(audio.isPlaying) // pulling down by accident would stop the voice
+        .onChange(of: current, initial: true) { old, new in
+            audio.prepare(stop: stop, tour: tour, store: store)
+            if old != new { moved(new) }
+        }
         .onChange(of: path.isEmpty) { _, isBack in
             guard isBack else { return }
             // The tour inside may have used the player. Carry on from where this one was.
             audio.prepare(stop: stop, tour: tour, store: store, at: leftOffAt)
             takeSkips()
         }
-        .onAppear { takeSkips() }
+        .onAppear {
+            store.startTouring()
+            takeSkips()
+        }
         .onDisappear {
+            store.stopTouring()
             audio.onSkip = nil
             audio.unload()
         }
@@ -59,7 +77,7 @@ struct StopPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                    StopPage(stop: stop, number: i + 1, tourID: tour.id, goInside: goInside)
+                    StopPage(stop: stop, number: i + 1, tourID: tour.id, pictures: pictures) { goInside($0, from: stop.id) }
                         .safeAreaPadding(sides)
                         .containerRelativeFrame(.horizontal)
                 }
@@ -87,16 +105,19 @@ struct StopPager: View {
     }
 
     private var words: some View {
-        StopPage(stop: stop, number: index + 1, tourID: tour.id, showsPhotos: false, goInside: goInside)
+        StopPage(stop: stop, number: index + 1, tourID: tour.id, showsPhotos: false, pictures: pictures) { goInside($0, from: stop.id) }
             .id(stop.id)
             .safeAreaInset(edge: .bottom) { player }
     }
 
-    private var player: some View { PlayerBar(index: index, count: tour.stops.count, inside: stop.detailTour, goInside: goInside, go: go) }
+    private var player: some View {
+        PlayerBar(index: index, count: tour.stops.count, inside: stop.detailTour, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
+    }
 
     private func takeSkips() { audio.onSkip = { step in go(step); audio.play() } }
 
-    private func goInside(_ detail: DetailTour) {
+    private func goInside(_ detail: DetailTour, from door: String) {
+        self.door = door
         leftOffAt = audio.elapsed
         audio.pause()
         path = [detail.id]
@@ -136,6 +157,7 @@ private struct StopPage: View {
     let number: Int
     let tourID: String
     var showsPhotos = true
+    let pictures: Namespace.ID
     let goInside: (DetailTour) -> Void
     @State private var position = ScrollPosition()
     @State private var height = 0.0
@@ -144,8 +166,8 @@ private struct StopPage: View {
     @State private var line: CGFloat?
     private let text: SpokenText
 
-    init(stop: Stop, number: Int, tourID: String, showsPhotos: Bool = true, goInside: @escaping (DetailTour) -> Void) {
-        (self.stop, self.number, self.tourID, self.showsPhotos, self.goInside) = (stop, number, tourID, showsPhotos, goInside)
+    init(stop: Stop, number: Int, tourID: String, showsPhotos: Bool = true, pictures: Namespace.ID, goInside: @escaping (DetailTour) -> Void) {
+        (self.stop, self.number, self.tourID, self.showsPhotos, self.pictures, self.goInside) = (stop, number, tourID, showsPhotos, pictures, goInside)
         text = SpokenText(stop.text)
     }
 
@@ -173,7 +195,7 @@ private struct StopPage: View {
                         audio.play(fromWord: word)
                     } lineMoved: { line = $0; follow() }
                 } else { Prose(text: stop.text, leads: true) }
-                if let detail = stop.detailTour { DetailCard(detail: detail) { goInside(detail) } }
+                if let detail = stop.detailTour { DetailCard(detail: detail, door: stop.id, pictures: pictures) { goInside(detail) } }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -208,6 +230,8 @@ private struct StopPage: View {
 private struct DetailCard: View {
     @Environment(Store.self) private var store
     let detail: DetailTour
+    let door: String
+    let pictures: Namespace.ID
     let open: () -> Void
 
     var body: some View {
@@ -215,6 +239,7 @@ private struct DetailCard: View {
             HStack(spacing: 14) {
                 if let cover = store.coverURL(for: detail) {
                     MediaImage(url: cover, maxPixels: 300).frame(width: 84, height: 84).clipShape(.rect(cornerRadius: 14))
+                        .opens(door, in: pictures, corner: 14)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Go deeper").font(.subheadline).foregroundStyle(.tint)
@@ -241,6 +266,7 @@ private struct PlayerBar: View {
     let index: Int
     let count: Int
     let inside: DetailTour?
+    let pictures: Namespace.ID
     let goInside: (DetailTour) -> Void
     let go: (Int) -> Void
     @State private var dragging: Double?
@@ -253,6 +279,7 @@ private struct PlayerBar: View {
                         .frame(maxWidth: .infinity, minHeight: 30)
                 }
                 .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .opens("button", in: pictures, corner: 22)
                 .accessibilityHint(inside.title)
             }
             if audio.tracks.count > 1 {

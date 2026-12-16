@@ -65,7 +65,10 @@ struct MediaImage: View {
     var maxPixels = 1400
     var shape = Shape.fill
     var points: [Annotation] = []
-    @State private var image: UIImage?
+    @State private var loaded: UIImage?
+
+    /// Another size of the same photo will do at first, so one that moves between screens never blinks.
+    private var image: UIImage? { loaded ?? url.flatMap(Self.ready) }
 
     var body: some View {
         Group {
@@ -76,9 +79,9 @@ struct MediaImage: View {
             }
         }
         .task(id: url) {
-            image = nil
+            loaded = nil
             guard let url else { return }
-            image = await Self.load(url, maxPixels: maxPixels)
+            loaded = await Self.load(url, maxPixels: maxPixels)
         }
     }
 
@@ -91,9 +94,17 @@ struct MediaImage: View {
     }
 
     private static let cache = NSCache<NSString, UIImage>()
+    /// The largest copy of each photo loaded so far.
+    private static let largest = NSCache<NSString, UIImage>()
+
+    /// Files are named after their media id, so a photo is the same one before and after it's downloaded.
+    private static func name(_ url: URL) -> String { url.deletingPathExtension().lastPathComponent }
+
+    /// Any copy of a photo that's already in memory.
+    static func ready(_ url: URL) -> UIImage? { largest.object(forKey: name(url) as NSString) }
 
     static func load(_ url: URL, maxPixels: Int) async -> UIImage? {
-        let key = "\(url.absoluteString)#\(maxPixels)" as NSString
+        let key = "\(name(url))#\(maxPixels)" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
             let data = url.isFileURL ? try? Data(contentsOf: url) : try? await URLSession.shared.data(from: url).0
@@ -102,7 +113,10 @@ struct MediaImage: View {
                                             kCGImageSourceThumbnailMaxPixelSize: maxPixels, kCGImageSourceShouldCacheImmediately: true]
             return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
         }.value
-        if let image { cache.setObject(image, forKey: key) }
+        if let image {
+            cache.setObject(image, forKey: key)
+            if image.size.width > ready(url)?.size.width ?? 0 { largest.setObject(image, forKey: name(url) as NSString) }
+        }
         return image
     }
 }
@@ -133,6 +147,11 @@ struct PhotoScrim: View {
 }
 
 extension View {
+    /// Marks the picture that grows into the next screen, and that the screen shrinks back into.
+    func opens(_ id: some Hashable, in space: Namespace.ID, corner: CGFloat) -> some View {
+        matchedTransitionSource(id: id, in: space) { $0.clipShape(.rect(cornerRadius: corner)) }
+    }
+
     /// An alert for a failed action. Set the message to show it.
     func failureAlert(_ title: String, message: Binding<String?>) -> some View {
         alert(title, isPresented: Binding { message.wrappedValue != nil } set: { if !$0 { message.wrappedValue = nil } }) {

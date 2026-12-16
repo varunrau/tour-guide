@@ -7,6 +7,7 @@ struct LibraryView: View {
     @State private var link = ""
     @State private var deleting: Listing?
     @State private var failure: String?
+    @Namespace private var pictures
 
     var body: some View {
         @Bindable var store = store
@@ -15,11 +16,12 @@ struct LibraryView: View {
                 if store.shelf.isEmpty { empty } else { list }
             }
             .navigationTitle("Tours")
-            .navigationDestination(for: String.self) { TourView(id: $0) }
+            .navigationDestination(for: String.self) { TourView(id: $0).navigationTransition(.zoom(sourceID: $0, in: pictures)) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Account", systemImage: "person.crop.circle") { showAccount = true }
                 }
+                .matchedTransitionSource(id: "account", in: pictures)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Add a tour", systemImage: "plus") {
                         Button("Open a shared link", systemImage: "link") { enteringLink = true }
@@ -27,7 +29,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showAccount) { AccountView() }
+            .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
             .alert("Open a shared link", isPresented: $enteringLink) {
                 TextField("https://\(API.host)/t/…", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Open") {
@@ -49,7 +51,7 @@ struct LibraryView: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 20)], spacing: 20) {
                 ForEach(store.shelf) { listing in
-                    NavigationLink(value: listing.id) { TourCard(listing: listing) }
+                    NavigationLink(value: listing.id) { TourCard(listing: listing).opens(listing.id, in: pictures, corner: 28) }
                         .buttonStyle(.plain)
                         .contextMenu {
                             ShareLink(item: listing.shareUrl)
