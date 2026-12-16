@@ -296,3 +296,9 @@ it('keeps photo credits out of the captions', async () => {
   expect(html).toContain('<li>Stop 2, The gate: Jane Doe, CC BY 4.0</li>')
   expect(html).toContain('href="#stop-2"')
 })
+
+it('shows the privacy policy to anyone', async () => {
+  const page = await raw('GET', '/privacy')
+  expect(page.status).toBe(200)
+  expect(await page.text()).toContain('<h1>Privacy</h1>')
+})

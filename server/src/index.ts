@@ -3,7 +3,7 @@ import { authenticate, bearer, issueToken, signInWithApple } from './auth'
 import { mcp } from './mcp'
 import { receiveUpload, serveMedia } from './media'
 import { loadTour, ops, runOp } from './ops'
-import { docs, homePage, openapi, tourPage } from './pages'
+import { docs, homePage, openapi, privacyPage, tourPage } from './pages'
 import { type Env, HttpError, json } from './util'
 
 const routes = ops.map(o => ({ o, re: new RegExp(`^${o.path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`) }))
@@ -22,6 +22,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   // ---- public ----
   if (get) {
     if (path === '/') return homePage()
+    if (path === '/privacy') return privacyPage()
     if (path === '/docs' || path === '/llms.txt') return docs(env)
     if (path === '/openapi.json') return json(openapi(env))
     if (path === '/.well-known/apple-app-site-association') {
