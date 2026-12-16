@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// The questions asked during a tour, kept while its stops are open.
@@ -10,7 +11,9 @@ import SwiftUI
             case failed(String)
         }
         let id = UUID()
+        /// Empty if a photo was sent by itself.
         let question: String
+        var photo: UIImage?
         let stop: Stop
         var state = State.working(nil)
         var isOnline = true
@@ -28,11 +31,11 @@ import SwiftUI
     private var task: Task<Void, Never>?
     var isBusy: Bool { exchanges.contains(where: \.isBusy) }
 
-    func ask(_ question: String, with assistant: Assistant) {
+    func ask(_ question: String, about photo: UIImage? = nil, with assistant: Assistant) {
         let question = String(question.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
-        guard !question.isEmpty, !isBusy else { return }
+        guard !question.isEmpty || photo != nil, !isBusy else { return }
         let last = exchanges.last { $0.stop.id == assistant.stop.id && $0.answer?.isKnown == true }
-        exchanges.append(Exchange(question: question, stop: assistant.stop))
+        exchanges.append(Exchange(question: question, photo: photo, stop: assistant.stop))
         run(exchanges.count - 1, assistant, after: last)
     }
 
@@ -50,15 +53,16 @@ import SwiftUI
         exchanges[i].state = .working(nil)
         task = Task {
             do {
-                var answer = try await assistant.answer(exchanges[i].question, after: last.map { ($0.question, $0.answer?.text ?? "") }, lookUp: lookUp) { step in
+                var answer = try await assistant.answer(exchanges[i].question, about: exchanges[i].photo?.cgImage, after: last.map { ($0.question.isEmpty ? "What is this?" : $0.question, $0.answer?.text ?? "") }, lookUp: lookUp) { step in
                     switch step {
                     case .thinking: exchanges[i].state = .working(nil)
+                    case .looking: exchanges[i].state = .working("Looking at your photo…")
                     case .reading(let source): exchanges[i].state = .working("Reading \(source.title)…")
                     case .writing(let text): exchanges[i].state = .writing(text)
                     }
                 }
                 // Looking it up shouldn't lose an answer that was already there.
-                if lookUp, !answer.isKnown, var before, before.isKnown {
+                if lookUp, !answer.isKnown || answer.isFromPhoto, var before, before.isKnown {
                     (before.opened, before.isCutOff, before.foundNoMore) = (answer.opened, answer.isCutOff, true)
                     answer = before
                 }
@@ -86,6 +90,10 @@ struct AskView: View {
     let stop: Stop
     let conversation: Conversation
     @State private var draft = ""
+    @State private var photo: UIImage?
+    @State private var picked: PhotosPickerItem?
+    @State private var isPicking = false
+    @State private var isTakingPhoto = false
     @FocusState private var isTyping: Bool
 
     private var assistant: Assistant {
@@ -135,6 +143,13 @@ struct AskView: View {
         .defaultScrollAnchor(.top, for: .alignment)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { field }
+        .photosPicker(isPresented: $isPicking, selection: $picked, matching: .images)
+        .onChange(of: picked) {
+            guard let item = picked else { return }
+            picked = nil
+            Task { if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { photo = image.readyToAsk } }
+        }
+        .fullScreenCover(isPresented: $isTakingPhoto) { Camera { photo = $0.readyToAsk }.ignoresSafeArea() }
     }
 
     private var welcome: some View {
@@ -151,8 +166,39 @@ struct AskView: View {
     }
 
     private var field: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFill().frame(width: 84, height: 84).clipShape(.rect(cornerRadius: 14))
+                    .accessibilityLabel("Your photo")
+                    .overlay(alignment: .topTrailing) {
+                        Button("Remove photo", systemImage: "xmark.circle.fill") { self.photo = nil }
+                            .labelStyle(.iconOnly).font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6))
+                            .buttonStyle(.plain).frame(width: 44, height: 44).offset(x: 10, y: -10)
+                    }
+                    .padding(.top, 12).padding(.leading, 12)
+            }
+            row
+        }
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .padding(.horizontal, 12).padding(.bottom, 8)
+        .animation(.snappy, value: photo)
+    }
+
+    @ViewBuilder private var photoButton: some View {
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            Menu {
+                Button("Take Photo", systemImage: "camera") { isTakingPhoto = true }
+                Button("Choose Photo", systemImage: "photo.on.rectangle") { isPicking = true }
+            } label: { Label("Add a photo", systemImage: "camera") }
+        } else {
+            Button("Add a photo", systemImage: "camera") { isPicking = true }
+        }
+    }
+
+    private var row: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask a question", text: $draft, axis: .vertical)
+            if Assistant.canSee { photoButton.labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 40, height: 44).buttonStyle(.plain).foregroundStyle(.tint) }
+            TextField(photo == nil ? "Ask a question" : "Ask, or just send", text: $draft, axis: .vertical)
                 .lineLimit(1...4).focused($isTyping).submitLabel(.send)
                 .onChange(of: draft) {
                     // Return makes a new line in a field that can grow, so send there instead.
@@ -162,19 +208,53 @@ struct AskView: View {
             if conversation.isBusy {
                 Button("Stop", systemImage: "stop.circle.fill") { conversation.stop() }.sendStyle()
             } else {
-                Button("Send", systemImage: "arrow.up.circle.fill") { send(draft) }.sendStyle().disabled(draft.allSatisfy(\.isWhitespace))
+                Button("Send", systemImage: "arrow.up.circle.fill") { send(draft) }.sendStyle().disabled(photo == nil && draft.allSatisfy(\.isWhitespace))
             }
         }
-        .padding(.leading, 18).padding(.trailing, 5).padding(.vertical, 3)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
-        .padding(.horizontal, 12).padding(.bottom, 8)
+        .padding(.leading, Assistant.canSee ? 8 : 18).padding(.trailing, 5).padding(.vertical, 3)
     }
 
     private func send(_ question: String) {
         guard !conversation.isBusy else { return }
-        conversation.ask(question, with: assistant)
+        conversation.ask(question, about: photo, with: assistant)
         draft = ""
+        photo = nil
         isTyping = false
+    }
+}
+
+private extension UIImage {
+    /// Upright, and small enough for the model while signs can still be read.
+    var readyToAsk: UIImage {
+        let scale = min(1, 1600 / max(size.width, size.height, 1))
+        let target = CGSize(width: size.width * scale, height: size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
+    }
+}
+
+private struct Camera: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let take: (UIImage) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let camera = UIImagePickerController()
+        camera.sourceType = .camera // stills only, so it leaves the narration playing
+        camera.delegate = context.coordinator
+        return camera
+    }
+    func updateUIViewController(_ camera: UIImagePickerController, context: Context) { context.coordinator.parent = self }
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        var parent: Camera
+        init(_ parent: Camera) { self.parent = parent }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage { parent.take(image) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }
 
@@ -190,9 +270,14 @@ private struct ExchangeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(exchange.question)
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.tint.opacity(0.14), in: .rect(cornerRadius: 20))
+            VStack(alignment: .trailing, spacing: 8) {
+                if let photo = exchange.photo {
+                    Image(uiImage: photo).resizable().scaledToFit().frame(maxWidth: 220, maxHeight: 220).clipShape(.rect(cornerRadius: 20)).accessibilityLabel("Your photo")
+                }
+                if !exchange.question.isEmpty {
+                    Text(exchange.question).padding(.horizontal, 16).padding(.vertical, 10).background(.tint.opacity(0.14), in: .rect(cornerRadius: 20))
+                }
+            }
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 40)
             switch exchange.state {
@@ -212,14 +297,16 @@ private struct ExchangeView: View {
 
     @ViewBuilder private func answered(_ answer: Assistant.Answer) -> some View {
         if answer.isKnown { words(answer.text) } else { Text(unknown(answer)) }
-        if !answer.origins.isEmpty {
+        if answer.isFromPhoto {
+            Label("From your photo", systemImage: "camera").font(.subheadline).foregroundStyle(.secondary)
+        } else if !answer.origins.isEmpty {
             VStack(alignment: .leading, spacing: 8) { ForEach(answer.origins, id: \.key) { origin($0) } }.font(.subheadline)
         } else if !answer.isKnown, !answer.opened.isEmpty {
             VStack(alignment: .leading, spacing: 8) { ForEach(answer.opened, id: \.url) { link($0) } }.font(.subheadline)
         }
         if answer.foundNoMore {
             Text(answer.isCutOff && answer.opened.isEmpty ? "The source pages couldn’t be opened." : "The source pages had nothing to add.").font(.footnote).foregroundStyle(.secondary)
-        } else if answer.isKnown, answer.opened.isEmpty, canLookUp, hasSources {
+        } else if answer.isKnown, !answer.isFromPhoto, answer.opened.isEmpty, canLookUp, hasSources {
             Button("Look it up", systemImage: "text.magnifyingglass", action: lookUp).font(.subheadline).buttonStyle(.bordered).buttonBorderShape(.capsule)
                 .accessibilityHint("Checks the tour’s source pages")
         }

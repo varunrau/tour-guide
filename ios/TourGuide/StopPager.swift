@@ -18,7 +18,6 @@ struct StopPager: View {
     @Namespace private var pictures
     @State private var conversation = Conversation()
     @State private var isAsking = false
-    @State private var wasPlaying = false
     /// Room for controls at the sides: an iPhone Duo's outer screen, or a phone on its side.
     @State private var sides = EdgeInsets()
 
@@ -42,14 +41,14 @@ struct StopPager: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        if Assistant.availability != .unsupported { Button("Ask", systemImage: "questionmark.bubble") { ask() } }
+                        if Assistant.availability != .unsupported { Button("Ask", systemImage: "questionmark.bubble") { isAsking = true } }
                         if !tour.isInOnePlace { Button("Directions", systemImage: "figure.walk") { openDirections() } }
                     }
                 }
                 .background(Color(.systemBackground))
                 .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
         }
-        .sheet(isPresented: $isAsking) { if wasPlaying { audio.play() } } content: {
+        .sheet(isPresented: $isAsking) {
             AskView(tour: tour, stop: stop, conversation: conversation).tint(Color(tour.accent)).fontDesign(.serif)
         }
         // The photo viewer's clear background would otherwise apply to this screen too.
@@ -134,12 +133,6 @@ struct StopPager: View {
         // Prepare now rather than on the change callback, which waits for the screen to be on.
         audio.prepare(stop: stop, tour: tour, store: store)
         withAnimation { current = stop.id }
-    }
-
-    private func ask() {
-        wasPlaying = audio.isPlaying
-        audio.pause()
-        isAsking = true
     }
 
     private func openDirections() {

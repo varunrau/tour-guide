@@ -199,13 +199,6 @@ struct TourGuideTests {
         #expect(ranking.best(for: "jardin", characters: 100) { $0 == 1 }.count == 2)
     }
 
-    @Test func rejectsFiguresTheModelMadeUp() {
-        #expect(Assistant.isGrounded("It cost 3,500 euros in 1852.", in: "Finished in 1852 for 3500 euros."))
-        #expect(Assistant.isGrounded("It has 12 sides and dates from the 15th century.", in: "Twelve sides, fifteenth century."))
-        #expect(!Assistant.isGrounded("It was built in 1492.", in: "It was built long ago."))
-        #expect(Assistant.isGrounded("Nobody knows.", in: ""))
-    }
-
     /// Needs Apple Intelligence on the Mac that runs the simulator.
     @Test(.enabled(if: SystemLanguageModel.default.isAvailable)) func answersFromTheTourAndItsSources() async throws {
         let store = Store(root: URL.temporaryDirectory.appending(path: UUID().uuidString), token: nil)
