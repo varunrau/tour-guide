@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archive Tour Guide, upload it to TestFlight, and wait for Apple to process it.
+# Archive Tour Guide, upload it to TestFlight, wait for Apple to process it, and add it to the Friends group.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -23,3 +23,5 @@ xcodebuild -exportArchive -archivePath "$out/TourGuide.xcarchive" -exportOptions
 echo "Uploaded build $build. Waiting for Apple to process it..."
 asc wait "$build"
 echo "Build $build is on TestFlight."
+asc share "$build" Friends
+echo "Build $build is in the Friends group."

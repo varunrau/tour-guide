@@ -3,6 +3,7 @@
 
   asc.py next-build        # one more than the newest uploaded build
   asc.py wait BUILD        # wait until BUILD has finished processing
+  asc.py share BUILD GROUP # add BUILD to a tester group, by the group's name
   asc.py app               # the app's App Store Connect id
   asc.py config NAME       # a value from .local/asc.json
   asc.py get PATH          # raw GET, e.g. /v1/apps
@@ -74,6 +75,26 @@ def builds(limit=200):
     return [b["attributes"] for b in data["data"]]
 
 
+def share(version, group):
+    """Add a build to a tester group. Outside testers can install it once it has passed Beta App Review."""
+    app = app_id()
+    _, found = call(f"/v1/builds?filter[app]={app}&filter[version]={version}")
+    _, groups = call(f"/v1/apps/{app}/betaGroups?limit=200")
+    build = next((b["id"] for b in found.get("data", []) if b["attributes"]["version"] == version), None)
+    gid = next((g["id"] for g in groups.get("data", []) if g["attributes"]["name"] == group), None)
+    if not build or not gid:
+        sys.exit(f"Can't find {'the group ' + group if build else 'build ' + version}")
+    # Apple can refuse for a minute or two after a build finishes processing.
+    for attempt in range(10):
+        if attempt:
+            time.sleep(30)
+        status, data = call(f"/v1/betaGroups/{gid}/relationships/builds", "POST",
+                            {"data": [{"type": "builds", "id": build}]})
+        if status in (200, 204):
+            return
+    sys.exit(f"Couldn't add build {version} to {group}: {status} {data}")
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "next-build":
@@ -89,6 +110,8 @@ def main():
                 sys.exit(f"Build {want} failed processing: {state}")
             time.sleep(20)
         sys.exit(f"Timed out waiting for build {want}")
+    elif cmd == "share":
+        share(sys.argv[2], sys.argv[3])
     elif cmd == "app":
         print(app_id())
     elif cmd == "config":

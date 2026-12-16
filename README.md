@@ -52,7 +52,7 @@ To run your own copy, change the domain, database and KV ids in `server/wrangler
 
 ## Release to TestFlight
 
-`bash scripts/testflight.sh` archives, uploads and waits for processing. It needs an app record in App Store Connect and `.local/asc.json`:
+`bash scripts/testflight.sh` archives, uploads, waits for processing and adds the build to the Friends tester group. Friends can install a build once it has passed Beta App Review, which you submit it for in App Store Connect. The script needs an app record there, a tester group called Friends, and `.local/asc.json`:
 
 ```json
 { "key_id": "...", "issuer_id": "...", "key_path": "~/.appstoreconnect/private_keys/AuthKey_XXXX.p8" }
