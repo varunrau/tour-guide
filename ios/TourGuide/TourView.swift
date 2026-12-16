@@ -177,7 +177,9 @@ struct TourView: View {
         if store.downloaded[id] != nil {
             Menu {
                 if store.updateAvailable(id) { Button("Update", systemImage: "arrow.trianglehead.2.clockwise") { Task { await store.download(id) } } }
-                Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
+                if store.isPartOfDownload(id) { Text("Included with the tour it’s part of") } else {
+                    Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
+                }
             } label: { Label("Downloaded", systemImage: "checkmark").fixedSize().frame(maxWidth: width) }
             .buttonStyle(.bordered)
         } else if case .downloading(let progress) = store.downloads[id] {

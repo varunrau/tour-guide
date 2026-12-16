@@ -235,8 +235,23 @@ final class Store {
 
     func updateAvailable(_ id: String) -> Bool {
         guard let have = downloaded[id], let newest = latest[id] else { return false }
-        return newest > have
+        return newest > have || !hasToursInside(id)
     }
+
+    /// Whether every tour inside a downloaded one is on this phone as well. Versions of the app from before
+    /// tours could hold others saved only the outer one.
+    func hasToursInside(_ id: String) -> Bool {
+        var seen: Set<String> = [id], queue = tours[id]?.detailIDs ?? []
+        while let next = queue.popLast() {
+            guard seen.insert(next).inserted else { continue }
+            guard downloaded[next] != nil else { return false }
+            queue += tours[next]?.detailIDs ?? []
+        }
+        return true
+    }
+
+    /// Whether another download includes this tour, so it can't be removed by itself.
+    func isPartOfDownload(_ id: String) -> Bool { downloaded.keys.contains { $0 != id && inside($0).contains(id) } }
 
     func startTouring() { touring += 1 }
 
@@ -253,7 +268,7 @@ final class Store {
         if lastCheck.timeIntervalSinceNow < -600 {
             lastCheck = .now
             // The library only lists new versions for someone signed in, so ask about each download.
-            for id in downloaded.keys { if let tour = try? await api.tour(id) { latest[id] = tour.revision } }
+            for id in downloaded.keys { if let tour = try? await api.tour(id) { try? adopt(tour) } }
         }
         await updateDownloads()
     }
@@ -271,6 +286,8 @@ final class Store {
         if case .downloading = downloads[id] { return }
         let isUpdate = downloaded[id] != nil
         downloads[id] = .downloading(0)
+        var inner: [String] = []
+        defer { for id in inner { downloads[id] = nil } }
         // Lets a download finish if the phone is locked partway through.
         let background = UIApplication.shared.beginBackgroundTask()
         defer { UIApplication.shared.endBackgroundTask(background) }
@@ -286,6 +303,8 @@ final class Store {
                     queue += tour.detailIDs
                 } catch let error as APIError where error.status == 404 {} // deleted a moment ago
             }
+            inner = found.dropFirst().map(\.id)
+            for id in inner { downloads[id] = .downloading(0) }
             for tour in found { try FileManager.default.createDirectory(at: folderURL(tour.id), withIntermediateDirectories: true) }
             let missing = found.flatMap { tour in tour.allMedia.map { (media: $0, file: folderURL(tour.id).appending(path: $0.fileName)) } }
                 .filter { !FileManager.default.fileExists(atPath: $0.file.path) }
@@ -300,7 +319,7 @@ final class Store {
                 for _ in 0..<4 { next() }
                 while let size = try await group.next() {
                     done += Double(size)
-                    downloads[id] = .downloading(min(0.95, done / total * 0.95))
+                    for id in [id] + inner { downloads[id] = .downloading(min(0.95, done / total * 0.95)) }
                     next()
                 }
             }
@@ -357,6 +376,7 @@ final class Store {
     }
 
     func removeDownload(_ id: String) {
+        guard !isPartOfDownload(id) else { return }
         // Tours inside this one go too, unless another download still needs them.
         let needed = library.filter { $0.id != id && downloaded[$0.id] != nil }.reduce(into: Set<String>()) { $0.formUnion(inside($1.id)) }
         for id in inside(id).subtracting(needed).union([id]) {

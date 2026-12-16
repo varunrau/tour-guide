@@ -151,6 +151,30 @@ struct TourGuideTests {
         #expect(store.downloaded[id] == newest && !store.updateAvailable(id))
     }
 
+    @Test func noticesToursMissingFromADownload() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        func save(_ id: String, inside: String?) throws {
+            let detail = inside.map { #"{"id":"\#($0)","title":"","stop_count":1,"cover_media_id":null}"# } ?? "null"
+            let json = #"{"id":"\#(id)","title":"","summary":"","place":"","author":null,"revision":1,"updated_at":1,"is_owner":false,"anyone_can_edit":true,"share_url":"https://x.test/t/t","cover_media_id":null,"media":[],"stops":[{"id":"s","title":"","text":"","directions":"","lat":0,"lng":0,"media":[],"detail_tour":\#(detail)}]}"#
+            let folder = root.appending(path: id)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(json.utf8).write(to: folder.appending(path: "tour.json"))
+            try Data("1".utf8).write(to: folder.appending(path: "downloaded.json"))
+        }
+        // A museum holds a room, which holds a painting.
+        try save("museum", inside: "room")
+        let tour = try JSONDecoder.api.decode(Tour.self, from: Data(contentsOf: root.appending(path: "museum/tour.json")))
+        try JSONEncoder.api.encode([tour.listing]).write(to: root.appending(path: "library.json"))
+        #expect(!Store(root: root, token: nil).hasToursInside("museum"))
+        try save("room", inside: "painting")
+        #expect(!Store(root: root, token: nil).hasToursInside("museum"))
+        try save("painting", inside: nil)
+        let store = Store(root: root, token: nil)
+        #expect(store.hasToursInside("museum") && store.isPartOfDownload("painting") && !store.isPartOfDownload("museum"))
+        store.removeDownload("museum")
+        #expect(store.downloaded.isEmpty)
+    }
+
     @Test func limitsMapTilesForLargeTours() {
         func stop(_ lat: Double, _ lng: Double) -> Stop { Stop(id: "", title: "", text: "", directions: "", lat: lat, lng: lng, media: []) }
         #expect(Basemap.tiles(for: []).isEmpty)
