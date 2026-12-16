@@ -38,6 +38,13 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// A web page that a tour's facts come from, with notes that work offline.
+nonisolated struct Source: Codable, Hashable, Sendable {
+    let title: String
+    let url: URL
+    var notes: String?
+}
+
 /// A tour inside a stop, as much as is needed to offer it.
 nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
     let id: String
@@ -60,6 +67,8 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     var photoLayout: String?
     /// Another tour that goes into this stop in detail.
     var detailTour: DetailTour?
+    /// Missing from tours downloaded by older versions of the app, here and on the tour.
+    var sources: [Source]?
 
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
@@ -81,6 +90,7 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     let coverMediaId: String?
     /// "#RRGGBB", chosen by whoever made the tour.
     var accentColor: String?
+    var sources: [Source]?
     let media: [Media]
     let stops: [Stop]
 

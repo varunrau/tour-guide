@@ -21,6 +21,8 @@ On an iPhone Duo's inner screen, photos are on the left and the text is on the r
 
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 
+Visitors can ask questions at a stop. Apple's on-device model answers them from the tour and from the sources its agent attached: links, each with notes that download with the tour. If those don't have the answer and the phone is online, the app opens the linked pages, and never any others. It needs an iPhone with Apple Intelligence. `ios/TourGuide/Assistant.swift` has the details.
+
 ## Layout
 
 | Path | What it is |

@@ -225,6 +225,23 @@ describe('tours', () => {
   })
 })
 
+it('keeps the sources of a tour and its stops', async () => {
+  const page = { title: 'Wiki', url: 'https://en.wikipedia.org/wiki/Seville', notes: 'It has a <river>.' }
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Sourced', sources: [page], stops: [{ ...stop('A'), sources: [page, { title: 'B', url: 'https://b.example/x' }] }, stop('B')] })
+  expect(t.sources).toEqual([page])
+  expect(t.stops.map(s => s.sources.length)).toEqual([2, 0])
+  const path = `/v1/tours/${t.id}/stops/${t.stops[1].id}`
+  const { data: changed } = await call('PATCH', path, alice, { sources: [page] })
+  expect(changed.stops[1].sources).toEqual([page])
+  expect(changed.revision).toBe(t.revision + 1)
+  expect((await call('PATCH', path, alice, { title: 'C' })).data.stops[1].sources).toEqual([page])
+  expect((await call('PATCH', `/v1/tours/${t.id}`, alice, { sources: [] })).data.sources).toEqual([])
+  for (const url of ['http://a.example', 'javascript:alert(1)', 'https://127.0.0.1/', 'https://[::1]/', 'https://printer.local/', 'https://localhost/', 'https://u:p@a.example/', 'nope']) {
+    expect((await call('PATCH', path, alice, { sources: [{ title: 'X', url }] })).status, url).toBe(400)
+  }
+  expect(await (await raw('GET', `/t/${t.id}`)).text()).toContain('<a href="https://en.wikipedia.org/wiki/Seville" rel="noopener nofollow">Wiki</a>')
+})
+
 describe('accounts', () => {
   it('saves shared tours', async () => {
     const { data: t } = await call('POST', '/v1/tours', bob, { title: 'Shared' })
@@ -265,4 +282,17 @@ it('documents every operation', async () => {
   const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
   expect(ids).toHaveLength(16)
   for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
+})
+
+it('keeps photo credits out of the captions', async () => {
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Credits', stops: [stop('One'), stop('Two')] })
+  const png = btoa(String.fromCharCode(...PNG))
+  for (const m of [{ caption: 'The gate', credit: 'Jane Doe, CC BY 4.0' }, { caption: 'The wall' }]) {
+    expect((await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: t.stops[1].id, kind: 'image', data_base64: png, ...m })).status).toBe(200)
+  }
+  const html = await (await raw('GET', `/t/${t.id}`)).text()
+  expect(html).toContain('<figcaption class="soft">The gate</figcaption>')
+  expect(html.match(/Jane Doe/g)).toHaveLength(1)
+  expect(html).toContain('<li>Stop 2, The gate: Jane Doe, CC BY 4.0</li>')
+  expect(html).toContain('href="#stop-2"')
 })

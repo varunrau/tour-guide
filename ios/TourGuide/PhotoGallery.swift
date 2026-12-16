@@ -173,11 +173,13 @@ private struct Liftable: ViewModifier {
 private struct PhotoNote: View {
     let photo: Media
     var alignment = HorizontalAlignment.leading
+    /// Only where the photo fills the screen, for the few whose licence asks for a name.
+    var showsCredit = false
 
     var body: some View {
         VStack(alignment: alignment, spacing: 2) {
             if !photo.caption.isEmpty { Text(photo.caption).font(.footnote) }
-            if !photo.credit.isEmpty { Text(photo.credit).font(.caption2).foregroundStyle(.secondary) }
+            if showsCredit, !photo.credit.isEmpty { Text(photo.credit).font(.caption2).foregroundStyle(.secondary) }
         }
         .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .top))
@@ -442,7 +444,7 @@ private struct PhotoViewer: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                PhotoNote(photo: photo)
+                PhotoNote(photo: photo, showsCredit: true)
             }
             if !photo.points.isEmpty {
                 ScrollView(.horizontal) {

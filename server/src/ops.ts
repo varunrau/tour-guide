@@ -9,8 +9,8 @@ const MAX_STOPS = 200
 const id = (what: string) => z.string().min(1).max(40).describe(`${what} id`)
 const lat = z.number().min(-90).max(90).describe('Latitude in decimal degrees (WGS 84)')
 const lng = z.number().min(-180).max(180).describe('Longitude in decimal degrees (WGS 84)')
-const caption = z.string().max(500).optional().describe('Image caption, or the title of a voice note')
-const credit = z.string().max(500).optional().describe('Attribution, only if the licence asks for it, e.g. "Jane Doe, CC BY-SA 4.0"')
+const caption = z.string().max(500).optional().describe('What the image shows, or the title of a voice note. No credits, licences or links, and never "AI-generated".')
+const credit = z.string().max(500).optional().describe('Leave out, unless the photo\'s licence requires a name. Then just the name and licence, e.g. "Jane Doe, CC BY-SA 4.0". Never for generated images.')
 const kind = z.enum(['image', 'audio']).describe('"audio" is a voice note')
 
 const annotation = z.strictObject({
@@ -24,12 +24,22 @@ const wordTimes = z.array(z.number().min(0).max(36000)).max(10000).optional().de
 
 const accentColor = z.string().regex(/^(#[0-9a-fA-F]{6})?$/, 'must look like #B5472F').optional().describe('Colour for buttons, numbers and highlights, as #RRGGBB. Choose one that belongs to the place, such as its stone, tiles or sea. It is darkened or lightened where needed to stay readable. Send an empty string for the default green.')
 
+/** Visitors' phones open these, so they must be public web pages. */
+const isPublicPage = (s: string) => {
+  const u = URL.parse(s)
+  return u?.protocol === 'https:' && !u.username && !u.port && /\.[a-z][a-z0-9-]*$/i.test(u.hostname) && !/\.(local|internal|localhost|home\.arpa)$/i.test(u.hostname)
+}
+const sources = z.array(z.strictObject({
+  title: z.string().min(1).max(200), url: z.string().max(2000).refine(isPublicPage, 'must be a public https address'), notes: z.string().max(4000).optional(),
+})).max(20).optional().describe("Web pages the facts come from. Visitors can ask the app's assistant questions, and it answers from the tour, these notes and, with a connection, the pages themselves. title names the page and its publisher. notes holds facts from the page in your own words that a curious visitor might ask about and the text leaves out: names, dates, sizes, costs, materials, how something was made. Write short, complete sentences, because the notes also work offline. Only list pages you have read, and prefer ones that open without a login. Replaces the whole list; send [] to remove it.")
+
 const stopFields = {
   title: z.string().min(1).max(200),
   text: z.string().max(20000).optional().describe('What to tell the visitor here. Markdown bold, italics and links work; separate paragraphs with blank lines. The app narrates this in English if the stop has no voice note, so write it to be spoken.'),
   directions: z.string().max(2000).optional().describe('How to get here from the previous stop'),
   photo_layout: photoLayout,
   detail_tour_id: z.string().max(40).optional().describe('Id of another tour that goes into this stop in detail, which the visitor can take or skip: the rooms of a building, or the parts of one painting. Send an empty string to remove it.'),
+  sources,
   lat, lng,
 }
 const stopInput = z.object(stopFields)
@@ -85,9 +95,9 @@ async function checkWordTimes(env: Env, kind: string, stopId: string | null | un
 
 /** One statement however many stops there are, since D1 limits queries per request. */
 const insertStops = (env: Env, tourId: string, stops: z.infer<typeof stopInput>[], after: number) =>
-  env.DB.prepare(`INSERT INTO stops (id,tour_id,position,title,text,directions,photo_layout,detail_tour_id,lat,lng)
-    SELECT value->>'id', ?1, ?2 + key + 1, value->>'title', value->>'text', value->>'directions', value->>'photo_layout', NULLIF(value->>'detail_tour_id',''), value->>'lat', value->>'lng' FROM json_each(?3)`)
-    .bind(tourId, after, JSON.stringify(stops.map(s => ({ text: '', directions: '', photo_layout: 'carousel', ...s, id: randomId() }))))
+  env.DB.prepare(`INSERT INTO stops (id,tour_id,position,title,text,directions,photo_layout,detail_tour_id,sources,lat,lng)
+    SELECT value->>'id', ?1, ?2 + key + 1, value->>'title', value->>'text', value->>'directions', value->>'photo_layout', NULLIF(value->>'detail_tour_id',''), value->'sources', value->>'lat', value->>'lng' FROM json_each(?3)`)
+    .bind(tourId, after, JSON.stringify(stops.map(s => ({ text: '', directions: '', photo_layout: 'carousel', sources: [], ...s, id: randomId() }))))
 
 const deleteFiles = (env: Env, ids: { id: string }[]) => Promise.all(ids.map(m => env.MEDIA.delete(`media/${m.id}`)))
 
@@ -112,10 +122,12 @@ function updates(fields: Record<string, unknown>) {
   return { sql: set.map(([k]) => `${k}=?`).join(', '), values: set.map(([, v]) => v), any: set.length > 0 }
 }
 
+export interface Source { title: string; url: string; notes?: string }
+
 export async function loadTour(env: Env, tourId: string, userId?: string) {
   const [tours, stops, media] = await env.DB.batch<any>([
     env.DB.prepare('SELECT t.*, u.name AS author FROM tours t JOIN users u ON u.id=t.owner_id WHERE t.id=?').bind(tourId),
-    env.DB.prepare(`SELECT s.id,s.title,s.text,s.directions,s.photo_layout,s.lat,s.lng,d.id AS detail_id,d.title AS detail_title,
+    env.DB.prepare(`SELECT s.id,s.title,s.text,s.directions,s.photo_layout,s.sources,s.lat,s.lng,d.id AS detail_id,d.title AS detail_title,
       (SELECT COUNT(*) FROM stops WHERE tour_id=d.id) AS detail_stops,
       COALESCE((SELECT id FROM media WHERE id=d.cover_media_id), (SELECT id FROM media WHERE tour_id=d.id AND kind='image' ORDER BY position LIMIT 1)) AS detail_cover
       FROM stops s LEFT JOIN tours d ON d.id=s.detail_tour_id WHERE s.tour_id=? ORDER BY s.position`).bind(tourId),
@@ -136,9 +148,10 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
     is_owner: t.owner_id === userId, anyone_can_edit: !!t.anyone_can_edit, share_url: `${env.ORIGIN}/t/${t.id}`,
     cover_media_id: (files.some((m: any) => m.id === t.cover_media_id) ? t.cover_media_id : firstImage) as string | null,
     accent_color: (t.accent_color || null) as string | null,
+    sources: JSON.parse(t.sources) as Source[],
     media: files.filter((m: any) => !m.stop_id),
     stops: stops.results.map(({ detail_id, detail_title, detail_stops, detail_cover, ...s }: any) => ({
-      ...s, media: files.filter((m: any) => m.stop_id === s.id),
+      ...s, sources: JSON.parse(s.sources) as Source[], media: files.filter((m: any) => m.stop_id === s.id),
       detail_tour: detail_id ? { id: detail_id, title: detail_title, stop_count: detail_stops, cover_media_id: detail_cover, share_url: `${env.ORIGIN}/t/${detail_id}` } : null,
     })),
   }
@@ -171,13 +184,14 @@ export const ops: Op[] = [
       place: z.string().max(200).optional().describe('Where it is, e.g. "London, England"'),
       stops: z.array(stopInput).max(MAX_STOPS).optional(),
       accent_color: accentColor,
+      sources,
       anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
     }, async ({ env, userId }, i) => {
       const tourId = randomId(), now = Date.now()
       await checkDetailTours(env, null, (i.stops ?? []).map(s => s.detail_tour_id))
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', i.anyone_can_edit === false ? 0 : 1, now, now),
+        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', JSON.stringify(i.sources ?? []), i.anyone_can_edit === false ? 0 : 1, now, now),
         insertStops(env, tourId, i.stops ?? [], 0),
       ])
       return loadTour(env, tourId, userId)
@@ -187,9 +201,10 @@ export const ops: Op[] = [
     tour_id: id('Tour'), title: z.string().min(1).max(200).optional(), summary: z.string().max(5000).optional(),
     place: z.string().max(200).optional(), cover_media_id: id('Image').optional().describe('Image to use as the cover. Defaults to the first image.'),
     accent_color: accentColor,
+    sources,
     anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
   }, async (ctx, { tour_id, anyone_can_edit, ...rest }) => {
-    const fields = { ...rest, anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
+    const fields = { ...rest, sources: rest.sources && JSON.stringify(rest.sources), anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
     await requireEditor(ctx, tour_id, anyone_can_edit !== undefined)
     if (fields.cover_media_id && !await ctx.env.DB.prepare("SELECT 1 FROM media WHERE id=? AND tour_id=? AND kind='image'").bind(fields.cover_media_id, tour_id).first()) {
       throw new HttpError(404, 'That image is not in this tour')
@@ -221,12 +236,12 @@ export const ops: Op[] = [
 
   op('update_stop', 'PATCH', '/v1/tours/{tour_id}/stops/{stop_id}', 'Change a stop. Only the fields you send are changed.', {
     tour_id: id('Tour'), stop_id: id('Stop'), title: stopFields.title.optional(), text: stopFields.text,
-    directions: stopFields.directions, photo_layout: photoLayout, detail_tour_id: stopFields.detail_tour_id, lat: lat.optional(), lng: lng.optional(),
+    directions: stopFields.directions, photo_layout: photoLayout, detail_tour_id: stopFields.detail_tour_id, sources, lat: lat.optional(), lng: lng.optional(),
   }, async (ctx, { tour_id, stop_id, ...fields }) => {
     await requireEditor(ctx, tour_id)
     await requireStop(ctx.env, tour_id, stop_id)
     await checkDetailTours(ctx.env, tour_id, [fields.detail_tour_id])
-    const u = updates({ ...fields, detail_tour_id: fields.detail_tour_id === '' ? null : fields.detail_tour_id })
+    const u = updates({ ...fields, sources: fields.sources && JSON.stringify(fields.sources), detail_tour_id: fields.detail_tour_id === '' ? null : fields.detail_tour_id })
     if (u.any) {
       await ctx.env.DB.batch([ctx.env.DB.prepare(`UPDATE stops SET ${u.sql} WHERE id=?`).bind(...u.values, stop_id),
         touch(ctx.env, tour_id)])

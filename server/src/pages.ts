@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { INSTRUCTIONS } from './mcp'
-import { loadTour, ops } from './ops'
+import { loadTour, ops, type Source } from './ops'
 import { type Env, escapeHtml as h } from './util'
 
 const CSS = `
@@ -17,11 +17,11 @@ h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font
 .hero h1{font-size:clamp(2.1rem,6vw,3.3rem);margin:0 0 6px}.hero p{margin:0;opacity:.88}
 .stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:center;font-size:1.55rem}
 .n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:1rem}
-figure{margin:0}figcaption{margin-top:8px}.photos{margin:18px 0}.pic{position:relative}.pic img{width:100%}
+figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:18px 0}.pic{position:relative}.pic img{width:100%}
 .carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding-inline:20px;scroll-padding:20px}
 .carousel figure{flex:0 0 88%;scroll-snap-align:start}.carousel figure:only-child{flex-basis:100%}
 .stack figure+figure{margin-top:22px}.grid{columns:2;column-gap:10px}.grid figure{break-inside:avoid;padding-bottom:12px}.grid figure:only-child{column-span:all}
-.feature{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.feature figure:first-child{grid-column:1/-1}
+.feature{display:grid;grid-template-columns:1fr 1fr;gap:12px}.feature figure:first-child,.feature figure:nth-child(even):last-child{grid-column:1/-1}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare figure:nth-child(n+3){grid-column:1/-1}
 .ring,.mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
 .ring{aspect-ratio:1;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.45),inset 0 0 0 1px rgb(0 0 0/.45)}
@@ -31,6 +31,27 @@ figure{margin:0}figcaption{margin-top:8px}.photos{margin:18px 0}.pic{position:re
 h1,h2{font-weight:600;letter-spacing:-.01em}
 .inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
+.top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(min-width:960px){
+main{max-width:1240px;padding:24px 40px 120px}
+.hero{height:min(64vh,600px);margin-bottom:0}.hero div{padding-inline:max(40px,calc(50vw - 580px))}.hero h1{font-size:clamp(3rem,4.6vw,4.2rem);max-width:18ch}.hero p{font-size:1.1rem}
+.top{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;margin:0 calc(50% - 50vw) 48px;padding:12px max(40px,calc(50vw - 580px));background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+.top strong{flex:1 0 9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.top a{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;text-decoration:none;font-size:.92rem}.top a:hover,.top a:focus-visible{background:var(--accent);color:var(--bg)}
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 72px;align-items:start}.intro>div>p:first-of-type{margin-top:0;font-size:1.2rem}.intro>:only-child{max-width:720px}
+.contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none;line-height:1.3}.contents a:hover strong{color:var(--accent)}.contents strong{font-weight:500}
+.contents .n{width:28px;height:28px;font-size:.88rem}
+.stop{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:72px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
+.stop>.photos{grid-area:1/1/3/2;margin:0}.stop>.head,.stop>.body{grid-column:2}.stop>.photos,.stop>.body{position:sticky;top:92px;align-self:start}
+.stop:not(:has(>.photos)){grid-template-columns:minmax(0,720px)}.stop:not(:has(>.photos))>*{grid-column:1}
+.stop h2{align-items:flex-start;font-size:2rem;line-height:1.15;text-wrap:balance}.body>p:first-of-type{margin-top:12px}
+.pic{width:fit-content}.pic img{width:auto;max-height:72vh}
+.stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
+.stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
+.grid{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid figure{padding:0}.grid figure:only-child{grid-column:1/-1}.feature{gap:16px}}
+@media(min-width:960px) and (pointer:fine){.btn{display:none}}
 pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
 
 /** Mixes a colour towards black or white until it reads against the page in light or dark mode. The app does the same. */
@@ -60,16 +81,23 @@ function photosHtml(items: any[], layout = 'carousel') {
   const photos = items.filter(m => m.kind === 'image')
   if (!photos.length) return ''
   return `<div class="photos ${photos.length < 2 ? 'stack' : h(layout)}">${photos.map(m => {
-    const note = [m.caption, m.credit].filter(Boolean).join(' · ')
     const marks = m.annotations.map((a: any, i: number) => {
       const at = `left:${a.x * 100}%;top:${a.y * 100}%`
       // With a ring, the number sits just outside it so it doesn't cover what's inside.
       return a.radius ? `<span class="ring" style="${at};width:${a.radius * 200}%"><span class="mark">${i + 1}</span></span>` : `<span class="mark" style="${at}">${i + 1}</span>`
     }).join('')
     const points = m.annotations.map((a: any) => `<li><strong>${h(a.label)}</strong>${a.text ? ` ${h(a.text)}` : ''}</li>`).join('')
-    return `<figure><div class="pic"><img loading="lazy" src="/media/${m.id}" alt="${h(m.caption)}">${marks}</div>${points ? `<ol class="points">${points}</ol>` : ''}${note ? `<figcaption class="soft">${h(note)}</figcaption>` : ''}</figure>`
+    return `<figure><div class="pic"><img loading="lazy" src="/media/${m.id}" alt="${h(m.caption)}">${marks}</div>${points ? `<ol class="points">${points}</ol>` : ''}${m.caption ? `<figcaption class="soft">${h(m.caption)}</figcaption>` : ''}</figure>`
   }).join('')}</div>`
 }
+
+/** Names that a photo's licence requires, kept together and out of the way. */
+function creditsHtml(t: any) {
+  const all = [t, ...t.stops].flatMap((o: any, i: number) => o.media.filter((m: any) => m.credit).map((m: any) => `<li>${i ? `Stop ${i}` : 'Introduction'}${m.caption ? `, ${h(m.caption)}` : ''}: ${h(m.credit)}</li>`))
+  return all.length ? `<details class="credits soft"><summary>Photo credits</summary><ul>${all.join('')}</ul></details>` : ''
+}
+
+const sourcesHtml = (list: Source[]) => list.length ? `<p class="soft">Sources: ${list.map(s => `<a href="${h(s.url)}" rel="noopener nofollow">${h(s.title)}</a>`).join(' · ')}</p>` : ''
 
 const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
   <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
@@ -82,10 +110,12 @@ export async function tourPage(env: Env, id: string) {
   const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id)
   return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
-    <a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${photosHtml(intro)}${audioHtml(intro)}
-    ${t.stops.map((s: any, i: number) => `<section class="stop"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${photosHtml(s.media, s.photo_layout)}${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></section>`).join('')}`, head, t.accent_color)
+    ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
+    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}</div>
+    ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
+    ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${creditsHtml(t)}`, head, t.accent_color)
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>
