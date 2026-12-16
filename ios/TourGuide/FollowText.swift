@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A stop's text that lights up as it's read aloud: the sentence being spoken stands out and its current
-/// word is marked. Tapping a sentence plays from there.
+/// A stop's text that lights up as it's read aloud: the sentence being spoken comes forward, and its words
+/// fill with color as they're said. Tapping a sentence plays from there.
 struct FollowText: View {
     let text: SpokenText
     /// The word being spoken, or nil to show everything plainly.
@@ -16,8 +16,7 @@ struct FollowText: View {
             ForEach(Array(text.paragraphs.enumerated()), id: \.offset) { i, range in
                 // Paragraphs that aren't being read get the same values each time, so they aren't redrawn.
                 let isSpoken = sentence.map(range.overlaps) ?? false
-                FollowParagraph(text: text, range: range, leads: i == 0, word: isSpoken ? word : nil, sentence: isSpoken ? sentence : nil,
-                                dimmed: word != nil, play: play, lineMoved: lineMoved)
+                FollowParagraph(text: text, range: range, leads: i == 0, word: isSpoken ? word : nil, dimmed: word != nil, play: play, lineMoved: lineMoved)
             }
         }
         .lineSpacing(6)
@@ -27,20 +26,20 @@ struct FollowText: View {
 private struct FollowParagraph: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AudioGuide.self) private var audio
+    @State private var held = Held()
     let text: SpokenText
     let range: Range<Int>
     let leads: Bool
     let word: Int?
-    let sentence: Range<Int>?
     let dimmed: Bool
     let play: (Int) -> Void
     let lineMoved: (CGFloat) -> Void
 
     var body: some View {
         // Joined in halves, so a long paragraph doesn't nest hundreds deep.
-        joined(range)
-            .font(leads ? .title3 : .body)
-            .textRenderer(FollowRenderer(word: word, sentence: sentence, rest: dimmed ? (contrast == .increased ? 0.75 : 0.5) : 1))
+        animated(joined(range).font(leads ? .title3 : .body))
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
                 GeometryReader { space in
@@ -69,6 +68,20 @@ private struct FollowParagraph: View {
         if let link = text.words[word].link { openURL(link) } else { play(text.sentence(containing: word)?.lowerBound ?? word) }
     }
 
+    /// Runs on the display's clock while this paragraph is being read, and otherwise stands still.
+    private func animated(_ content: Text) -> some View {
+        let sentences = text.sentences.filter(range.overlaps)
+        let current = word.flatMap { word in sentences.firstIndex { $0.contains(word) } }
+        let levels = Levels(values: sentences.indices.map { $0 == current ? 1 : 0 } + [dimmed ? 1 : 0])
+        return TimelineView(.animation(minimumInterval: 1 / 60, paused: current == nil || !audio.isPlaying)) { _ in
+            if let current { held.seconds[current] = audio.now }
+            return content
+                .textRenderer(FollowRenderer(levels: levels, sentences: sentences, seconds: held.seconds, times: audio.wordTimes,
+                                             rest: contrast == .increased ? 0.7 : 0.4, moves: !reduceMotion))
+                .animation(.smooth(duration: 0.55), value: levels)
+        }
+    }
+
     private static func line(of word: Int, in layouts: Text.LayoutKey.Value, _ space: GeometryProxy) -> CGFloat? {
         for item in layouts {
             for line in item.layout where line.contains(where: { $0[WordNumber.self]?.value == word }) {
@@ -95,24 +108,89 @@ private struct FollowParagraph: View {
 
 nonisolated private struct WordNumber: TextAttribute { let value: Int }
 
+/// How far into the recording each sentence of a paragraph had got when it was last being read. One that's left
+/// partway through fades out as it was, rather than filling up or emptying first. Not observed, as it changes every frame.
+private final class Held { var seconds: [Int: Double] = [:] }
+
+/// How far forward each sentence is, then how far the rest of the text has stepped back. From 0 to 1.
+nonisolated private struct Levels: VectorArithmetic, Sendable {
+    var values: [Double] = []
+    static var zero: Levels { Levels() }
+
+    var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
+    mutating func scale(by factor: Double) { for i in values.indices { values[i] *= factor } }
+    static func + (a: Levels, b: Levels) -> Levels { combine(a, b, +) }
+    static func - (a: Levels, b: Levels) -> Levels { combine(a, b, -) }
+
+    private static func combine(_ a: Levels, _ b: Levels, _ join: (Double, Double) -> Double) -> Levels {
+        Levels(values: (0..<max(a.values.count, b.values.count)).map { i in
+            join(i < a.values.count ? a.values[i] : 0, i < b.values.count ? b.values[i] : 0)
+        })
+    }
+}
+
 nonisolated private struct FollowRenderer: TextRenderer {
-    let word: Int?
-    let sentence: Range<Int>?
+    var levels: Levels
+    let sentences: [Range<Int>]
+    let seconds: [Int: Double]
+    /// When each word of the whole text starts.
+    let times: [Double]
     /// How strongly to draw what isn't being spoken.
     let rest: Double
+    let moves: Bool
+
+    var animatableData: Levels {
+        get { levels }
+        set { levels = newValue }
+    }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        let quiet = 1 + (rest - 1) * (levels.values.last ?? 0)
         for line in layout {
             for run in line {
-                let number = run[WordNumber.self]?.value
-                if let number, number == word {
-                    let box = run.typographicBounds.rect.insetBy(dx: -3, dy: -1)
-                    context.fill(Path(roundedRect: box, cornerRadius: 6), with: .style(.tint.opacity(0.32)))
+                guard let word = run[WordNumber.self]?.value, let i = sentences.firstIndex(where: { $0.contains(word) }),
+                      i < levels.values.count, levels.values[i] > 0.001, quiet < 0.999 else {
+                    draw(run, quiet, in: context)
+                    continue
                 }
+                let level = min(1, levels.values[i])
+                let (filled, risen) = progress(of: word, letters: run.count, at: seconds[i])
+                let before = quiet + level * (rest + 0.12 - quiet), after = quiet + level * (1 - quiet)
                 var part = context
-                part.opacity = number.flatMap { sentence?.contains($0) } ?? false ? 1 : rest
-                part.draw(run)
+                if moves { part.translateBy(x: 0, y: -1.5 * level * risen) }
+                if filled <= 0 { draw(run, before, in: part) } else if filled >= 1 { draw(run, after, in: part) } else if !moves {
+                    draw(run, before + (after - before) * filled, in: part)
+                } else {
+                    draw(run, before, in: part)
+                    // Drawn again over itself, as far as the voice has got, with a soft edge.
+                    let box = run.typographicBounds.rect, soft = box.height * 0.6
+                    let edge = (box.width + soft) * filled
+                    let backward = run.layoutDirection == .rightToLeft
+                    let from = backward ? box.maxX - edge + soft : box.minX + edge - soft, to = backward ? from - soft : from + soft
+                    part.clipToLayer(opacity: (after - before) / max(1 - before, 0.001)) { mask in
+                        mask.fill(Path(box.insetBy(dx: -4, dy: -6)), with: .linearGradient(Gradient(colors: [.black, .clear]),
+                                                                                            startPoint: CGPoint(x: from, y: 0), endPoint: CGPoint(x: to, y: 0)))
+                    }
+                    part.draw(run)
+                }
             }
         }
+    }
+
+    private func draw(_ run: Text.Layout.Run, _ opacity: Double, in context: GraphicsContext) {
+        var context = context
+        context.opacity = opacity
+        context.draw(run)
+    }
+
+    /// How much of a word has been said, and how far it has risen, from 0 to 1.
+    private func progress(of word: Int, letters: Int, at now: Double?) -> (Double, Double) {
+        guard let now, times.indices.contains(word), now > times[word] else { return (0, 0) }
+        let since = now - times[word]
+        // A word at the end of a sentence doesn't last through the pause that follows.
+        let longest = 0.2 + 0.075 * Double(letters)
+        let length = max(0.08, word + 1 < times.count ? min(longest, times[word + 1] - times[word]) : longest)
+        let rise = min(1, since / 0.45)
+        return (min(1, since / length), 1 - pow(1 - rise, 3))
     }
 }

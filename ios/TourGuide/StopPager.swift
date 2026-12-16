@@ -200,7 +200,7 @@ private struct StopPage: View {
     /// Keeps the line being spoken about a third of the way down.
     private func follow() {
         guard follows, isPlaying, let line, height > 0 else { return }
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) { position.scrollTo(y: max(0, line - height * 0.36)) }
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.1)) { position.scrollTo(y: max(0, line - height * 0.36)) }
     }
 }
 

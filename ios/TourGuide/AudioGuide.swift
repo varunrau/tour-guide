@@ -26,7 +26,10 @@ final class AudioGuide {
     private let player = AVPlayer()
     private var subtitle = ""
     private var text = SpokenText("")
-    private var wordTimes: [Double] = []
+    /// When each word of the stop's text starts. Empty until that's known.
+    private(set) var wordTimes: [Double] = []
+    /// The position right now, for drawing every frame. Slightly early, as the eye expects the word before the ear.
+    var now: Double { (player.currentItem == nil ? elapsed : player.currentTime().seconds) + 0.05 }
     private var cannotFollow = false
     /// Where to begin once the recording is loaded.
     private var startAt: Start?

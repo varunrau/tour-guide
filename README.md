@@ -15,7 +15,7 @@ Each stop's photos can be a carousel, a feature with thumbnails, a collage, a fu
 
 A stop can open another tour that covers it in detail, such as a tour of one painting inside a tour of the museum. Visitors choose whether to go in, and return to where they left off. The inner tour is an ordinary tour with its own link, and it's downloaded along with the outer one.
 
-As a voice note plays, the app highlights each word and keeps it in view. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
+As a voice note plays, each word fills in as it's spoken and the page scrolls to keep up. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
 
 On an iPhone Duo's inner screen, photos are on the left and the text is on the right, clear of the fold.
 
