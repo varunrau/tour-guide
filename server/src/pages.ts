@@ -192,7 +192,7 @@ export const privacyPage = () => page('Privacy · Tour Guide', `<style>main{max-
   <h2>With an account</h2><p>If you sign in with Apple, we store the ID Apple gives us for you and your name, if you share it. We don’t ask for your email address. We also store the tours you make, with their text, photos and recordings, the tours you save, and the names of the agent keys you create and when they were last used.</p>
   <h2>What other people can see</h2><p>Anyone with a tour’s link can open it and see your name as its author. Other signed-in people with the link can also edit it, unless you turn that off in the tour’s settings.</p>
   <h2>What stays on your phone</h2><p>Your location, used to show where you are on the map. We never receive it.</p>
-  <h2>Other services</h2><p>Our server and files are hosted by Cloudflare. Maps come from Apple and OpenFreeMap. Weather comes from Open-Meteo, which is sent where the tour is, not where you are. Like any website, these services receive your IP address when your phone connects to them, and they have their own privacy policies.</p>
+  <h2>Other services</h2><p>Our server and files are hosted by Cloudflare. Maps come from Apple and OpenFreeMap. Like any website, these services receive your IP address when your phone connects to them, and they have their own privacy policies.</p>
   <h2>Deleting your information</h2><p>You can delete your account in the app, from the Account screen. This removes your name, your tours and everything in them from our server.</p>
   <h2>Questions</h2><p>If you’re testing the app, use Send Beta Feedback in TestFlight. If this policy changes, the new version will be on this page.</p>`)
 

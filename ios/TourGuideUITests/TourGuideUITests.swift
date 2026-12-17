@@ -37,14 +37,6 @@ final class TourGuideUITests: XCTestCase {
         }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
         XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
-        let weather = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Weather in London'")).firstMatch
-        XCTAssert(weather.waitForExistence(timeout: 15))
-        weather.tap()
-        XCTAssert(app.navigationBars["Weather in London"].waitForExistence(timeout: 5))
-        sleep(1)
-        shot("02d-forecast")
-        app.navigationBars["Weather in London"].buttons["Done"].tap()
-        sleep(1)
         app.swipeUp()
         sleep(2)
         shot("03-stops")

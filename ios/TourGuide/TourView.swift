@@ -11,7 +11,6 @@ struct TourView: View {
     @State private var basemap: Basemap?
     @State private var showMap = false
     @State private var showProgress = false
-    @State private var forecast: Forecast?
     @State private var insets = EdgeInsets()
     @State private var playing: StopSelection?
 
@@ -34,14 +33,6 @@ struct TourView: View {
         .task(id: store.tours[id]?.stops.first) {
             // Ready for Start Tour, so the first stop doesn't open with gaps.
             for photo in store.tours[id]?.stops.first?.images.prefix(4) ?? [] { _ = await MediaImage.load(store.url(for: photo, in: id), maxPixels: 1400) }
-        }
-        // The weather where the tour starts: again when the connection comes back, and every quarter of an hour.
-        .task(id: "\(store.tours[id]?.stops.first?.coordinate.latitude ?? 0) \(store.isOnline)") {
-            guard store.isOnline, let start = store.tours[id]?.stops.first?.coordinate else { return }
-            while !Task.isCancelled {
-                if let fresh = try? await Forecast.load(at: start) { withAnimation { forecast = fresh } }
-                try? await Task.sleep(for: .seconds(900))
-            }
         }
         .task(id: store.downloaded[id]) { basemap = store.downloaded[id] == nil ? nil : await store.basemap(id) }
     }
@@ -95,7 +86,6 @@ struct TourView: View {
                             .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
                     } else { heading(tour) }
                     actions(tour)
-                    if let forecast { WeatherButton(place: tour.placeName, forecast: forecast) }
                     if !tour.summary.isEmpty { Prose(text: tour.summary) }
                     if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
                     if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }

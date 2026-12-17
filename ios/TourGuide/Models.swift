@@ -218,8 +218,6 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     var mapImage: Media? { media.first { $0.id == mapMediaId && $0.kind == .image } }
     /// The introduction's photos, without the cover or the map.
     var photos: [Media] { media.filter { $0.kind == .image && $0.id != coverMediaId && $0.id != mapMediaId } }
-    /// "Seville" from "Seville, Spain", for headings such as the weather's.
-    var placeName: String { place.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 } ?? title }
     var downloadSize: Int { allMedia.reduce(0) { $0 + $1.size } }
     var listing: Listing {
         Listing(id: id, title: title, place: place, author: author, revision: revision, isOwner: isOwner,
