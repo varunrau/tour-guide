@@ -10,6 +10,7 @@ struct TourView: View {
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
+    @State private var showProgress = false
     @State private var insets = EdgeInsets()
     @State private var playing: StopSelection?
 
@@ -169,13 +170,25 @@ struct TourView: View {
 
     /// Every state is the same size, so the toolbar holds still as a download starts and finishes.
     @ViewBuilder private func downloadButton(_ tour: Tour) -> some View {
-        if case .downloading(let progress) = store.downloads[id] {
-            Button {} label: {
-                Image(systemName: "arrow.down.circle").hidden().overlay { ProgressRing(value: progress).padding(3.25) }
+        let progress: Double? = if case .downloading(let done) = store.downloads[id] { done } else { nil }
+        let done = store.downloaded[id] != nil
+        // An open bubble stays until it's closed, saying when the download has finished. Taking its button away
+        // while it's open would take the whole toolbar group with it.
+        if progress != nil || showProgress {
+            Button { showProgress = true } label: {
+                Image(systemName: done ? "arrow.down.circle.fill" : "arrow.down.circle").opacity(progress == nil ? 1 : 0).overlay { if progress != nil { ProgressView() } }
             }
-            .disabled(true)
-            .accessibilityLabel("Downloading")
-            .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
+            .accessibilityLabel(progress != nil ? "Downloading" : done ? "Downloaded" : "Download")
+            .accessibilityValue(progress.map { Text($0, format: .percent.precision(.fractionLength(0))) } ?? Text(""))
+            .popover(isPresented: $showProgress) {
+                Group {
+                    if let progress { Text("\(Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit()) downloaded") } else if done {
+                        Label("Downloaded", systemImage: "checkmark")
+                    } else { Text("Download failed") }
+                }
+                .font(.headline).padding(.horizontal, 20).padding(.vertical, 14)
+                .presentationCompactAdaptation(.popover)
+            }
         } else if store.downloaded[id] != nil {
             Menu("Downloaded", systemImage: "arrow.down.circle.fill") {
                 if store.updateAvailable(id) { Button("Update", systemImage: "arrow.trianglehead.2.clockwise") { Task { await store.download(id) } } }
@@ -237,17 +250,5 @@ struct TourView: View {
                 .accessibilityLabel("Stop \(i + 1), \(stop.title)")
             }
         }
-    }
-}
-
-private struct ProgressRing: View {
-    let value: Double
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.primary.opacity(0.25), lineWidth: 2)
-            Circle().trim(from: 0, to: max(0.03, value)).stroke(.primary, style: .init(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
-        }
-        .animation(.smooth, value: value)
     }
 }

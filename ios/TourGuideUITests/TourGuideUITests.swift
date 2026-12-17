@@ -26,7 +26,14 @@ final class TourGuideUITests: XCTestCase {
         shot("02-tour")
         let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
         for name in ["Download", "Update available"] where app.buttons[name].exists { app.buttons[name].tap() }
-        shot("02b-downloading")
+        // Tapping the spinner shows how far along it is, if the download is still going, and then that it's done.
+        if app.buttons["Downloading"].exists, app.buttons["Downloading"].isHittable {
+            app.buttons["Downloading"].tap()
+            if app.staticTexts.containing(NSPredicate(format: "label ENDSWITH ' downloaded'")).firstMatch.waitForExistence(timeout: 2) { shot("02b-downloading") }
+            XCTAssert(app.staticTexts["Downloaded"].waitForExistence(timeout: 60))
+            shot("02c-downloaded")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
         XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
         app.swipeUp()
