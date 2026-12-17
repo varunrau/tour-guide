@@ -89,8 +89,9 @@ def share(version, group):
     for attempt in range(10):
         if attempt:
             time.sleep(30)
-        status, data = call(f"/v1/betaGroups/{gid}/relationships/builds", "POST",
-                            {"data": [{"type": "builds", "id": build}]})
+        # From the build's side: the group's side has started answering 404 for builds that exist.
+        status, data = call(f"/v1/builds/{build}/relationships/betaGroups", "POST",
+                            {"data": [{"type": "betaGroups", "id": gid}]})
         if status in (200, 204):
             break
     else:
