@@ -85,10 +85,10 @@ def share(version, group):
     if not build or not gid:
         sys.exit(f"Can't find {'the group ' + group if build else 'build ' + version}")
     waiting = False
-    # Apple can refuse for a minute or two after a build finishes processing.
-    for attempt in range(10):
+    # Apple can answer 404 for a new build for ten minutes or more after it finishes processing.
+    for attempt in range(40):
         if attempt:
-            time.sleep(30)
+            time.sleep(60)
         # From the build's side: the group's side has started answering 404 for builds that exist.
         status, data = call(f"/v1/builds/{build}/relationships/betaGroups", "POST",
                             {"data": [{"type": "betaGroups", "id": gid}]})
