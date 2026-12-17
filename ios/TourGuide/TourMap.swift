@@ -9,22 +9,43 @@ struct MapScreen: View {
     @State private var selection: String?
     @State private var playing: TourView.StopSelection?
     @State private var location = LocationPermission()
+    /// The tour's own map image rather than the streets, when it has one.
+    @State private var showsPlan = true
     @Namespace private var pictures
+
+    private var plan: Media? { showsPlan ? tour.mapImage : nil }
 
     var body: some View {
         NavigationStack {
-            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, selection: $selection)
-                .ignoresSafeArea()
-                .safeAreaInset(edge: .bottom) { card }
-                .tint(Color(tour.accent))
-                .navigationTitle(tour.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
-                .fullScreenCover(item: $playing) { playing in
-                    StopPager(tour: tour, startingAt: playing.id) { selection = $0 }
-                        .navigationTransition(.zoom(sourceID: "card", in: pictures))
+            Group {
+                if let plan {
+                    ZoomablePhoto(url: store.url(for: plan, in: tour.id), label: "Map of \(tour.title)", zoomed: .constant(false)) { _ in
+                        PlanPins(stops: tour.stops, selection: selection) { id in withAnimation { selection = id } }
+                    }
+                } else {
+                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, selection: $selection)
+                        .ignoresSafeArea()
+                        .onAppear { location.request() } // a map image can't show where you are
                 }
-                .onAppear { location.request() }
+            }
+            .safeAreaInset(edge: .bottom) { card }
+            .tint(Color(tour.accent))
+            .navigationTitle(tour.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+                // A tour with its own map can still cover several streets, as at a palace and its gardens.
+                if tour.mapImage != nil, !tour.isInOnePlace {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Picker("Map", selection: $showsPlan) { Text("Plan").tag(true); Text("Streets").tag(false) }
+                            .pickerStyle(.segmented).fixedSize()
+                    }
+                }
+            }
+            .fullScreenCover(item: $playing) { playing in
+                StopPager(tour: tour, startingAt: playing.id) { selection = $0 }
+                    .navigationTransition(.zoom(sourceID: "card", in: pictures))
+            }
         }
     }
 
@@ -67,6 +88,39 @@ struct MapScreen: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
         .accessibilityLabel("Stop \(number), \(stop.title)")
+    }
+}
+
+/// Numbered pins for the stops on a tour's own map image, which fills the space this is given.
+struct PlanPins: View {
+    let stops: [Stop]
+    let selection: String?
+    var size = 30.0
+    var select: ((String) -> Void)?
+
+    var body: some View {
+        GeometryReader { g in
+            ForEach(Array(stops.enumerated()), id: \.element.id) { i, stop in
+                if let point = stop.mapPoint {
+                    let chosen = stop.id == selection
+                    let badge = StopBadge(number: i + 1, size: size)
+                        .overlay { Circle().strokeBorder(.white, lineWidth: size > 24 ? 2 : 1.5) }
+                        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                        .scaleEffect(chosen ? 1.3 : 1)
+                    Group {
+                        if let select {
+                            Button { select(stop.id) } label: { badge.frame(width: 44, height: 44).contentShape(.circle) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Stop \(i + 1), \(stop.title)")
+                                .accessibilityAddTraits(chosen ? .isSelected : [])
+                        } else { badge }
+                    }
+                    .position(x: point.x * g.size.width, y: point.y * g.size.height)
+                    .zIndex(chosen ? 1 : 0)
+                }
+            }
+        }
+        .animation(.snappy, value: selection)
     }
 }
 

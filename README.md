@@ -17,6 +17,8 @@ A stop can open another tour that covers it in detail, such as a tour of one pai
 
 As a voice note plays, each word fills in as it's spoken and the page scrolls to keep up. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
 
+Inside a building or site that street maps barely cover, such as a museum or a palace, the agent can give the tour its own map image, such as a floor plan, and place each stop on it. The app shows it in place of the street map, with a switch back to the streets when the stops are spread out.
+
 A tour can have tips for before you set off, such as what to wear and when to go, and a list of places to eat on or near the route, each of which opens in Maps. The tour page shows the weather where the tour starts, from [Open-Meteo](https://open-meteo.com), and tapping it shows the next day hour by hour and the week ahead. It's sent the tour's location, never the visitor's.
 
 Voice notes and narration can play at 0.75× to 2× speed, from the player or the lock screen.

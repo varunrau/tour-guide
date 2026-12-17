@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreLocation
 import Foundation
 
@@ -92,10 +93,14 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     var detailTour: DetailTour?
     /// Missing from tours downloaded by older versions of the app, here and on the tour.
     var sources: [Source]?
+    /// Where the stop is on the tour's own map image, from 0 to 1 from the top left.
+    var mapX: Double?
+    var mapY: Double?
 
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
     var images: [Media] { media.filter { $0.kind == .image } }
+    var mapPoint: CGPoint? { if let mapX, let mapY { CGPoint(x: mapX, y: mapY) } else { nil } }
     var voiceNotes: [Media] { media.filter { $0.kind == .audio } }
 }
 
@@ -113,6 +118,8 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     let coverMediaId: String?
     /// "#RRGGBB", chosen by whoever made the tour.
     var accentColor: String?
+    /// The tour's own map, such as a floor plan, shown instead of the street map.
+    var mapMediaId: String?
     var sources: [Source]?
     /// Missing from tours downloaded by older versions of the app.
     var tips: [Tip]?
@@ -130,6 +137,9 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
         return stops.count > 1 && stops.allSatisfy { here.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) < 10 }
     }
     var cover: Media? { allMedia.first { $0.id == coverMediaId } }
+    var mapImage: Media? { media.first { $0.id == mapMediaId && $0.kind == .image } }
+    /// The introduction's photos, without the cover or the map.
+    var photos: [Media] { media.filter { $0.kind == .image && $0.id != coverMediaId && $0.id != mapMediaId } }
     /// "Seville" from "Seville, Spain", for headings such as the weather's.
     var placeName: String { place.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 } ?? title }
     var downloadSize: Int { allMedia.reduce(0) { $0 + $1.size } }

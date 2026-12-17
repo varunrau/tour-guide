@@ -410,9 +410,10 @@ private struct PhotoViewer: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(photos) { photo in
-                        ZoomablePhoto(url: store.url(for: photo, in: tourID), label: photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption,
-                                      points: photo.points, selected: photo.id == current ? point : nil, zoomed: $zoomed) { i in
-                            withAnimation { point = point == i ? nil : i }
+                        ZoomablePhoto(url: store.url(for: photo, in: tourID), label: photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption, zoomed: $zoomed) { size in
+                            PointOverlay(points: photo.points, imageSize: size, selected: photo.id == current ? point : nil) { i in
+                                withAnimation { point = point == i ? nil : i }
+                            }
                         }
                         .opacity(stage == .open || photo.id != current ? 1 : 0) // while it's flying
                         .containerRelativeFrame([.horizontal, .vertical])
@@ -466,13 +467,12 @@ private struct PhotoViewer: View {
     }
 }
 
-private struct ZoomablePhoto: View {
+/// Pinch or double-tap to zoom. The overlay is drawn over the picture at every zoom, given the picture's own size.
+struct ZoomablePhoto<Overlay: View>: View {
     let url: URL
     let label: String
-    let points: [Annotation]
-    let selected: Int?
     @Binding var zoomed: Bool
-    let select: (Int) -> Void
+    @ViewBuilder let overlay: (CGSize) -> Overlay
     @State private var loaded: UIImage?
     private var image: UIImage? { loaded ?? MediaImage.ready(url) }
     @State private var zoom = 1.0
@@ -488,7 +488,7 @@ private struct ZoomablePhoto: View {
                 ScrollView([.horizontal, .vertical]) {
                     Image(uiImage: image).resizable()
                         .accessibilityLabel(label)
-                        .overlay { PointOverlay(points: points, imageSize: image.size, selected: selected, select: select) }
+                        .overlay { overlay(image.size) }
                         .frame(width: size.width, height: size.height)
                         .frame(minWidth: g.size.width, minHeight: g.size.height)
                         .contentShape(.rect)

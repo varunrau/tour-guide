@@ -97,11 +97,10 @@ struct TourView: View {
                     actions(tour)
                     if let forecast { WeatherButton(place: tour.placeName, forecast: forecast) }
                     if !tour.summary.isEmpty { Prose(text: tour.summary) }
-                    let photos = tour.media.filter { $0.kind == .image && $0.id != tour.coverMediaId }
-                    if !photos.isEmpty { PhotoGallery(photos: photos, subject: tour.title, tourID: id) }
+                    if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
                     if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }
                     if !tour.stops.isEmpty {
-                        if !tour.isInOnePlace { map(tour) }
+                        if tour.mapImage != nil || !tour.isInOnePlace { map(tour) }
                         stops(tour)
                     }
                     if let restaurants = tour.restaurants, !restaurants.isEmpty { RestaurantsSection(restaurants: restaurants) }
@@ -216,17 +215,26 @@ struct TourView: View {
 
     private func map(_ tour: Tour) -> some View {
         Button { showMap = true } label: {
-            TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: false, accent: tour.accent, selection: .constant(nil))
-                .id(tour.accentColor) // pins are coloured once, when they're made
-                .frame(height: 200)
-                .allowsHitTesting(false)
-                .clipShape(.rect(cornerRadius: 22))
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.subheadline.bold())
-                        .padding(10).glassEffect(.regular, in: .circle).padding(10)
+            Group {
+                if let plan = tour.mapImage {
+                    MediaImage(url: store.url(for: plan, in: id), shape: .natural)
+                        .overlay { PlanPins(stops: tour.stops, selection: nil, size: 22) }
+                        .frame(maxWidth: .infinity, maxHeight: 360)
+                        .background(Color(.secondarySystemBackground))
+                } else {
+                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: false, accent: tour.accent, selection: .constant(nil))
+                        .id(tour.accentColor) // pins are coloured once, when they're made
+                        .frame(height: 200)
                 }
-                .contentShape(.rect)
-                .opens("map", in: pictures, corner: 22)
+            }
+            .allowsHitTesting(false)
+            .clipShape(.rect(cornerRadius: 22))
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.subheadline.bold())
+                    .padding(10).glassEffect(.regular, in: .circle).padding(10)
+            }
+            .contentShape(.rect)
+            .opens("map", in: pictures, corner: 22)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open map")
