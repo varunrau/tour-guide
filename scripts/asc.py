@@ -84,6 +84,7 @@ def share(version, group):
     gid = next((g["id"] for g in groups.get("data", []) if g["attributes"]["name"] == group), None)
     if not build or not gid:
         sys.exit(f"Can't find {'the group ' + group if build else 'build ' + version}")
+    waiting = False
     # Apple can refuse for a minute or two after a build finishes processing.
     for attempt in range(10):
         if attempt:
@@ -94,15 +95,42 @@ def share(version, group):
             break
     else:
         sys.exit(f"Couldn't add build {version} to {group}: {status} {data}")
-    _, detail = call(f"/v1/builds/{build}/buildBetaDetail")
-    if detail["data"]["attributes"]["externalBuildState"] != "READY_FOR_BETA_SUBMISSION":
-        return  # already submitted
-    status, data = call("/v1/betaAppReviewSubmissions", "POST", {"data": {
-        "type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
-    if status != 201:
-        sys.exit(f"Build {version} is in {group} but wasn't submitted for review: "
-                 + " ".join(e.get("detail", "") for e in data.get("errors", [])))
+    notes(app, build)
+    # Apple reviews one build of a version at a time, so a build may have to wait for the one before it.
+    while True:
+        _, detail = call(f"/v1/builds/{build}/buildBetaDetail")
+        if detail["data"]["attributes"]["externalBuildState"] != "READY_FOR_BETA_SUBMISSION":
+            return  # already submitted
+        status, data = call("/v1/betaAppReviewSubmissions", "POST", {"data": {
+            "type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
+        if status == 201:
+            return
+        problem = " ".join(e.get("detail", "") for e in data.get("errors", []))
+        if "already in beta review" not in problem:
+            sys.exit(f"Build {version} is in {group} but wasn't submitted for review: {problem}")
+        if not waiting:
+            print(f"Build {version} will be submitted for review when the build before it has been reviewed.", flush=True)
+            waiting = True
+        time.sleep(600)
 
+
+def notes(app, build):
+    """Copies the last build's notes for testers, which Apple requires, unless this build has its own."""
+    _, mine = call(f"/v1/builds/{build}/betaBuildLocalizations")
+    if any(x["attributes"].get("whatsNew") for x in mine.get("data", [])):
+        return
+    _, recent = call(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=10&include=betaBuildLocalizations"
+                     "&fields[betaBuildLocalizations]=locale,whatsNew")
+    text = next((x["attributes"]["whatsNew"] for x in recent.get("included", []) if x["attributes"].get("whatsNew")), None)
+    if not text:
+        return
+    for x in mine.get("data", []):
+        call(f"/v1/betaBuildLocalizations/{x['id']}", "PATCH", {"data": {
+            "type": "betaBuildLocalizations", "id": x["id"], "attributes": {"whatsNew": text}}})
+    if not mine.get("data"):
+        call("/v1/betaBuildLocalizations", "POST", {"data": {"type": "betaBuildLocalizations",
+             "attributes": {"locale": "en-US", "whatsNew": text},
+             "relationships": {"build": {"data": {"type": "builds", "id": build}}}}})
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
