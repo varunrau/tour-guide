@@ -28,28 +28,45 @@ struct MapScreen: View {
         }
     }
 
+    /// A card for each stop, side by side: swiping to one picks its pin, and picking a pin brings its card.
     @ViewBuilder private var card: some View {
-        if let i = tour.stops.firstIndex(where: { $0.id == selection }) {
-            let stop = tour.stops[i]
-            Button { playing = .init(id: stop.id) } label: {
-                HStack(spacing: 14) {
-                    StopBadge(number: i + 1)
-                    VStack(alignment: .leading) {
-                        Text(stop.title).font(.headline)
-                        Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+        if selection != nil {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 10) {
+                    ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
+                        let card = stopCard(stop, number: i + 1).containerRelativeFrame(.horizontal)
+                        if stop.id == selection { card.opens("card", in: pictures, corner: 26) } else { card }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
                 }
-                .multilineTextAlignment(.leading)
-                .padding(16)
-                .contentShape(.rect)
+                .scrollTargetLayout()
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
-            .opens("card", in: pictures, corner: 26)
-            .padding(.horizontal, 12)
+            .scrollPosition(id: Binding { selection } set: { if let id = $0 { selection = id } })
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .scrollClipDisabled()
+            .fixedSize(horizontal: false, vertical: true) // as tall as the cards, not the screen
         }
+    }
+
+    private func stopCard(_ stop: Stop, number: Int) -> some View {
+        Button { playing = .init(id: stop.id) } label: {
+            HStack(spacing: 14) {
+                StopBadge(number: number)
+                VStack(alignment: .leading) {
+                    Text(stop.title).font(.headline)
+                    Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        .accessibilityLabel("Stop \(number), \(stop.title)")
     }
 }
 
@@ -109,6 +126,14 @@ struct TourMap: UIViewRepresentable {
         if c.stops != stops { c.show(stops, on: map) }
         c.setOffline(offline && basemap != nil ? basemap : nil, on: map)
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
+        // A stop chosen by swiping the cards rather than by tapping its pin.
+        let picked = map.selectedAnnotations.compactMap { $0 as? StopPin }.first
+        if picked?.id != selection {
+            if let pin = map.annotations.compactMap({ $0 as? StopPin }).first(where: { $0.id == selection }) {
+                map.selectAnnotation(pin, animated: true)
+                map.setCenter(pin.coordinate, animated: true)
+            } else if let picked { map.deselectAnnotation(picked, animated: true) }
+        }
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {

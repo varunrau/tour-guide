@@ -226,12 +226,15 @@ struct TourView: View {
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {
-                        if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(stop.title).font(.headline)
-                            if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
-                            if let detail = stop.detailTour {
-                                Label("\(detail.length) inside", systemImage: "plus.magnifyingglass").font(.subheadline).foregroundStyle(.tint)
+                        // The number lines up with the first line of the title, however many lines follow.
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(stop.title).font(.headline)
+                                if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
+                                if let detail = stop.detailTour {
+                                    Label("\(detail.length) inside", systemImage: "plus.magnifyingglass").font(.subheadline).foregroundStyle(.tint)
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -26,12 +26,13 @@ final class TourGuideUITests: XCTestCase {
         shot("02-tour")
         let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
         for name in ["Download", "Update available"] where app.buttons[name].exists { app.buttons[name].tap() }
-        // Tapping the spinner shows how far along it is, if the download is still going, and then that it's done.
-        if app.buttons["Downloading"].exists, app.buttons["Downloading"].isHittable {
-            app.buttons["Downloading"].tap()
+        // Tapping the spinner shows how far along it is, and then that it's done. Where the download has already
+        // finished, the same spot opens the downloaded menu instead.
+        let spot = app.buttons["Downloading"].exists ? app.buttons["Downloading"].frame : .null
+        if !spot.isNull {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.midX, dy: spot.midY)).tap()
             if app.staticTexts.containing(NSPredicate(format: "label ENDSWITH ' downloaded'")).firstMatch.waitForExistence(timeout: 2) { shot("02b-downloading") }
-            XCTAssert(app.staticTexts["Downloaded"].waitForExistence(timeout: 60))
-            shot("02c-downloaded")
+            if app.staticTexts["Downloaded"].waitForExistence(timeout: 60) { shot("02c-downloaded") }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
@@ -84,6 +85,16 @@ final class TourGuideUITests: XCTestCase {
         if allow.waitForExistence(timeout: 4) { allow.tap() }
         sleep(3)
         shot("07-offline-map")
+        // Picking a stop brings up its card, and swiping the card moves on to the next stop.
+        app.otherElements["The Blue Bridge"].firstMatch.tap()
+        // The tour page underneath has buttons with the same names.
+        let card = { (name: String) in app.buttons.matching(identifier: name).allElementsBoundByIndex.first { $0.isHittable } }
+        sleep(2)
+        XCTAssertNotNil(card("Stop 1, The Blue Bridge"))
+        card("Stop 1, The Blue Bridge")?.swipeLeft()
+        sleep(2)
+        XCTAssertNotNil(card("Stop 2, Victoria Memorial"), "Swiping the card should move on to the next stop")
+        shot("07b-swiped-to-second-stop")
         app.buttons["Close"].tap()
         app.terminate()
     }
