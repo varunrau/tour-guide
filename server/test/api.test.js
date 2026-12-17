@@ -302,3 +302,18 @@ it('shows the privacy policy to anyone', async () => {
   expect(page.status).toBe(200)
   expect(await page.text()).toContain('<h1>Privacy</h1>')
 })
+
+it('keeps tips and places to eat, and shows them on the tour page', async () => {
+  const tips = [{ title: 'What to wear', text: 'Comfortable shoes: the streets are **cobbled**.' }]
+  const restaurants = [{ name: 'Bar <Paco>', note: 'Order the salmorejo. About €15.', lat: 37.39, lng: -5.99, url: 'https://paco.example/menu' }, { name: 'Kiosk' }]
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Hungry', tips, restaurants })
+  expect(t).toMatchObject({ tips, restaurants })
+  const html = await (await raw('GET', `/t/${t.id}`)).text()
+  expect(html).toContain('<h2>Before you go</h2><h3>What to wear</h3><p>Comfortable shoes: the streets are <strong>cobbled</strong>.</p>')
+  expect(html).toContain('<h3>Bar &lt;Paco&gt;</h3>')
+  expect(html).toContain('https://maps.apple.com/?ll=37.39,-5.99&q=Bar%20%3CPaco%3E')
+  expect((await call('PATCH', `/v1/tours/${t.id}`, alice, { restaurants: [{ name: 'X', url: 'http://localhost/' }] })).status).toBe(400)
+  const { data: cleared } = await call('PATCH', `/v1/tours/${t.id}`, alice, { tips: [] })
+  expect(cleared).toMatchObject({ tips: [], restaurants })
+  expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('Before you go')
+})

@@ -31,6 +31,7 @@ figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:
 h1,h2{font-weight:600;letter-spacing:-.01em}
 .inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
+.extra{margin-top:48px}.extra h3{font-size:1.05rem;margin:22px 0 0}.extra h3+p{margin-top:4px}
 .top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(min-width:960px){
@@ -50,6 +51,7 @@ main{max-width:1240px;padding:24px 40px 120px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
 .stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
+.extra{max-width:720px;margin-top:72px;padding-top:56px;border-top:1px solid var(--line)}.intro .extra{margin-top:40px;padding-top:0;border:0}
 .grid{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid figure{padding:0}.grid figure:only-child{grid-column:1/-1}.feature{gap:16px}}
 @media(min-width:960px) and (pointer:fine){.btn{display:none}}
 pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
@@ -99,6 +101,16 @@ function creditsHtml(t: any) {
 
 const sourcesHtml = (list: Source[]) => list.length ? `<p class="soft">Sources: ${list.map(s => `<a href="${h(s.url)}" rel="noopener nofollow">${h(s.title)}</a>`).join(' · ')}</p>` : ''
 
+function tipsHtml(list: { title: string; text: string }[]) {
+  return list.length ? `<section class="extra"><h2>Before you go</h2>${list.map(x => `<h3>${h(x.title)}</h3>${prose(x.text)}`).join('')}</section>` : ''
+}
+
+function restaurantsHtml(list: { name: string; note?: string; lat?: number; lng?: number; url?: string }[]) {
+  return list.length ? `<section class="extra"><h2>Where to eat</h2>${list.map(r => `<h3>${h(r.name)}</h3>${r.note ? prose(r.note) : ''}
+    <p class="soft">${[r.lat !== undefined && r.lng !== undefined ? `<a href="https://maps.apple.com/?ll=${r.lat},${r.lng}&q=${encodeURIComponent(r.name)}">Show on map</a>` : '',
+      r.url ? `<a href="${h(r.url)}" rel="noopener nofollow">Website</a>` : ''].filter(Boolean).join(' · ')}</p>`).join('')}</section>` : ''
+}
+
 const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
   <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
 
@@ -111,11 +123,11 @@ export async function tourPage(env: Env, id: string) {
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id)
   return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
-    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}</div>
+    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
       ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${creditsHtml(t)}`, head, t.accent_color)
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${restaurantsHtml(t.restaurants)}${creditsHtml(t)}`, head, t.accent_color)
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>

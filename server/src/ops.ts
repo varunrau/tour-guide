@@ -33,6 +33,16 @@ const sources = z.array(z.strictObject({
   title: z.string().min(1).max(200), url: z.string().max(2000).refine(isPublicPage, 'must be a public https address'), notes: z.string().max(4000).optional(),
 })).max(20).optional().describe("Web pages the facts come from. Visitors can ask the app's assistant questions, and it answers from the tour, these notes and, with a connection, the pages themselves. title names the page and its publisher. notes holds facts from the page in your own words that a curious visitor might ask about and the text leaves out: names, dates, sizes, costs, materials, how something was made. Write short, complete sentences, because the notes also work offline. Only list pages you have read, and prefer ones that open without a login. Replaces the whole list; send [] to remove it.")
 
+const tips = z.array(z.strictObject({
+  title: z.string().min(1).max(80), text: z.string().min(1).max(1500),
+})).max(12).optional().describe('Advice for the visitor before they set off, shown as "Before you go": what to wear or bring, the best time to go, tickets and opening hours, getting there, toilets, safety, local customs. title is a few words, such as "What to wear"; text is one to three sentences. Replaces the whole list; send [] to remove it.')
+const restaurants = z.array(z.strictObject({
+  name: z.string().min(1).max(120),
+  note: z.string().max(1000).optional().describe('Why go and what to order, with the price range and anything to know, such as cash only or closed Mondays'),
+  lat: lat.optional(), lng: lng.optional(),
+  url: z.string().max(2000).refine(isPublicPage, 'must be a public https address').optional().describe("The place's own website or menu"),
+})).max(15).optional().describe('Places to eat and drink on or near the route, shown as "Where to eat". Give coordinates so visitors can find them on a map. Only list places you have checked are open. Replaces the whole list; send [] to remove it.')
+
 const stopFields = {
   title: z.string().min(1).max(200),
   text: z.string().max(20000).optional().describe('What to tell the visitor here. Markdown bold, italics and links work; separate paragraphs with blank lines. The app narrates this in English if the stop has no voice note, so write it to be spoken.'),
@@ -149,6 +159,8 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
     cover_media_id: (files.some((m: any) => m.id === t.cover_media_id) ? t.cover_media_id : firstImage) as string | null,
     accent_color: (t.accent_color || null) as string | null,
     sources: JSON.parse(t.sources) as Source[],
+    tips: JSON.parse(t.tips) as { title: string; text: string }[],
+    restaurants: JSON.parse(t.restaurants) as { name: string; note?: string; lat?: number; lng?: number; url?: string }[],
     media: files.filter((m: any) => !m.stop_id),
     stops: stops.results.map(({ detail_id, detail_title, detail_stops, detail_cover, ...s }: any) => ({
       ...s, sources: JSON.parse(s.sources) as Source[], media: files.filter((m: any) => m.stop_id === s.id),
@@ -184,14 +196,14 @@ export const ops: Op[] = [
       place: z.string().max(200).optional().describe('Where it is, e.g. "London, England"'),
       stops: z.array(stopInput).max(MAX_STOPS).optional(),
       accent_color: accentColor,
-      sources,
+      sources, tips, restaurants,
       anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
     }, async ({ env, userId }, i) => {
       const tourId = randomId(), now = Date.now()
       await checkDetailTours(env, null, (i.stops ?? []).map(s => s.detail_tour_id))
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', JSON.stringify(i.sources ?? []), i.anyone_can_edit === false ? 0 : 1, now, now),
+        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,tips,restaurants,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', JSON.stringify(i.sources ?? []), JSON.stringify(i.tips ?? []), JSON.stringify(i.restaurants ?? []), i.anyone_can_edit === false ? 0 : 1, now, now),
         insertStops(env, tourId, i.stops ?? [], 0),
       ])
       return loadTour(env, tourId, userId)
@@ -201,10 +213,11 @@ export const ops: Op[] = [
     tour_id: id('Tour'), title: z.string().min(1).max(200).optional(), summary: z.string().max(5000).optional(),
     place: z.string().max(200).optional(), cover_media_id: id('Image').optional().describe('Image to use as the cover. Defaults to the first image.'),
     accent_color: accentColor,
-    sources,
+    sources, tips, restaurants,
     anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
   }, async (ctx, { tour_id, anyone_can_edit, ...rest }) => {
-    const fields = { ...rest, sources: rest.sources && JSON.stringify(rest.sources), anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
+    const fields = { ...rest, sources: rest.sources && JSON.stringify(rest.sources),
+      tips: rest.tips && JSON.stringify(rest.tips), restaurants: rest.restaurants && JSON.stringify(rest.restaurants), anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
     await requireEditor(ctx, tour_id, anyone_can_edit !== undefined)
     if (fields.cover_media_id && !await ctx.env.DB.prepare("SELECT 1 FROM media WHERE id=? AND tour_id=? AND kind='image'").bind(fields.cover_media_id, tour_id).first()) {
       throw new HttpError(404, 'That image is not in this tour')
