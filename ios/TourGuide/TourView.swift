@@ -257,7 +257,11 @@ struct TourView: View {
                     HStack(spacing: 14) {
                         // The number lines up with the first line of the title, however many lines follow.
                         HStack(alignment: .firstTextBaseline, spacing: 14) {
-                            if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
+                            Group {
+                                if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
+                            }
+                            // Centered on the first line's capitals, not sharing its baseline, which leaves the circle high.
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.preferredFont(forTextStyle: .headline).capHeight / 2 }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(stop.title).font(.headline)
                                 if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
