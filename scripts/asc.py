@@ -135,7 +135,10 @@ def notes(app, build):
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "next-build":
-        print(max((int(b["version"]) for b in builds() if b["version"].isdigit()), default=0) + 1)
+        # Apple lists a build only once it has been processed, so count the ones archived here too.
+        archived = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.tools/testflight")
+        here = [int(d) for d in os.listdir(archived) if d.isdigit()] if os.path.isdir(archived) else []
+        print(max([int(b["version"]) for b in builds() if b["version"].isdigit()] + here, default=0) + 1)
     elif cmd == "wait":
         want = sys.argv[2]
         deadline = time.time() + 30 * 60
