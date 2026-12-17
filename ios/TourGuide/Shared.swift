@@ -123,15 +123,20 @@ struct MediaImage: View {
 
 /// Paragraphs with inline Markdown.
 struct Prose: View {
+    /// Counted as SpokenText counts them, so a photo after a paragraph lands in the same place either way.
+    private var paragraphs: [String] { text.components(separatedBy: "\n\n").filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     let text: String
     /// Sets the first paragraph larger.
     var leads = false
+    /// What to show after each paragraph, counting from 1.
+    var after: (Int) -> AnyView = { _ in AnyView(EmptyView()) }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { i, paragraph in
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { i, paragraph in
                 Text((try? AttributedString(markdown: paragraph, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(paragraph))
                     .font(leads && i == 0 ? .title3 : .body)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                after(i + 1).textSelection(.disabled)
             }
         }
         .lineSpacing(5)

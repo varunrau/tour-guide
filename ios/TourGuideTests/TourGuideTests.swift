@@ -26,6 +26,19 @@ struct TourGuideTests {
         #expect(languageName("es") == "Español")
     }
 
+    @Test func placesPhotosInTheText() throws {
+        let json = #"""
+        {"id":"a","title":"Arch","text":"One.\n\nTwo.","directions":"","lat":1,"lng":2,"media":[
+          {"id":"top","kind":"image","mime":"image/png","size":1,"caption":"","credit":"","url":"https://x.example/1"},
+          {"id":"mid","kind":"image","mime":"image/png","size":1,"caption":"","credit":"","url":"https://x.example/2","after_paragraph":1},
+          {"id":"far","kind":"image","mime":"image/png","size":1,"caption":"","credit":"","url":"https://x.example/3","after_paragraph":9}]}
+        """#
+        let stop = try JSONDecoder.api.decode(Stop.self, from: Data(json.utf8))
+        #expect(stop.gallery.map(\.id) == ["top"])
+        #expect(stop.photos(after: 1, of: 2).map(\.id) == ["mid"])
+        #expect(stop.photos(after: 2, of: 2).map(\.id) == ["far"])
+    }
+
     @Test func namesSpeeds() {
         #expect(AudioGuide.rates.map(speed) == ["0.75×", "1×", "1.25×", "1.5×", "2×"])
     }

@@ -97,7 +97,7 @@ struct StopPager: View {
     }
 
     @ViewBuilder private var spread: some View {
-        if stop.images.isEmpty { words.frame(maxWidth: 640).frame(maxWidth: .infinity) } else {
+        if stop.gallery.isEmpty { words.frame(maxWidth: 640).frame(maxWidth: .infinity) } else {
             Panes {
                 ScrollView {
                     StopPhotos(stop: stop, tourID: tour.id, isWide: true).padding(20)
@@ -150,7 +150,7 @@ private struct StopPhotos: View {
 
     var body: some View {
         // A tall pane has room for every photo at once, so nothing needs swiping.
-        PhotoGallery(photos: stop.images, layout: isWide && stop.layout == .carousel ? .stack : stop.layout, subject: stop.title, tourID: tourID)
+        PhotoGallery(photos: stop.gallery, layout: isWide && stop.layout == .carousel ? .stack : stop.layout, subject: stop.title, tourID: tourID)
     }
 }
 
@@ -181,7 +181,7 @@ private struct StopPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if showsPhotos, !stop.images.isEmpty { StopPhotos(stop: stop, tourID: tourID) }
+                if showsPhotos, !stop.gallery.isEmpty { StopPhotos(stop: stop, tourID: tourID) }
                 HStack(alignment: .top, spacing: 12) {
                     StopBadge(number: number, size: 38)
                     Text(stop.title).font(.title.bold())
@@ -197,8 +197,8 @@ private struct StopPage: View {
                     FollowText(text: text, word: word) { word in
                         follows = true
                         audio.play(fromWord: word)
-                    } lineMoved: { line = $0; follow() }
-                } else { Prose(text: stop.text, leads: true) }
+                    } lineMoved: { line = $0; follow() } after: { inline($0) }
+                } else { Prose(text: stop.text, leads: true, after: inline) }
                 if let detail = stop.detailTour { DetailCard(detail: detail, door: stop.id, pictures: pictures) { goInside(detail) } }
             }
             .padding(.horizontal, 20)
@@ -221,6 +221,14 @@ private struct StopPage: View {
             }
         }
         .animation(.default, value: follows)
+    }
+
+    /// The photos the text has placed after one of its paragraphs.
+    private func inline(_ paragraph: Int) -> AnyView {
+        let photos = stop.photos(after: paragraph, of: text.paragraphs.count)
+        return AnyView(Group {
+            if !photos.isEmpty { PhotoGallery(photos: photos, layout: .stack, subject: stop.title, tourID: tourID).padding(.vertical, 6) }
+        })
     }
 
     /// Keeps the line being spoken about a third of the way down.

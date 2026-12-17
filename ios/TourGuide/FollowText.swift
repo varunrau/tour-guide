@@ -9,6 +9,8 @@ struct FollowText: View {
     let play: (Int) -> Void
     /// Reports where the line being spoken is, in the "page" coordinate space, whenever that changes.
     let lineMoved: (CGFloat) -> Void
+    /// What to show after each paragraph, counting from 1, such as a photo of what it describes.
+    var after: (Int) -> AnyView = { _ in AnyView(EmptyView()) }
 
     var body: some View {
         let sentence = word.flatMap(text.sentence)
@@ -17,6 +19,7 @@ struct FollowText: View {
                 // Paragraphs that aren't being read get the same values each time, so they aren't redrawn.
                 let isSpoken = sentence.map(range.overlaps) ?? false
                 FollowParagraph(text: text, range: range, leads: i == 0, word: isSpoken ? word : nil, dimmed: word != nil, play: play, lineMoved: lineMoved)
+                after(i + 1)
             }
         }
         .lineSpacing(6)

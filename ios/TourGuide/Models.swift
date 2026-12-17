@@ -28,6 +28,8 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     var wordTimes: [Double]?
     /// For a voice note in one of the tour's translations, its language. Nil in the tour's own language.
     var language: String?
+    /// For a stop's photo shown in the middle of its text, the paragraph it follows, counting from 1.
+    var afterParagraph: Int?
 
     var points: [Annotation] { annotations ?? [] }
     var fileName: String {
@@ -122,6 +124,12 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
     var images: [Media] { media.filter { $0.kind == .image } }
+    /// The photos at the top of the stop, not those in its text.
+    var gallery: [Media] { images.filter { $0.afterParagraph == nil } }
+    /// The photos placed after one paragraph of the text, counting from 1. Any placed past the end go after the last.
+    func photos(after paragraph: Int, of count: Int) -> [Media] {
+        images.filter { $0.afterParagraph.map { min($0, count) == paragraph } ?? false }
+    }
     var mapPoint: CGPoint? { if let mapX, let mapY { CGPoint(x: mapX, y: mapY) } else { nil } }
     var voiceNotes: [Media] { media.filter { $0.kind == .audio } }
 }
