@@ -19,13 +19,15 @@ nonisolated struct Media: Codable, Hashable, Identifiable, Sendable {
     let kind: Kind
     let mime: String
     let size: Int
-    let caption: String
+    var caption: String
     let credit: String
     let url: URL
     /// Missing from tours downloaded by older versions of the app.
     var annotations: [Annotation]?
     /// The second at which each word of the stop's text is spoken, if this voice note came with that.
     var wordTimes: [Double]?
+    /// For a voice note in one of the tour's translations, its language. Nil in the tour's own language.
+    var language: String?
 
     var points: [Annotation] { annotations ?? [] }
     var fileName: String {
@@ -69,6 +71,26 @@ nonisolated struct Restaurant: Codable, Hashable, Sendable {
     }
 }
 
+/// A tour in another language. Whatever it leaves out stays in the original.
+nonisolated struct Translation: Codable, Hashable, Sendable {
+    struct StopText: Codable, Hashable, Sendable { let stopId: String; var title: String?; var text: String?; var directions: String? }
+    struct Caption: Codable, Hashable, Sendable { let mediaId: String; let caption: String }
+    let language: String
+    var title: String?
+    var summary: String?
+    var place: String?
+    var tips: [Tip]?
+    var restaurants: [Restaurant]?
+    var stops: [StopText]
+    var captions: [Caption]?
+}
+
+/// A language's name in that language, such as "Español".
+func languageName(_ code: String) -> String {
+    let locale = Locale(identifier: code)
+    return locale.localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
+}
+
 /// A tour inside a stop, as much as is needed to offer it.
 nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
     let id: String
@@ -81,12 +103,12 @@ nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
 
 nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     let id: String
-    let title: String
-    let text: String
-    let directions: String
+    var title: String
+    var text: String
+    var directions: String
     let lat: Double
     let lng: Double
-    let media: [Media]
+    var media: [Media]
     /// A string, so a layout added later doesn't stop the tour from opening.
     var photoLayout: String?
     /// Another tour that goes into this stop in detail.
@@ -106,9 +128,9 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
 
 nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     let id: String
-    let title: String
-    let summary: String
-    let place: String
+    var title: String
+    var summary: String
+    var place: String
     let author: String?
     let revision: Int
     let updatedAt: Double
@@ -120,12 +142,15 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     var accentColor: String?
     /// The tour's own map, such as a floor plan, shown instead of the street map.
     var mapMediaId: String?
+    /// The language it's written in, and its translations into others.
+    var language: String?
+    var translations: [Translation]?
     var sources: [Source]?
     /// Missing from tours downloaded by older versions of the app.
     var tips: [Tip]?
     var restaurants: [Restaurant]?
-    let media: [Media]
-    let stops: [Stop]
+    var media: [Media]
+    var stops: [Stop]
 
     var allMedia: [Media] { media + stops.flatMap(\.media) }
     /// Tours this one opens from its stops, each listed once.
@@ -137,6 +162,51 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
         return stops.count > 1 && stops.allSatisfy { here.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) < 10 }
     }
     var cover: Media? { allMedia.first { $0.id == coverMediaId } }
+
+    /// The tour in one of its translations, or in its own language for nil. Voice notes are only those in that language.
+    func translated(to language: String?) -> Tour {
+        let x = translations?.first { $0.language == language }
+        let wanted = x == nil ? nil : language
+        func adapt(_ media: [Media]) -> [Media] {
+            media.filter { $0.kind == .image || $0.language == wanted }.map { m in
+                var m = m
+                if let caption = x?.captions?.first(where: { $0.mediaId == m.id }) { m.caption = caption.caption }
+                return m
+            }
+        }
+        var tour = self
+        tour.title = x?.title ?? title
+        tour.summary = x?.summary ?? summary
+        tour.place = x?.place ?? place
+        tour.tips = x?.tips ?? tips
+        tour.restaurants = x?.restaurants ?? restaurants
+        tour.media = adapt(media)
+        tour.stops = stops.map { stop in
+            var stop = stop
+            let y = x?.stops.first { $0.stopId == stop.id }
+            stop.title = y?.title ?? stop.title
+            stop.text = y?.text ?? stop.text
+            stop.directions = y?.directions ?? stop.directions
+            stop.media = adapt(stop.media)
+            return stop
+        }
+        return tour
+    }
+
+    /// The languages a visitor can choose, with nil for the tour's own.
+    var languages: [String?] { [nil] + (translations ?? []).map(\.language) }
+
+    /// The translation that best fits the phone's languages, or nil for the original.
+    func preferredLanguage(from preferred: [String] = Locale.preferredLanguages) -> String? {
+        let base = { (code: String) in Locale(identifier: code).language.languageCode?.identifier ?? code }
+        for wanted in preferred {
+            if let own = language, base(own) == base(wanted) { return nil }
+            if let match = (translations ?? []).first(where: { $0.language == wanted }) ?? (translations ?? []).first(where: { base($0.language) == base(wanted) }) {
+                return match.language
+            }
+        }
+        return nil
+    }
     var mapImage: Media? { media.first { $0.id == mapMediaId && $0.kind == .image } }
     /// The introduction's photos, without the cover or the map.
     var photos: [Media] { media.filter { $0.kind == .image && $0.id != coverMediaId && $0.id != mapMediaId } }

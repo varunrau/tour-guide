@@ -23,7 +23,7 @@ struct TourView: View {
 
     var body: some View {
         Group {
-            if let tour = store.tours[id] { content(tour) } else if let failure {
+            if let tour = store.tours[id] { content(tour.translated(to: store.language(for: tour))) } else if let failure {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
                 } description: { Text(failure) } actions: { Button("Try Again") { Task { await load() } } }
@@ -119,6 +119,15 @@ struct TourView: View {
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if let original = store.tours[id], original.languages.count > 1 {
+                    Menu("Language", systemImage: "globe") {
+                        Picker("Language", selection: Binding { store.language(for: original) } set: { code in withAnimation { store.choose(code, for: id) } }) {
+                            ForEach(original.languages, id: \.self) { code in
+                                Text(code.map(languageName) ?? original.language.map(languageName) ?? "Original").tag(code)
+                            }
+                        }
+                    }
+                }
                 downloadButton(tour)
                 ShareLink(item: tour.shareUrl, subject: Text(tour.title))
                 if tour.isOwner, store.isSignedIn {

@@ -4,6 +4,28 @@ import Testing
 @testable import TourGuide
 
 struct TourGuideTests {
+    @Test func translates() throws {
+        let json = #"""
+        {"id":"t","title":"Bridge","summary":"A walk.","place":"Seville","author":null,"revision":1,"updated_at":0,"is_owner":false,"anyone_can_edit":false,
+         "share_url":"https://tours.varunrau.com/t/t","cover_media_id":null,"language":"en","media":[],
+         "translations":[{"language":"es","title":"El puente","stops":[{"stop_id":"a","title":"El puente","text":"Mira."}],"captions":[{"media_id":"p","caption":"Los arcos"}]}],
+         "stops":[{"id":"a","title":"The bridge","text":"Look.","directions":"","lat":1,"lng":2,"media":[
+            {"id":"p","kind":"image","mime":"image/png","size":1,"caption":"The arches","credit":"","url":"https://x.example/p"},
+            {"id":"en","kind":"audio","mime":"audio/mpeg","size":1,"caption":"","credit":"","url":"https://x.example/en"},
+            {"id":"es","kind":"audio","mime":"audio/mpeg","size":1,"caption":"","credit":"","url":"https://x.example/es","language":"es"}]},
+          {"id":"b","title":"The river","text":"Water.","directions":"","lat":1,"lng":2,"media":[]}]}
+        """#
+        let tour = try JSONDecoder.api.decode(Tour.self, from: Data(json.utf8))
+        let es = tour.translated(to: "es")
+        #expect(es.title == "El puente" && es.summary == "A walk." && es.stops[0].text == "Mira." && es.stops[1].title == "The river")
+        #expect(es.stops[0].media.map(\.id) == ["p", "es"] && es.stops[0].images[0].caption == "Los arcos")
+        #expect(tour.translated(to: nil).stops[0].media.map(\.id) == ["p", "en"])
+        #expect(tour.preferredLanguage(from: ["es-MX", "en"]) == "es")
+        #expect(tour.preferredLanguage(from: ["en-GB", "es"]) == nil)
+        #expect(tour.preferredLanguage(from: ["fr"]) == nil)
+        #expect(languageName("es") == "Español")
+    }
+
     @Test func namesSpeeds() {
         #expect(AudioGuide.rates.map(speed) == ["0.75×", "1×", "1.25×", "1.5×", "2×"])
     }

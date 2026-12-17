@@ -16,6 +16,19 @@ final class Store {
     private(set) var latest: [String: Int] = [:]
     /// Tours whose narration is being recorded on this phone, and how many stops are done.
     private(set) var narrating: [String: (done: Int, total: Int)] = [:]
+    /// The language chosen for each tour, empty for its own. Remembered between launches.
+    private var chosenLanguages = UserDefaults.standard.dictionary(forKey: "languages") as? [String: String] ?? [:]
+
+    /// The language to show a tour in: the visitor's choice, or else the one that fits their phone. Nil for its own.
+    func language(for tour: Tour) -> String? {
+        guard let chosen = chosenLanguages[tour.id], tour.languages.contains(chosen.isEmpty ? nil : chosen) else { return tour.preferredLanguage() }
+        return chosen.isEmpty ? nil : chosen
+    }
+
+    func choose(_ language: String?, for id: String) {
+        chosenLanguages[id] = language ?? ""
+        UserDefaults.standard.set(chosenLanguages, forKey: "languages")
+    }
     private let narrator = Narrator()
     private(set) var user: User?
     private(set) var isOnline = true

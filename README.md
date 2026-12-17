@@ -21,6 +21,8 @@ Inside a building or site that street maps barely cover, such as a museum or a p
 
 A tour can have tips for before you set off, such as what to wear and when to go, and a list of places to eat on or near the route, each of which opens in Maps. The tour page shows the weather where the tour starts, from [Open-Meteo](https://open-meteo.com), and tapping it shows the next day hour by hour and the week ahead. It's sent the tour's location, never the visitor's.
 
+An agent can translate a tour into other languages, with voice notes recorded in each. A tour keeps one link: the app starts in the phone's language when the tour has it, and a menu switches between them. On the web, `/t/ID?lang=es` shows a translation. Photos, the map and stop positions are shared, and anything a translation leaves out stays in the original.
+
 Voice notes and narration can play at 0.75× to 2× speed, from the player or the lock screen.
 
 On an iPhone Duo's inner screen, photos are on the left and the text is on the right, clear of the fold.
