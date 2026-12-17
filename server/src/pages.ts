@@ -46,9 +46,7 @@ main{max-width:1240px;padding:24px 40px 120px}
 .contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:18px}
 .contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none;line-height:1.3}.contents a:hover strong{color:var(--accent)}.contents strong{font-weight:600}
 .contents .n{width:28px;height:28px;font-size:.88rem}
-.stop{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:72px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
-.stop>.photos{grid-area:1/1/3/2;margin:0}.stop>.head,.stop>.body{grid-column:2}.stop>.photos,.stop>.body{position:sticky;top:92px;align-self:start}
-.stop:not(:has(>.photos)){grid-template-columns:minmax(0,720px)}.stop:not(:has(>.photos))>*{grid-column:1}
+.stop{max-width:720px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
 .stop h2{align-items:flex-start;font-size:2rem;line-height:1.15;text-wrap:balance}.body>p:first-of-type{margin-top:12px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
@@ -83,17 +81,19 @@ const audioHtml = (items: any[]) => items.filter(m => m.kind === 'audio').map(m 
 
 /** Photos keep their own shape here, so annotations land where the agent put them. */
 /** A stop's text with the photos placed in it, each after its paragraph. */
-function storyHtml(text: string, media: any[]) {
-  const inline = media.filter(m => m.kind === 'image' && m.after_paragraph)
+/** The stop's text with its photos among the paragraphs. Photos the agent didn't place go after the first. */
+function storyHtml(text: string, media: any[], layout: string) {
+  const photos = media.filter(m => m.kind === 'image')
   const paragraphs = prose(text).split('</p>').filter(Boolean)
+  if (!paragraphs.length) return photosHtml(photos, layout)
   return paragraphs.map((p, i) => {
-    const here = inline.filter(m => Math.min(m.after_paragraph, paragraphs.length) === i + 1)
-    return `${p}</p>${photosHtml(here.map(m => ({ ...m, after_paragraph: null })), 'stack')}`
+    const here = photos.filter(m => Math.min(m.after_paragraph ?? 1, paragraphs.length) === i + 1)
+    return `${p}</p>${photosHtml(here, layout)}`
   }).join('')
 }
 
 function photosHtml(items: any[], layout = 'carousel') {
-  const photos = items.filter(m => m.kind === 'image' && !m.after_paragraph)
+  const photos = items.filter(m => m.kind === 'image')
   if (!photos.length) return ''
   return `<div class="photos ${photos.length < 2 ? 'stack' : h(layout)}">${photos.map(m => {
     const marks = m.annotations.map((a: any, i: number) => {
@@ -118,11 +118,6 @@ function tipsHtml(list: { title: string; text: string }[]) {
   return list.length ? `<section class="extra"><h2>Before you go</h2>${list.map(x => `<h3>${h(x.title)}</h3>${prose(x.text)}`).join('')}</section>` : ''
 }
 
-function restaurantsHtml(list: { name: string; note?: string; lat?: number; lng?: number; url?: string }[]) {
-  return list.length ? `<section class="extra"><h2>Where to eat</h2>${list.map(r => `<h3>${h(r.name)}</h3>${r.note ? prose(r.note) : ''}
-    <p class="soft">${[r.lat !== undefined && r.lng !== undefined ? `<a href="https://maps.apple.com/?ll=${r.lat},${r.lng}&q=${encodeURIComponent(r.name)}">Show on map</a>` : '',
-      r.url ? `<a href="${h(r.url)}" rel="noopener nofollow">Website</a>` : ''].filter(Boolean).join(' · ')}</p>`).join('')}</section>` : ''
-}
 
 /** The tour's own map image with a numbered mark for each stop on it. */
 function planHtml(t: any) {
@@ -148,7 +143,7 @@ export function translate(t: any, language: string | null) {
   const voice = (m: any) => m.kind !== 'audio' || m.language === (x ? language : null)
   const caption = (m: any) => ({ ...m, caption: x?.captions?.find((c: any) => c.media_id === m.id)?.caption ?? m.caption })
   return {
-    ...t, title: x?.title ?? t.title, summary: x?.summary ?? t.summary, place: x?.place ?? t.place, tips: x?.tips ?? t.tips, restaurants: x?.restaurants ?? t.restaurants,
+    ...t, title: x?.title ?? t.title, summary: x?.summary ?? t.summary, place: x?.place ?? t.place, tips: x?.tips ?? t.tips,
     media: t.media.filter(voice).map(caption),
     stops: t.stops.map((s: any) => {
       const y = x?.stops.find((y: any) => y.stop_id === s.id)
@@ -178,8 +173,8 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${restaurantsHtml(t.restaurants)}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div><div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>

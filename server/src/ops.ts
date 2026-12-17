@@ -17,9 +17,9 @@ const annotation = z.strictObject({
   x: z.number().min(0).max(1), y: z.number().min(0).max(1), radius: z.number().min(0.01).max(0.5).optional(),
   label: z.string().min(1).max(80), text: z.string().max(500).optional(),
 })
-const afterParagraph = z.int().min(1).max(200).nullable().optional().describe("For a stop's photo: show it in the middle of the stop's text, after this paragraph (counting from 1), where the text talks about what it shows. Leave out to put it in the photos at the top. null moves it back there.")
+const afterParagraph = z.int().min(1).max(200).nullable().optional().describe("For a stop's photo: show it in the middle of the stop's text, after this paragraph (counting from 1), where the text talks about what it shows. Leave out, or send null, to show it after the first paragraph.")
 const annotations = z.array(annotation).max(12).optional().describe('Numbered points on an image. x and y run from 0 to 1, from the top left corner of the whole image. radius (a fraction of the image width) draws a ring around something larger. label is a few words; text is an optional sentence shown when the point is tapped. Look at the image to place them; never guess.')
-const photoLayout = z.enum(['carousel', 'feature', 'grid', 'stack', 'compare']).optional().describe('How the stop shows its photos, in order. carousel: swipe sideways (default). feature: the first one large, the rest small below. grid: a collage. stack: full width and uncropped, one under another. compare: a slider between the first two, such as then and now, taken from the same viewpoint.')
+const photoLayout = z.enum(['carousel', 'feature', 'grid', 'stack', 'compare']).optional().describe('How the stop shows photos placed at the same spot in its text, in order. carousel: swipe sideways (default). feature: the first one large, the rest small below. grid: a collage. stack: full width and uncropped, one under another. compare: a slider between the first two, such as then and now, taken from the same viewpoint.')
 
 const wordTimes = z.array(z.number().min(0).max(36000)).max(10000).optional().describe("For a voice note that reads the stop's text aloud word for word: the second at which each word starts, so the app can highlight the words as they are spoken. One number for each word of the text, in order, where words are separated by spaces or line breaks and a Markdown link counts as its visible words only. Get them from an aligner or a transcriber with word timestamps. Leave out if you can't: the app then estimates them from the recording.")
 
@@ -37,13 +37,6 @@ const sources = z.array(z.strictObject({
 const tips = z.array(z.strictObject({
   title: z.string().min(1).max(80), text: z.string().min(1).max(1500),
 })).max(12).optional().describe('Advice for the visitor before they set off, shown as "Before you go": what to wear or bring, the best time to go, tickets and opening hours, getting there, toilets, safety, local customs. title is a few words, such as "What to wear"; text is one to three sentences. Replaces the whole list; send [] to remove it.')
-const restaurants = z.array(z.strictObject({
-  name: z.string().min(1).max(120),
-  note: z.string().max(1000).optional().describe('Why go and what to order, with the price range and anything to know, such as cash only or closed Mondays'),
-  lat: lat.optional(), lng: lng.optional(),
-  url: z.string().max(2000).refine(isPublicPage, 'must be a public https address').optional().describe("The place's own website or menu"),
-})).max(15).optional().describe('Places to eat and drink on or near the route, shown as "Where to eat". Give coordinates so visitors can find them on a map. Only list places you have checked are open. Replaces the whole list; send [] to remove it.')
-
 const mapX = z.number().min(0).max(1).optional().describe("Where the stop is on the tour's map image, from 0 at the left edge to 1 at the right. Send with map_y. Open the image to place it; never guess.")
 const mapY = z.number().min(0).max(1).optional().describe("Where the stop is on the tour's map image, from 0 at the top to 1 at the bottom. Send with map_x.")
 const mapMediaId = z.string().max(40).optional().describe("An image of the tour's own map, such as a floor plan or site plan, used instead of the street map. Add it to the tour without a stop_id first, then give each stop map_x and map_y. It isn't shown among the photos. Send an empty string to go back to the street map.")
@@ -169,9 +162,8 @@ function updates(fields: Record<string, unknown>) {
 
 export interface Source { title: string; url: string; notes?: string }
 type Tip = { title: string; text: string }
-type Restaurant = { name: string; note?: string; lat?: number; lng?: number; url?: string }
 export interface Translation {
-  language: string; title?: string; summary?: string; place?: string; tips?: Tip[]; restaurants?: Restaurant[]
+  language: string; title?: string; summary?: string; place?: string; tips?: Tip[]
   stops: { stop_id: string; title?: string; text?: string; directions?: string }[]
   captions?: { media_id: string; caption: string }[]
 }
@@ -210,7 +202,6 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
     translations,
     sources: JSON.parse(t.sources) as Source[],
     tips: JSON.parse(t.tips) as { title: string; text: string }[],
-    restaurants: JSON.parse(t.restaurants) as { name: string; note?: string; lat?: number; lng?: number; url?: string }[],
     media: files.filter((m: any) => !m.stop_id),
     stops: stops.results.map(({ detail_id, detail_title, detail_stops, detail_cover, ...s }: any) => ({
       ...s, sources: JSON.parse(s.sources) as Source[], media: files.filter((m: any) => m.stop_id === s.id),
@@ -246,15 +237,15 @@ export const ops: Op[] = [
       place: z.string().max(200).optional().describe('Where it is, e.g. "London, England"'),
       stops: z.array(stopInput).max(MAX_STOPS).optional(),
       accent_color: accentColor,
-      sources, tips, restaurants, language: tourLanguage,
+      sources, tips, language: tourLanguage,
       anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
     }, async ({ env, userId }, i) => {
       const tourId = randomId(), now = Date.now()
       for (const stop of i.stops ?? []) checkMapPoint(stop)
       await checkDetailTours(env, null, (i.stops ?? []).map(s => s.detail_tour_id))
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,tips,restaurants,language,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', JSON.stringify(i.sources ?? []), JSON.stringify(i.tips ?? []), JSON.stringify(i.restaurants ?? []), i.language ?? '', i.anyone_can_edit === false ? 0 : 1, now, now),
+        env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,tips,language,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(tourId, userId, i.title, i.summary ?? '', i.place ?? '', i.accent_color ?? '', JSON.stringify(i.sources ?? []), JSON.stringify(i.tips ?? []), i.language ?? '', i.anyone_can_edit === false ? 0 : 1, now, now),
         insertStops(env, tourId, i.stops ?? [], 0),
       ])
       return loadTour(env, tourId, userId)
@@ -265,11 +256,11 @@ export const ops: Op[] = [
     place: z.string().max(200).optional(), cover_media_id: id('Image').optional().describe('Image to use as the cover. Defaults to the first image.'),
     map_media_id: mapMediaId,
     accent_color: accentColor,
-    sources, tips, restaurants, language: tourLanguage,
+    sources, tips, language: tourLanguage,
     anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
   }, async (ctx, { tour_id, anyone_can_edit, ...rest }) => {
     const fields = { ...rest, sources: rest.sources && JSON.stringify(rest.sources),
-      tips: rest.tips && JSON.stringify(rest.tips), restaurants: rest.restaurants && JSON.stringify(rest.restaurants), anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
+      tips: rest.tips && JSON.stringify(rest.tips), anyone_can_edit: anyone_can_edit === undefined ? undefined : Number(anyone_can_edit) }
     await requireEditor(ctx, tour_id, anyone_can_edit !== undefined)
     if (fields.cover_media_id && !await ctx.env.DB.prepare("SELECT 1 FROM media WHERE id=? AND tour_id=? AND kind='image'").bind(fields.cover_media_id, tour_id).first()) {
       throw new HttpError(404, 'That image is not in this tour')
@@ -286,7 +277,7 @@ export const ops: Op[] = [
   op('set_translation', 'PUT', '/v1/tours/{tour_id}/translations/{language}',
     "Add or replace a translation of the tour into another language. Visitors choose the language in the app, which starts in their phone's language when the tour has it. Translate every stop; whatever you leave out shows in the original. Photos, the map and coordinates are shared. The app only narrates English, so for any other language attach a voice note to each stop with add_media or create_upload and this language. Replaces the whole translation.", {
       tour_id: id('Tour'), language: languageCode.describe('The translation\'s language, as a code such as "es" or "pt-BR"'),
-      title: z.string().min(1).max(200), summary: z.string().max(5000).optional(), place: z.string().max(200).optional(), tips, restaurants,
+      title: z.string().min(1).max(200), summary: z.string().max(5000).optional(), place: z.string().max(200).optional(), tips,
       stops: z.array(z.strictObject({
         stop_id: id('Stop'), title: z.string().min(1).max(200), text: stopFields.text, directions: stopFields.directions,
       })).max(MAX_STOPS).describe('Every stop, translated'),

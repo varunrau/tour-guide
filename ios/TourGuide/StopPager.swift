@@ -90,20 +90,10 @@ struct StopPager: View {
         .safeAreaInset(edge: .bottom) { player }
     }
 
-    @ViewBuilder private var spread: some View {
-        if stop.gallery.isEmpty { words.frame(maxWidth: 640).frame(maxWidth: .infinity) } else {
-            Panes {
-                ScrollView {
-                    StopPhotos(stop: stop, tourID: tour.id, isWide: true).padding(20)
-                }
-                .defaultScrollAnchor(.center, for: .alignment) // a single photo sits in the middle
-                .id(stop.id)
-            } words: { words }
-        }
-    }
+    private var spread: some View { words.frame(maxWidth: 640).frame(maxWidth: .infinity) }
 
     private var words: some View {
-        StopPage(stop: stop, number: index + 1, tourID: tour.id, showsPhotos: false, pictures: pictures) { goInside($0, from: stop.id) }
+        StopPage(stop: stop, number: index + 1, tourID: tour.id, pictures: pictures) { goInside($0, from: stop.id) }
             .id(stop.id)
             .safeAreaInset(edge: .bottom) { player }
     }
@@ -137,24 +127,12 @@ struct StopPager: View {
     }
 }
 
-private struct StopPhotos: View {
-    let stop: Stop
-    let tourID: String
-    var isWide = false
-
-    var body: some View {
-        // A tall pane has room for every photo at once, so nothing needs swiping.
-        PhotoGallery(photos: stop.gallery, layout: isWide && stop.layout == .carousel ? .stack : stop.layout, subject: stop.title, tourID: tourID)
-    }
-}
-
 private struct StopPage: View {
     @Environment(AudioGuide.self) private var audio
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let stop: Stop
     let number: Int
     let tourID: String
-    var showsPhotos = true
     let pictures: Namespace.ID
     let goInside: (DetailTour) -> Void
     @State private var position = ScrollPosition()
@@ -164,8 +142,8 @@ private struct StopPage: View {
     @State private var line: CGFloat?
     private let text: SpokenText
 
-    init(stop: Stop, number: Int, tourID: String, showsPhotos: Bool = true, pictures: Namespace.ID, goInside: @escaping (DetailTour) -> Void) {
-        (self.stop, self.number, self.tourID, self.showsPhotos, self.pictures, self.goInside) = (stop, number, tourID, showsPhotos, pictures, goInside)
+    init(stop: Stop, number: Int, tourID: String, pictures: Namespace.ID, goInside: @escaping (DetailTour) -> Void) {
+        (self.stop, self.number, self.tourID, self.pictures, self.goInside) = (stop, number, tourID, pictures, goInside)
         text = SpokenText(stop.text)
     }
 
@@ -175,7 +153,6 @@ private struct StopPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if showsPhotos, !stop.gallery.isEmpty { StopPhotos(stop: stop, tourID: tourID) }
                 HStack(alignment: .top, spacing: 12) {
                     StopBadge(number: number, size: 38)
                     Text(stop.title).font(.title.weight(.heavy))
@@ -193,6 +170,7 @@ private struct StopPage: View {
                         audio.play(fromWord: word)
                     } lineMoved: { line = $0; follow() } after: { inline($0) }
                 } else { Prose(text: stop.text, leads: true, after: inline) }
+                if text.paragraphs.isEmpty { inline(1) }
                 if let detail = stop.detailTour { DetailCard(detail: detail, door: stop.id, pictures: pictures) { goInside(detail) } }
             }
             .padding(.horizontal, 20)
@@ -217,11 +195,11 @@ private struct StopPage: View {
         .animation(.default, value: follows)
     }
 
-    /// The photos the text has placed after one of its paragraphs.
+    /// The photos shown after one of the text's paragraphs, laid out the way the stop asks.
     private func inline(_ paragraph: Int) -> AnyView {
         let photos = stop.photos(after: paragraph, of: text.paragraphs.count)
         return AnyView(Group {
-            if !photos.isEmpty { PhotoGallery(photos: photos, layout: .stack, subject: stop.title, tourID: tourID).padding(.vertical, 6) }
+            if !photos.isEmpty { PhotoGallery(photos: photos, layout: stop.layout, subject: stop.title, tourID: tourID).padding(.vertical, 6) }
         })
     }
 

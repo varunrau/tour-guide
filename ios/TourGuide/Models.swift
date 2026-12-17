@@ -56,23 +56,6 @@ nonisolated struct Tip: Codable, Hashable, Sendable {
     let text: String
 }
 
-/// A place to eat or drink on or near the route.
-nonisolated struct Restaurant: Codable, Hashable, Sendable {
-    let name: String
-    var note: String?
-    var lat: Double?
-    var lng: Double?
-    var url: URL?
-
-    /// Apple Maps at the place, or failing that its website.
-    var link: URL? {
-        guard let lat, let lng else { return url }
-        var maps = URLComponents(string: "https://maps.apple.com/")!
-        maps.queryItems = [.init(name: "ll", value: "\(lat),\(lng)"), .init(name: "q", value: name)]
-        return maps.url
-    }
-}
-
 /// A tour in another language. Whatever it leaves out stays in the original.
 nonisolated struct Translation: Codable, Hashable, Sendable {
     struct StopText: Codable, Hashable, Sendable { let stopId: String; var title: String?; var text: String?; var directions: String? }
@@ -82,7 +65,6 @@ nonisolated struct Translation: Codable, Hashable, Sendable {
     var summary: String?
     var place: String?
     var tips: [Tip]?
-    var restaurants: [Restaurant]?
     var stops: [StopText]
     var captions: [Caption]?
 }
@@ -124,11 +106,10 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
     var images: [Media] { media.filter { $0.kind == .image } }
-    /// The photos at the top of the stop, not those in its text.
-    var gallery: [Media] { images.filter { $0.afterParagraph == nil } }
-    /// The photos placed after one paragraph of the text, counting from 1. Any placed past the end go after the last.
+    /// The photos shown after one paragraph of the text, counting from 1. Photos without a place go after the first,
+    /// and any placed past the end after the last.
     func photos(after paragraph: Int, of count: Int) -> [Media] {
-        images.filter { $0.afterParagraph.map { min($0, count) == paragraph } ?? false }
+        images.filter { min($0.afterParagraph ?? 1, max(count, 1)) == paragraph }
     }
     var mapPoint: CGPoint? { if let mapX, let mapY { CGPoint(x: mapX, y: mapY) } else { nil } }
     var voiceNotes: [Media] { media.filter { $0.kind == .audio } }
@@ -156,7 +137,6 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     var sources: [Source]?
     /// Missing from tours downloaded by older versions of the app.
     var tips: [Tip]?
-    var restaurants: [Restaurant]?
     var media: [Media]
     var stops: [Stop]
 
@@ -187,7 +167,6 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
         tour.summary = x?.summary ?? summary
         tour.place = x?.place ?? place
         tour.tips = x?.tips ?? tips
-        tour.restaurants = x?.restaurants ?? restaurants
         tour.media = adapt(media)
         tour.stops = stops.map { stop in
             var stop = stop

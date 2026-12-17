@@ -93,7 +93,6 @@ struct TourView: View {
                         if tour.mapImage != nil || !tour.isInOnePlace { map(tour) }
                         stops(tour)
                     }
-                    if let restaurants = tour.restaurants, !restaurants.isEmpty { RestaurantsSection(restaurants: restaurants) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 40)

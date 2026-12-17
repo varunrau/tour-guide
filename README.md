@@ -19,15 +19,15 @@ As a voice note plays, each word fills in as it's spoken and the page scrolls to
 
 Inside a building or site that street maps barely cover, such as a museum or a palace, the agent can give the tour its own map image, such as a floor plan, and place each stop on it. The app shows it in place of the street map, with a switch back to the streets when the stops are spread out.
 
-A tour can have tips for before you set off, such as what to wear and when to go, and a list of places to eat on or near the route, each of which opens in Maps.
+A tour can have tips for before you set off, such as what to wear and when to go. Places to eat near a stop go in a tour inside that stop, so they show on the map like any other stop.
 
-A stop's photo can sit in the middle of its text, right after the paragraph that talks about it, so the listener sees the carving or detail as they hear about it. The rest stay at the top of the stop.
+A stop's photos sit in its text, each right after the paragraph that talks about it, so the listener sees the carving or detail as they hear about it. A photo the agent didn't place goes after the first paragraph.
 
 An agent can translate a tour into other languages, with voice notes recorded in each. A tour keeps one link: the app starts in the phone's language when the tour has it, and a menu switches between them. On the web, `/t/ID?lang=es` shows a translation. Photos, the map and stop positions are shared, and anything a translation leaves out stays in the original.
 
 Voice notes and narration can play at 0.75× to 2× speed, from the player or the lock screen.
 
-On an iPhone Duo's inner screen, photos are on the left and the text is on the right, clear of the fold.
+On an iPhone Duo's inner screen, the tour page puts its photos on the left and the text on the right, clear of the fold.
 
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 

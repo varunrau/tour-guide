@@ -303,18 +303,15 @@ it('shows the privacy policy to anyone', async () => {
   expect(await page.text()).toContain('<h1>Privacy</h1>')
 })
 
-it('keeps tips and places to eat, and shows them on the tour page', async () => {
+it('keeps tips, and shows them on the tour page', async () => {
   const tips = [{ title: 'What to wear', text: 'Comfortable shoes: the streets are **cobbled**.' }]
-  const restaurants = [{ name: 'Bar <Paco>', note: 'Order the salmorejo. About €15.', lat: 37.39, lng: -5.99, url: 'https://paco.example/menu' }, { name: 'Kiosk' }]
-  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Hungry', tips, restaurants })
-  expect(t).toMatchObject({ tips, restaurants })
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Hungry', tips })
+  expect(t).toMatchObject({ tips })
+  expect(t.restaurants).toBeUndefined()
   const html = await (await raw('GET', `/t/${t.id}`)).text()
   expect(html).toContain('<h2>Before you go</h2><h3>What to wear</h3><p>Comfortable shoes: the streets are <strong>cobbled</strong>.</p>')
-  expect(html).toContain('<h3>Bar &lt;Paco&gt;</h3>')
-  expect(html).toContain('https://maps.apple.com/?ll=37.39,-5.99&q=Bar%20%3CPaco%3E')
-  expect((await call('PATCH', `/v1/tours/${t.id}`, alice, { restaurants: [{ name: 'X', url: 'http://localhost/' }] })).status).toBe(400)
   const { data: cleared } = await call('PATCH', `/v1/tours/${t.id}`, alice, { tips: [] })
-  expect(cleared).toMatchObject({ tips: [], restaurants })
+  expect(cleared).toMatchObject({ tips: [] })
   expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('Before you go')
 })
 
@@ -374,14 +371,15 @@ it('translates a tour, with voice notes in the new language', async () => {
 it('places photos in the middle of a stop\'s text', async () => {
   const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Arch', stops: [{ ...stop('The arch'), text: 'First part.\n\nSecond part.\n\nThird part.' }] })
   const s = t.stops[0], png = btoa(String.fromCharCode(...PNG))
-  const { data: top } = await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: s.id, kind: 'image', data_base64: png, caption: 'At the top' })
+  const { data: first } = await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: s.id, kind: 'image', data_base64: png, caption: 'Unplaced' })
   const { data: mid } = await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: s.id, kind: 'image', data_base64: png, caption: 'The carving', after_paragraph: 2 })
   expect((await call('POST', `/v1/tours/${t.id}/media`, alice, { kind: 'image', data_base64: png, after_paragraph: 1 })).status).toBe(400)
   const { data: full } = await call('GET', `/v1/tours/${t.id}`, alice)
   expect(full.stops[0].media.map(m => m.after_paragraph)).toEqual([null, 2])
   const page = await (await raw('GET', `/t/${t.id}`)).text()
-  const at = x => page.indexOf(x)
-  expect(at(`/media/${top.id}`)).toBeLessThan(at('First part.'))
+  const at = x => page.indexOf(x.startsWith("/media/") ? `loading="lazy" src="${x}"` : x)
+  expect(at('First part.')).toBeLessThan(at(`/media/${first.id}`))
+  expect(at(`/media/${first.id}`)).toBeLessThan(at('Second part.'))
   expect(at('Second part.')).toBeLessThan(at(`/media/${mid.id}`))
   expect(at(`/media/${mid.id}`)).toBeLessThan(at('Third part.'))
   const { data: moved } = await call('PATCH', `/v1/tours/${t.id}/media/${mid.id}`, alice, { after_paragraph: null })

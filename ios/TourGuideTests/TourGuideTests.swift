@@ -33,9 +33,9 @@ struct TourGuideTests {
           {"id":"far","kind":"image","mime":"image/png","size":1,"caption":"","credit":"","url":"https://x.example/3","after_paragraph":9}]}
         """#
         let stop = try JSONDecoder.api.decode(Stop.self, from: Data(json.utf8))
-        #expect(stop.gallery.map(\.id) == ["top"])
-        #expect(stop.photos(after: 1, of: 2).map(\.id) == ["mid"])
+        #expect(stop.photos(after: 1, of: 2).map(\.id) == ["top", "mid"])
         #expect(stop.photos(after: 2, of: 2).map(\.id) == ["far"])
+        #expect(stop.photos(after: 1, of: 0).count == 3, "With no text, every photo still shows")
     }
 
     @Test func namesSpeeds() {

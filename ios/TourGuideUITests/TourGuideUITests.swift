@@ -41,10 +41,6 @@ final class TourGuideUITests: XCTestCase {
         sleep(2)
         shot("03-stops")
         XCTAssert(app.staticTexts["Before you go"].exists)
-        while !app.staticTexts["Where to eat"].isHittable { app.swipeUp() }
-        app.swipeUp()
-        sleep(1)
-        shot("03b-where-to-eat")
         // Pulling down again from the top would close the tour.
         while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
 

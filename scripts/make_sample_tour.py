@@ -55,18 +55,21 @@ TIPS = [
     {"title": "Crowds", "text": "The crowd at the gates is thick at the Changing the Guard, and pickpockets work it. Keep your bag in front of you."},
 ]
 
-RESTAURANTS = [
-    {"name": "St James’s Cafe", "note": "The glass-fronted café by the lake, once called Inn the Park. Coffee, cakes and simple lunches with a view of the water. Mid-priced.", "lat": 51.5033, "lng": -0.1305},
-    {"name": "Buckingham Arms", "note": "A Young’s pub on Petty France, a few minutes from the Victoria Memorial. Traditional pub food and their ales; the Sunday roast is popular. Pub prices.", "lat": 51.4992, "lng": -0.1350},
-    {"name": "The Goring", "note": "A grand family-run hotel behind the Royal Mews, known for its afternoon tea. Expensive, smart dress, and book ahead.", "lat": 51.4979, "lng": -0.1457, "url": "https://www.thegoring.com/"},
+# Places to eat near the end of the walk, as a tour inside the last stop.
+PLACES_TO_EAT = [
+    {"title": "St James’s Cafe", "text": "The glass-fronted café by the lake, once called Inn the Park. Coffee, cakes and simple lunches with a view of the water. Mid-priced.", "lat": 51.5033, "lng": -0.1305},
+    {"title": "Buckingham Arms", "text": "A Young’s pub on Petty France, a few minutes from the Victoria Memorial. Traditional pub food and their ales; the Sunday roast is popular. Pub prices.", "lat": 51.4992, "lng": -0.1350},
+    {"title": "The Goring", "text": "A grand family-run hotel behind the Royal Mews, known for its afternoon tea. Expensive, smart dress, and book ahead.", "lat": 51.4979, "lng": -0.1457},
 ]
 
 
 def main():
+    eat = tool("create_tour", title="Where to eat near Buckingham Palace", place="London, England", anyone_can_edit=False, stops=PLACES_TO_EAT)
+    stops = [{k: s[k] for k in ("title", "text", "directions", "lat", "lng")} for s in STOPS]
+    stops[-1]["detail_tour_id"] = eat["id"]
     tour = tool("create_tour", title="Buckingham Palace", place="London, England",
         summary="A gentle walk of about two thirds of a mile, from the lake in St James’s Park to the royal stables. It stays outside the gates, so you don’t need a ticket. Allow about an hour.",
-        anyone_can_edit=False, tips=TIPS, restaurants=RESTAURANTS,
-        stops=[{k: s[k] for k in ("title", "text", "directions", "lat", "lng")} for s in STOPS])
+        anyone_can_edit=False, tips=TIPS, stops=stops)
     for made, s in zip(tour["stops"], STOPS):
         tool("add_media", tour_id=tour["id"], stop_id=made["id"], kind="image", caption=s["caption"], credit=s["credit"],
              url="https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(s["image"]) + "?width=1600")
