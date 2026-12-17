@@ -3,7 +3,7 @@ import { type Env, HttpError, randomId, sha256, touch } from './util'
 /** Workers KV's hard limit for one value. */
 export const MAX_BYTES = 25 * 1024 * 1024
 
-export interface NewMedia { tour_id: string; stop_id?: string | null; kind: 'image' | 'audio'; caption?: string; credit?: string; annotations?: unknown[]; word_times?: number[]; language?: string }
+export interface NewMedia { tour_id: string; stop_id?: string | null; kind: 'image' | 'audio'; caption?: string; credit?: string; annotations?: unknown[]; word_times?: number[]; language?: string; after_paragraph?: number | null }
 
 /** Identifies a file from its contents; declared types are often wrong. Only formats iOS can open. */
 export function sniff(b: Uint8Array): { kind: 'image' | 'audio'; mime: string } | null {
@@ -72,9 +72,9 @@ export async function storeMedia(env: Env, m: NewMedia, bytes: Uint8Array) {
   await env.MEDIA.put(`media/${id}`, bytes, { metadata: { mime: type.mime } })
   try {
     await env.DB.batch([
-      env.DB.prepare(`INSERT INTO media (id,tour_id,stop_id,kind,mime,size,caption,credit,annotations,word_times,language,position)
-        VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,(SELECT COALESCE(MAX(position),0)+1 FROM media WHERE tour_id=?2))`)
-        .bind(id, m.tour_id, m.stop_id ?? null, m.kind, type.mime, bytes.byteLength, m.caption ?? '', m.credit ?? '', JSON.stringify(m.annotations ?? []), JSON.stringify(m.word_times ?? []), m.language ?? ''),
+      env.DB.prepare(`INSERT INTO media (id,tour_id,stop_id,kind,mime,size,caption,credit,annotations,word_times,language,after_paragraph,position)
+        VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,(SELECT COALESCE(MAX(position),0)+1 FROM media WHERE tour_id=?2))`)
+        .bind(id, m.tour_id, m.stop_id ?? null, m.kind, type.mime, bytes.byteLength, m.caption ?? '', m.credit ?? '', JSON.stringify(m.annotations ?? []), JSON.stringify(m.word_times ?? []), m.language ?? '', m.after_paragraph ?? null),
       touch(env, m.tour_id),
     ])
   } catch (e) {

@@ -82,8 +82,18 @@ const audioHtml = (items: any[]) => items.filter(m => m.kind === 'audio').map(m 
   `${m.caption ? `<div class="soft">${h(m.caption)}</div>` : ''}<audio controls preload="none" src="/media/${m.id}"></audio>`).join('')
 
 /** Photos keep their own shape here, so annotations land where the agent put them. */
+/** A stop's text with the photos placed in it, each after its paragraph. */
+function storyHtml(text: string, media: any[]) {
+  const inline = media.filter(m => m.kind === 'image' && m.after_paragraph)
+  const paragraphs = prose(text).split('</p>').filter(Boolean)
+  return paragraphs.map((p, i) => {
+    const here = inline.filter(m => Math.min(m.after_paragraph, paragraphs.length) === i + 1)
+    return `${p}</p>${photosHtml(here.map(m => ({ ...m, after_paragraph: null })), 'stack')}`
+  }).join('')
+}
+
 function photosHtml(items: any[], layout = 'carousel') {
-  const photos = items.filter(m => m.kind === 'image')
+  const photos = items.filter(m => m.kind === 'image' && !m.after_paragraph)
   if (!photos.length) return ''
   return `<div class="photos ${photos.length < 2 ? 'stack' : h(layout)}">${photos.map(m => {
     const marks = m.annotations.map((a: any, i: number) => {
@@ -168,7 +178,7 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
       <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${restaurantsHtml(t.restaurants)}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
 }
 

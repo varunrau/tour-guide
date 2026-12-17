@@ -17,6 +17,7 @@ const annotation = z.strictObject({
   x: z.number().min(0).max(1), y: z.number().min(0).max(1), radius: z.number().min(0.01).max(0.5).optional(),
   label: z.string().min(1).max(80), text: z.string().max(500).optional(),
 })
+const afterParagraph = z.int().min(1).max(200).nullable().optional().describe("For a stop's photo: show it in the middle of the stop's text, after this paragraph (counting from 1), where the text talks about what it shows. Leave out to put it in the photos at the top. null moves it back there.")
 const annotations = z.array(annotation).max(12).optional().describe('Numbered points on an image. x and y run from 0 to 1, from the top left corner of the whole image. radius (a fraction of the image width) draws a ring around something larger. label is a few words; text is an optional sentence shown when the point is tapped. Look at the image to place them; never guess.')
 const photoLayout = z.enum(['carousel', 'feature', 'grid', 'stack', 'compare']).optional().describe('How the stop shows its photos, in order. carousel: swipe sideways (default). feature: the first one large, the rest small below. grid: a collage. stack: full width and uncropped, one under another. compare: a slider between the first two, such as then and now, taken from the same viewpoint.')
 
@@ -157,6 +158,10 @@ async function source(url?: string, base64?: string) {
 }
 
 /** Builds "a=?, b=?" for the fields that were actually sent. */
+function checkInline(kind: string, stopId: string | null | undefined, after?: number | null) {
+  if (after != null && (kind !== 'image' || !stopId)) throw new HttpError(400, "after_paragraph only belongs on a stop's photo")
+}
+
 function updates(fields: Record<string, unknown>) {
   const set = Object.entries(fields).filter(([, v]) => v !== undefined)
   return { sql: set.map(([k]) => `${k}=?`).join(', '), values: set.map(([, v]) => v), any: set.length > 0 }
@@ -178,7 +183,7 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
       (SELECT COUNT(*) FROM stops WHERE tour_id=d.id) AS detail_stops,
       COALESCE((SELECT id FROM media WHERE id=d.cover_media_id), (SELECT id FROM media WHERE tour_id=d.id AND kind='image' ORDER BY position LIMIT 1)) AS detail_cover
       FROM stops s LEFT JOIN tours d ON d.id=s.detail_tour_id WHERE s.tour_id=? ORDER BY s.position`).bind(tourId),
-    env.DB.prepare('SELECT id,stop_id,kind,mime,size,caption,credit,annotations,word_times,language FROM media WHERE tour_id=? ORDER BY position').bind(tourId),
+    env.DB.prepare('SELECT id,stop_id,kind,mime,size,caption,credit,annotations,word_times,language,after_paragraph FROM media WHERE tour_id=? ORDER BY position').bind(tourId),
     env.DB.prepare('SELECT language,content FROM translations WHERE tour_id=? ORDER BY language').bind(tourId),
   ])
   const t = tours.results[0]
@@ -381,11 +386,12 @@ export const ops: Op[] = [
   op('add_media', 'POST', '/v1/tours/{tour_id}/media',
     'Attach an image or voice note. Give either a public https url, which the server copies, or data_base64 for small files. For a file on your disk use create_upload instead. Max 25 MB; keep images near 2000 px wide and voice notes as mono MP3 or M4A so tours download quickly.', {
       tour_id: id('Tour'), stop_id: id('Stop').optional().describe('Stop to attach to. Leave out for the tour introduction.'), kind,
-      url: z.url().max(2000).optional(), data_base64: z.string().optional(), caption, credit, annotations, word_times: wordTimes, language: voiceLanguage,
+      url: z.url().max(2000).optional(), data_base64: z.string().optional(), caption, credit, annotations, word_times: wordTimes, language: voiceLanguage, after_paragraph: afterParagraph,
     }, async (ctx, { url, data_base64, ...m }) => {
       await requireEditor(ctx, m.tour_id)
       if (m.stop_id) await requireStop(ctx.env, m.tour_id, m.stop_id)
       checkAnnotations(m.kind, m.annotations)
+      checkInline(m.kind, m.stop_id, m.after_paragraph)
       await checkVoiceLanguage(ctx.env, m.tour_id, m.kind, m.language)
       await checkWordTimes(ctx.env, m.kind, m.stop_id, m.word_times, m.language)
       return storeMedia(ctx.env, m, await source(url, data_base64))
@@ -394,8 +400,8 @@ export const ops: Op[] = [
   op('add_photos', 'POST', '/v1/tours/{tour_id}/stops/{stop_id}/photos',
     'Add several photos to a stop at once and choose how they are laid out. They appear in the order given, after any the stop already has. Each needs a public https url, which the server copies, or data_base64. Lists any that failed, so you can replace just those.', {
       tour_id: id('Tour'), stop_id: id('Stop'), layout: photoLayout,
-      photos: z.array(z.strictObject({ url: z.url().max(2000).optional(), data_base64: z.string().optional(), caption, credit, annotations })).min(1).max(10)
-        .describe('annotations take the same form as in add_media'),
+      photos: z.array(z.strictObject({ url: z.url().max(2000).optional(), data_base64: z.string().optional(), caption, credit, annotations, after_paragraph: afterParagraph })).min(1).max(10)
+        .describe('annotations and after_paragraph take the same form as in add_media'),
     }, async (ctx, i) => {
       await requireEditor(ctx, i.tour_id)
       await requireStop(ctx.env, i.tour_id, i.stop_id)
@@ -415,13 +421,14 @@ export const ops: Op[] = [
       return { added, failed, stop: tour.stops.find((s: any) => s.id === i.stop_id) }
     }),
 
-  op('update_media', 'PATCH', '/v1/tours/{tour_id}/media/{media_id}', 'Change the caption, credit, annotations or word times of an image or voice note. Only the fields you send are changed. Sending annotations or word_times replaces them all; send [] to remove them.', {
-    tour_id: id('Tour'), media_id: id('Media'), caption, credit, annotations, word_times: wordTimes,
+  op('update_media', 'PATCH', '/v1/tours/{tour_id}/media/{media_id}', 'Change the caption, credit, annotations, place in the text or word times of an image or voice note. Only the fields you send are changed. Sending annotations or word_times replaces them all; send [] to remove them.', {
+    tour_id: id('Tour'), media_id: id('Media'), caption, credit, annotations, word_times: wordTimes, after_paragraph: afterParagraph,
   }, async (ctx, { tour_id, media_id, annotations, word_times, ...rest }) => {
     await requireEditor(ctx, tour_id)
     const m = await ctx.env.DB.prepare('SELECT kind,stop_id,language FROM media WHERE id=? AND tour_id=?').bind(media_id, tour_id).first<{ kind: string; stop_id: string | null; language: string }>()
     if (!m) throw new HttpError(404, 'Media not found in this tour')
     checkAnnotations(m.kind, annotations)
+    checkInline(m.kind, m.stop_id, rest.after_paragraph)
     await checkWordTimes(ctx.env, m.kind, m.stop_id, word_times, m.language)
     const u = updates({ ...rest, annotations: annotations && JSON.stringify(annotations), word_times: word_times && JSON.stringify(word_times) })
     if (u.any) await ctx.env.DB.batch([ctx.env.DB.prepare(`UPDATE media SET ${u.sql} WHERE id=?`).bind(...u.values, media_id), touch(ctx.env, tour_id)])
@@ -445,18 +452,19 @@ export const ops: Op[] = [
 
   op('create_upload', 'POST', '/v1/tours/{tour_id}/uploads',
     'Get a one-time link for uploading an image or voice note from disk. Then send the raw file: curl -T FILE "UPLOAD_URL". The link needs no key and lasts one hour.', {
-      tour_id: id('Tour'), stop_id: id('Stop').optional().describe('Stop to attach to. Leave out for the tour introduction.'), kind, caption, credit, annotations, word_times: wordTimes, language: voiceLanguage,
+      tour_id: id('Tour'), stop_id: id('Stop').optional().describe('Stop to attach to. Leave out for the tour introduction.'), kind, caption, credit, annotations, word_times: wordTimes, language: voiceLanguage, after_paragraph: afterParagraph,
     }, async (ctx, i) => {
       await requireEditor(ctx, i.tour_id)
       if (i.stop_id) await requireStop(ctx.env, i.tour_id, i.stop_id)
       checkAnnotations(i.kind, i.annotations)
+      checkInline(i.kind, i.stop_id, i.after_paragraph)
       await checkVoiceLanguage(ctx.env, i.tour_id, i.kind, i.language)
       await checkWordTimes(ctx.env, i.kind, i.stop_id, i.word_times, i.language)
       const token = randomId(40), now = Date.now()
       await ctx.env.DB.batch([
         ctx.env.DB.prepare('DELETE FROM uploads WHERE expires_at<?').bind(now),
-        ctx.env.DB.prepare('INSERT INTO uploads (hash,tour_id,stop_id,kind,caption,credit,annotations,word_times,language,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-          .bind(await sha256(token), i.tour_id, i.stop_id ?? null, i.kind, i.caption ?? '', i.credit ?? '', JSON.stringify(i.annotations ?? []), JSON.stringify(i.word_times ?? []), i.language ?? '', now + 3600_000),
+        ctx.env.DB.prepare('INSERT INTO uploads (hash,tour_id,stop_id,kind,caption,credit,annotations,word_times,language,after_paragraph,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(await sha256(token), i.tour_id, i.stop_id ?? null, i.kind, i.caption ?? '', i.credit ?? '', JSON.stringify(i.annotations ?? []), JSON.stringify(i.word_times ?? []), i.language ?? '', i.after_paragraph ?? null, now + 3600_000),
       ])
       return { method: 'PUT', upload_url: `${ctx.env.ORIGIN}/v1/uploads/${token}`, expires_at: now + 3600_000 }
     }),
