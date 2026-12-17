@@ -76,7 +76,7 @@ def builds(limit=200):
 
 
 def share(version, group):
-    """Add a build to a group of outside testers and submit it for Beta App Review, which it has to pass first."""
+    """Submit a build for Beta App Review, which it has to pass first, and add it to a group of outside testers."""
     app = app_id()
     _, found = call(f"/v1/builds?filter[app]={app}&filter[version]={version}")
     _, groups = call(f"/v1/apps/{app}/betaGroups?limit=200")
@@ -84,20 +84,22 @@ def share(version, group):
     gid = next((g["id"] for g in groups.get("data", []) if g["attributes"]["name"] == group), None)
     if not build or not gid:
         sys.exit(f"Can't find {'the group ' + group if build else 'build ' + version}")
-    waiting = False
-    # Apple can answer 404 for a new build for ten minutes or more after it finishes processing.
-    for attempt in range(40):
+    notes(app, build)
+    submit(build, version)
+    # Apple answers 404 when adding a build to a group until it has been submitted for review, and sometimes for a while after.
+    for attempt in range(20):
         if attempt:
             time.sleep(60)
-        # From the build's side: the group's side has started answering 404 for builds that exist.
         status, data = call(f"/v1/builds/{build}/relationships/betaGroups", "POST",
                             {"data": [{"type": "betaGroups", "id": gid}]})
         if status in (200, 204):
-            break
-    else:
-        sys.exit(f"Couldn't add build {version} to {group}: {status} {data}")
-    notes(app, build)
-    # Apple reviews one build of a version at a time, so a build may have to wait for the one before it.
+            return
+    sys.exit(f"Build {version} was submitted for review but couldn't be added to {group}: {status} {data}")
+
+
+def submit(build, version):
+    """Submits a build for Beta App Review. Apple reviews one build of a version at a time, so it may wait for the one before."""
+    waiting = False
     while True:
         _, detail = call(f"/v1/builds/{build}/buildBetaDetail")
         if detail["data"]["attributes"]["externalBuildState"] != "READY_FOR_BETA_SUBMISSION":
@@ -108,12 +110,11 @@ def share(version, group):
             return
         problem = " ".join(e.get("detail", "") for e in data.get("errors", []))
         if "already in beta review" not in problem:
-            sys.exit(f"Build {version} is in {group} but wasn't submitted for review: {problem}")
+            sys.exit(f"Build {version} wasn't submitted for review: {problem}")
         if not waiting:
             print(f"Build {version} will be submitted for review when the build before it has been reviewed.", flush=True)
             waiting = True
         time.sleep(600)
-
 
 def notes(app, build):
     """Copies the last build's notes for testers, which Apple requires, unless this build has its own."""
