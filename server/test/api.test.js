@@ -252,7 +252,7 @@ describe('accounts', () => {
   })
   it('creates and revokes agent keys, which cannot manage the account', async () => {
     const { data: k } = await call('POST', '/v1/agent-keys', aliceSession, { label: 'Claude' })
-    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(15)
+    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(17)
     expect((await call('GET', '/v1/agent-keys', k.key)).status).toBe(404)
     expect((await call('DELETE', '/v1/me', k.key)).status).toBe(404)
     await call('DELETE', `/v1/agent-keys/${k.id}`, aliceSession)
@@ -280,7 +280,7 @@ it('documents every operation', async () => {
   const text = await (await raw('GET', '/docs')).text()
   const { data: spec } = await call('GET', '/openapi.json')
   const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
-  expect(ids).toHaveLength(16)
+  expect(ids).toHaveLength(18)
   for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
 })
 
@@ -337,4 +337,36 @@ it("uses a tour's own map image", async () => {
   expect(html).toContain('<a class="mark" href="#stop-1" style="left:20%;top:75%" title="Hall">1</a>')
   expect(html.match(new RegExp(`/media/${plan}`, 'g'))).toHaveLength(1)
   expect((await call('PATCH', `/v1/tours/${t.id}`, alice, { map_media_id: '' })).data.map_media_id).toBeNull()
+})
+
+it('translates a tour, with voice notes in the new language', async () => {
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Bridge', language: 'en', summary: 'A walk.', stops: [{ ...stop('The bridge'), text: 'Look at the bridge.' }, stop('The river')] })
+  const [one, two] = t.stops
+  const png = btoa(String.fromCharCode(...PNG))
+  const { data: photo } = await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: one.id, kind: 'image', data_base64: png, caption: 'The arches' })
+  const path = `/v1/tours/${t.id}/translations/es`
+  expect((await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: one.id, kind: 'audio', data_base64: btoa(String.fromCharCode(...MP3)), language: 'es' })).status).toBe(404)
+  expect((await call('PUT', `/v1/tours/${t.id}/translations/en`, alice, { title: 'X', stops: [] })).status).toBe(400)
+  expect((await call('PUT', path, alice, { title: 'Puente', stops: [{ stop_id: 'nope', title: 'X' }] })).status).toBe(404)
+  const es = { title: 'El puente', summary: 'Un paseo.', stops: [{ stop_id: one.id, title: 'El puente', text: 'Mira el puente ahora.' }], captions: [{ media_id: photo.id, caption: 'Los arcos' }] }
+  const { data: translated } = await call('PUT', path, alice, es)
+  expect(translated.translations).toEqual([{ language: 'es', ...es }])
+  const { data: note } = await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: one.id, kind: 'audio', data_base64: btoa(String.fromCharCode(...MP3)), language: 'es', word_times: [0, 0.4, 0.8, 1.2] })
+  expect((await call('POST', `/v1/tours/${t.id}/media`, alice, { stop_id: one.id, kind: 'audio', data_base64: btoa(String.fromCharCode(...MP3)), language: 'es', word_times: [0, 1] })).status).toBe(400)
+  const { data: full } = await call('GET', `/v1/tours/${t.id}`, alice)
+  expect(full.stops[0].media.find(m => m.id === note.id)).toMatchObject({ language: 'es', word_times: [0, 0.4, 0.8, 1.2] })
+  const page = await (await raw('GET', `/t/${t.id}?lang=es`)).text()
+  expect(page).toContain('<html lang="es">')
+  expect(page).toContain('Mira el puente ahora.')
+  expect(page).toContain('Los arcos')
+  expect(page).toContain('The river') // not translated, so in the original
+  expect(page).toContain(`<a href="/t/${t.id}" hreflang="en">English</a> · <strong>Español</strong>`)
+  expect(page).toContain(`/media/${note.id}`)
+  const english = await (await raw('GET', `/t/${t.id}`)).text()
+  expect(english).not.toContain(`/media/${note.id}`)
+  expect(english).toContain(`<a href="/t/${t.id}?lang=es" hreflang="es">Español</a>`)
+  const { data: removed } = await call('DELETE', path, alice)
+  expect(removed.translations).toEqual([])
+  expect(removed.stops[0].media.map(m => m.id)).toEqual([photo.id])
+  expect(two.id).toBeTruthy()
 })

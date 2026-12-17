@@ -28,7 +28,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (path === '/.well-known/apple-app-site-association') {
       return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }] }] } })
     }
-    if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1])
+    if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1], new URL(req.url).searchParams.get('lang'))
     if ((m = path.match(/^\/media\/(\w+)$/))) return serveMedia(env, m[1], req)
   }
   if (req.method === 'PUT' && (m = path.match(/^\/v1\/uploads\/(\w+)$/))) return json(await receiveUpload(env, m[1], req))

@@ -33,6 +33,7 @@ h1,h2{font-weight:600;letter-spacing:-.01em}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
 .extra{margin-top:48px}.extra h3{font-size:1.05rem;margin:22px 0 0}.extra h3+p{margin-top:4px}
 .plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--accent);color:var(--bg)}
+.languages{margin:0 0 8px}.languages a{margin:0}
 .top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(min-width:960px){
@@ -68,8 +69,8 @@ export function readable(hex: string, dark: boolean) {
   }
 }
 
-const page = (title: string, body: string, head = '', accent: string | null = null) => new Response(
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}${accent ? `:root{--accent:${readable(accent, false)}}@media(prefers-color-scheme:dark){:root{--accent:${readable(accent, true)}}}` : ''}</style><main>${body}</main></html>`,
+const page = (title: string, body: string, head = '', accent: string | null = null, lang = 'en') => new Response(
+  `<!doctype html><html lang="${h(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}${accent ? `:root{--accent:${readable(accent, false)}}@media(prefers-color-scheme:dark){:root{--accent:${readable(accent, true)}}}` : ''}</style><main>${body}</main></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'", 'referrer-policy': 'no-referrer' } })
 
 /** The small part of Markdown that stops support. Input is escaped first. */
@@ -125,8 +126,38 @@ function planHtml(t: any) {
 const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
   <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
 
-export async function tourPage(env: Env, id: string) {
-  const t = await loadTour(env, id)
+/** A language's name in that language, such as "Español". */
+const languageName = (code: string) => {
+  const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
+  return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+}
+
+/** The tour in one of its translations, with the original words wherever the translation leaves something out. */
+export function translate(t: any, language: string | null) {
+  const x = t.translations.find((x: any) => x.language === language)
+  const voice = (m: any) => m.kind !== 'audio' || m.language === (x ? language : null)
+  const caption = (m: any) => ({ ...m, caption: x?.captions?.find((c: any) => c.media_id === m.id)?.caption ?? m.caption })
+  return {
+    ...t, title: x?.title ?? t.title, summary: x?.summary ?? t.summary, place: x?.place ?? t.place, tips: x?.tips ?? t.tips, restaurants: x?.restaurants ?? t.restaurants,
+    media: t.media.filter(voice).map(caption),
+    stops: t.stops.map((s: any) => {
+      const y = x?.stops.find((y: any) => y.stop_id === s.id)
+      return { ...s, title: y?.title ?? s.title, text: y?.text ?? s.text, directions: y?.directions ?? s.directions, media: s.media.filter(voice).map(caption) }
+    }),
+  }
+}
+
+function languagesHtml(t: any, current: string | null) {
+  if (!t.translations.length) return ''
+  const all = [{ code: null, name: t.language ? languageName(t.language) : 'Original' }, ...t.translations.map((x: any) => ({ code: x.language, name: languageName(x.language) }))]
+  return `<p class="soft languages">${all.map(l => l.code === current ? `<strong>${h(l.name)}</strong>`
+    : `<a href="/t/${t.id}${l.code ? `?lang=${encodeURIComponent(l.code)}` : ''}" hreflang="${h(l.code ?? t.language ?? '')}">${h(l.name)}</a>`).join(' · ')}</p>`
+}
+
+export async function tourPage(env: Env, id: string, lang: string | null = null) {
+  const original = await loadTour(env, id)
+  const language = original.translations.some(x => x.language === lang) ? lang : null
+  const t = translate(original, language)
   const cover = t.cover_media_id ? `/media/${t.cover_media_id}` : null
   const head = `<meta property="og:title" content="${h(t.title)}"><meta property="og:description" content="${h(t.summary.slice(0, 200))}">
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
@@ -134,11 +165,11 @@ export async function tourPage(env: Env, id: string) {
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id)
   return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
-    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
+    <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
       ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${restaurantsHtml(t.restaurants)}${creditsHtml(t)}`, head, t.accent_color)
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${restaurantsHtml(t.restaurants)}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>

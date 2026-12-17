@@ -20,7 +20,8 @@ export const INSTRUCTIONS = `Build self-guided audio tours that people follow on
 10. Send sources for the tour and for every stop: the pages you learned it from, with notes of the facts that didn't fit in the text. Visitors can ask the app questions, and it can only answer from the tour and these.
 11. Add tips for every tour: the advice a friend who knows the place would give before you set off, such as what to wear, when to go, tickets, and where to find toilets or shade. Only what's useful for this tour, usually three to six.
 12. For a tour in a town or city, add restaurants: three to eight places to eat or drink on or near the route, from a quick coffee to a proper meal, each with what to order and roughly what it costs. Check they're still open, and give coordinates.
-13. Call get_tour to check the result, then give the user share_url.
+13. Set language on the tour to the language it's written in. If the user wants it in other languages too, add each with set_translation, translating every stop, and give each stop a voice note in that language.
+14. Call get_tour to check the result, then give the user share_url.
 
 You can also edit tours other people made, unless the owner turned that off. The tour id is the last part of its share link.`
 
