@@ -32,6 +32,7 @@ h1,h2{font-weight:600;letter-spacing:-.01em}
 .inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
 .extra{margin-top:48px}.extra h3{font-size:1.05rem;margin:22px 0 0}.extra h3+p{margin-top:4px}
+.plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--accent);color:var(--bg)}
 .top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(min-width:960px){
@@ -51,6 +52,7 @@ main{max-width:1240px;padding:24px 40px 120px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
 .stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
+.plan .pic{width:100%}.plan img{max-height:none}
 .extra{max-width:720px;margin-top:72px;padding-top:56px;border-top:1px solid var(--line)}.intro .extra{margin-top:40px;padding-top:0;border:0}
 .grid{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid figure{padding:0}.grid figure:only-child{grid-column:1/-1}.feature{gap:16px}}
 @media(min-width:960px) and (pointer:fine){.btn{display:none}}
@@ -111,6 +113,15 @@ function restaurantsHtml(list: { name: string; note?: string; lat?: number; lng?
       r.url ? `<a href="${h(r.url)}" rel="noopener nofollow">Website</a>` : ''].filter(Boolean).join(' · ')}</p>`).join('')}</section>` : ''
 }
 
+/** The tour's own map image with a numbered mark for each stop on it. */
+function planHtml(t: any) {
+  const image = t.media.find((m: any) => m.id === t.map_media_id)
+  if (!image) return ''
+  const marks = t.stops.map((s: any, i: number) => s.map_x === null || s.map_y === null ? ''
+    : `<a class="mark" href="#stop-${i + 1}" style="left:${s.map_x * 100}%;top:${s.map_y * 100}%" title="${h(s.title)}">${i + 1}</a>`).join('')
+  return `<figure class="plan"><div class="pic"><img loading="lazy" src="/media/${image.id}" alt="Map of ${h(t.title)}">${marks}</div>${image.caption ? `<figcaption class="soft">${h(image.caption)}</figcaption>` : ''}</figure>`
+}
+
 const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
   <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
 
@@ -120,10 +131,10 @@ export async function tourPage(env: Env, id: string) {
   const head = `<meta property="og:title" content="${h(t.title)}"><meta property="og:description" content="${h(t.summary.slice(0, 200))}">
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
   const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
-  const intro = t.media.filter((m: any) => m.id !== t.cover_media_id)
+  const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id)
   return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
-    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}</div>
+    <div class="intro"><div><a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
       ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div>${photosHtml(s.media, s.photo_layout)}<div class="body">${audioHtml(s.media)}${prose(s.text)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}

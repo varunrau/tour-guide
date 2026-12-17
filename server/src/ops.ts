@@ -43,6 +43,15 @@ const restaurants = z.array(z.strictObject({
   url: z.string().max(2000).refine(isPublicPage, 'must be a public https address').optional().describe("The place's own website or menu"),
 })).max(15).optional().describe('Places to eat and drink on or near the route, shown as "Where to eat". Give coordinates so visitors can find them on a map. Only list places you have checked are open. Replaces the whole list; send [] to remove it.')
 
+const mapX = z.number().min(0).max(1).optional().describe("Where the stop is on the tour's map image, from 0 at the left edge to 1 at the right. Send with map_y. Open the image to place it; never guess.")
+const mapY = z.number().min(0).max(1).optional().describe("Where the stop is on the tour's map image, from 0 at the top to 1 at the bottom. Send with map_x.")
+const mapMediaId = z.string().max(40).optional().describe("An image of the tour's own map, such as a floor plan or site plan, used instead of the street map. Add it to the tour without a stop_id first, then give each stop map_x and map_y. It isn't shown among the photos. Send an empty string to go back to the street map.")
+
+/** A stop's place on the map image needs both numbers. */
+function checkMapPoint(s: { map_x?: number; map_y?: number }) {
+  if ((s.map_x === undefined) !== (s.map_y === undefined)) throw new HttpError(400, 'Send map_x and map_y together')
+}
+
 const stopFields = {
   title: z.string().min(1).max(200),
   text: z.string().max(20000).optional().describe('What to tell the visitor here. Markdown bold, italics and links work; separate paragraphs with blank lines. The app narrates this in English if the stop has no voice note, so write it to be spoken.'),
@@ -51,6 +60,7 @@ const stopFields = {
   detail_tour_id: z.string().max(40).optional().describe('Id of another tour that goes into this stop in detail, which the visitor can take or skip: the rooms of a building, or the parts of one painting. Send an empty string to remove it.'),
   sources,
   lat, lng,
+  map_x: mapX, map_y: mapY,
 }
 const stopInput = z.object(stopFields)
 
@@ -105,8 +115,8 @@ async function checkWordTimes(env: Env, kind: string, stopId: string | null | un
 
 /** One statement however many stops there are, since D1 limits queries per request. */
 const insertStops = (env: Env, tourId: string, stops: z.infer<typeof stopInput>[], after: number) =>
-  env.DB.prepare(`INSERT INTO stops (id,tour_id,position,title,text,directions,photo_layout,detail_tour_id,sources,lat,lng)
-    SELECT value->>'id', ?1, ?2 + key + 1, value->>'title', value->>'text', value->>'directions', value->>'photo_layout', NULLIF(value->>'detail_tour_id',''), value->'sources', value->>'lat', value->>'lng' FROM json_each(?3)`)
+  env.DB.prepare(`INSERT INTO stops (id,tour_id,position,title,text,directions,photo_layout,detail_tour_id,sources,lat,lng,map_x,map_y)
+    SELECT value->>'id', ?1, ?2 + key + 1, value->>'title', value->>'text', value->>'directions', value->>'photo_layout', NULLIF(value->>'detail_tour_id',''), value->'sources', value->>'lat', value->>'lng', value->>'map_x', value->>'map_y' FROM json_each(?3)`)
     .bind(tourId, after, JSON.stringify(stops.map(s => ({ text: '', directions: '', photo_layout: 'carousel', sources: [], ...s, id: randomId() }))))
 
 const deleteFiles = (env: Env, ids: { id: string }[]) => Promise.all(ids.map(m => env.MEDIA.delete(`media/${m.id}`)))
@@ -137,7 +147,7 @@ export interface Source { title: string; url: string; notes?: string }
 export async function loadTour(env: Env, tourId: string, userId?: string) {
   const [tours, stops, media] = await env.DB.batch<any>([
     env.DB.prepare('SELECT t.*, u.name AS author FROM tours t JOIN users u ON u.id=t.owner_id WHERE t.id=?').bind(tourId),
-    env.DB.prepare(`SELECT s.id,s.title,s.text,s.directions,s.photo_layout,s.sources,s.lat,s.lng,d.id AS detail_id,d.title AS detail_title,
+    env.DB.prepare(`SELECT s.id,s.title,s.text,s.directions,s.photo_layout,s.sources,s.lat,s.lng,s.map_x,s.map_y,d.id AS detail_id,d.title AS detail_title,
       (SELECT COUNT(*) FROM stops WHERE tour_id=d.id) AS detail_stops,
       COALESCE((SELECT id FROM media WHERE id=d.cover_media_id), (SELECT id FROM media WHERE tour_id=d.id AND kind='image' ORDER BY position LIMIT 1)) AS detail_cover
       FROM stops s LEFT JOIN tours d ON d.id=s.detail_tour_id WHERE s.tour_id=? ORDER BY s.position`).bind(tourId),
@@ -151,13 +161,15 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
     // Times made for an earlier version of the text no longer fit it.
     return { ...m, annotations: JSON.parse(m.annotations), word_times: times.length && times.length === words.get(m.stop_id) ? times : null, url: `${env.ORIGIN}/media/${m.id}` }
   })
-  const firstImage = files.find((m: any) => m.kind === 'image')?.id ?? null
+  const map = files.some((m: any) => m.id === t.map_media_id && m.kind === 'image' && !m.stop_id) ? t.map_media_id as string : null
+  const firstImage = files.find((m: any) => m.kind === 'image' && m.id !== map)?.id ?? null
   return {
     id: t.id as string, title: t.title as string, summary: t.summary as string, place: t.place as string,
     author: t.author as string | null, revision: t.revision as number, updated_at: t.updated_at as number,
     is_owner: t.owner_id === userId, anyone_can_edit: !!t.anyone_can_edit, share_url: `${env.ORIGIN}/t/${t.id}`,
     cover_media_id: (files.some((m: any) => m.id === t.cover_media_id) ? t.cover_media_id : firstImage) as string | null,
     accent_color: (t.accent_color || null) as string | null,
+    map_media_id: map,
     sources: JSON.parse(t.sources) as Source[],
     tips: JSON.parse(t.tips) as { title: string; text: string }[],
     restaurants: JSON.parse(t.restaurants) as { name: string; note?: string; lat?: number; lng?: number; url?: string }[],
@@ -200,6 +212,7 @@ export const ops: Op[] = [
       anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
     }, async ({ env, userId }, i) => {
       const tourId = randomId(), now = Date.now()
+      for (const stop of i.stops ?? []) checkMapPoint(stop)
       await checkDetailTours(env, null, (i.stops ?? []).map(s => s.detail_tour_id))
       await env.DB.batch([
         env.DB.prepare('INSERT INTO tours (id,owner_id,title,summary,place,accent_color,sources,tips,restaurants,anyone_can_edit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -212,6 +225,7 @@ export const ops: Op[] = [
   op('update_tour', 'PATCH', '/v1/tours/{tour_id}', 'Change a tour. Only the fields you send are changed.', {
     tour_id: id('Tour'), title: z.string().min(1).max(200).optional(), summary: z.string().max(5000).optional(),
     place: z.string().max(200).optional(), cover_media_id: id('Image').optional().describe('Image to use as the cover. Defaults to the first image.'),
+    map_media_id: mapMediaId,
     accent_color: accentColor,
     sources, tips, restaurants,
     anyone_can_edit: z.boolean().optional().describe('Whether other people can edit this tour. On by default. Only the owner can change it.'),
@@ -222,6 +236,10 @@ export const ops: Op[] = [
     if (fields.cover_media_id && !await ctx.env.DB.prepare("SELECT 1 FROM media WHERE id=? AND tour_id=? AND kind='image'").bind(fields.cover_media_id, tour_id).first()) {
       throw new HttpError(404, 'That image is not in this tour')
     }
+    if (fields.map_media_id && !await ctx.env.DB.prepare("SELECT 1 FROM media WHERE id=? AND tour_id=? AND kind='image' AND stop_id IS NULL").bind(fields.map_media_id, tour_id).first()) {
+      throw new HttpError(404, "map_media_id: that image isn't in this tour, or belongs to a stop. Add it without a stop_id.")
+    }
+    if (fields.map_media_id === '') (fields as any).map_media_id = null
     const u = updates(fields)
     if (u.any) await ctx.env.DB.batch([ctx.env.DB.prepare(`UPDATE tours SET ${u.sql} WHERE id=?`).bind(...u.values, tour_id), touch(ctx.env, tour_id)])
     return loadTour(ctx.env, tour_id, ctx.userId)
@@ -242,6 +260,7 @@ export const ops: Op[] = [
     await requireEditor(ctx, i.tour_id)
     const at = await ctx.env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(MAX(position),0) AS last FROM stops WHERE tour_id=?').bind(i.tour_id).first<{ n: number; last: number }>()
     if (at!.n + i.stops.length > MAX_STOPS) throw new HttpError(400, `A tour can have at most ${MAX_STOPS} stops`)
+    for (const stop of i.stops) checkMapPoint(stop)
     await checkDetailTours(ctx.env, i.tour_id, i.stops.map(s => s.detail_tour_id))
     await ctx.env.DB.batch([insertStops(ctx.env, i.tour_id, i.stops, at!.last), touch(ctx.env, i.tour_id)])
     return loadTour(ctx.env, i.tour_id, ctx.userId)
@@ -250,7 +269,9 @@ export const ops: Op[] = [
   op('update_stop', 'PATCH', '/v1/tours/{tour_id}/stops/{stop_id}', 'Change a stop. Only the fields you send are changed.', {
     tour_id: id('Tour'), stop_id: id('Stop'), title: stopFields.title.optional(), text: stopFields.text,
     directions: stopFields.directions, photo_layout: photoLayout, detail_tour_id: stopFields.detail_tour_id, sources, lat: lat.optional(), lng: lng.optional(),
+    map_x: mapX, map_y: mapY,
   }, async (ctx, { tour_id, stop_id, ...fields }) => {
+    checkMapPoint(fields)
     await requireEditor(ctx, tour_id)
     await requireStop(ctx.env, tour_id, stop_id)
     await checkDetailTours(ctx.env, tour_id, [fields.detail_tour_id])
