@@ -178,7 +178,7 @@ private struct StopPage: View {
                 if showsPhotos, !stop.gallery.isEmpty { StopPhotos(stop: stop, tourID: tourID) }
                 HStack(alignment: .top, spacing: 12) {
                     StopBadge(number: number, size: 38)
-                    Text(stop.title).font(.title.bold())
+                    Text(stop.title).font(.title.weight(.heavy))
                 }
                 if !stop.directions.isEmpty {
                     Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }
@@ -317,7 +317,7 @@ private struct PlayerBar: View {
                 .accessibilityLabel("Playback speed")
                 .accessibilityValue(speed(audio.rate))
             }
-            .font(.caption).fontDesign(.default).monospacedDigit().foregroundStyle(.secondary)
+            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             HStack(spacing: 44) {
                 Button("Previous stop", systemImage: "backward.end.fill") { go(-1) }.disabled(index == 0)
                 Button { audio.toggle() } label: {

@@ -6,7 +6,7 @@ struct TipsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Before you go").font(.title2.bold())
+            Text("Before you go").font(.title2.weight(.heavy))
             ForEach(tips, id: \.self) { tip in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tip.title).font(.headline)
@@ -25,7 +25,7 @@ struct RestaurantsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Where to eat").font(.title2.bold()).padding(.bottom, 6)
+            Text("Where to eat").font(.title2.weight(.heavy)).padding(.bottom, 6)
             ForEach(restaurants, id: \.self) { place in
                 Button { if let link = place.link { openURL(link) } } label: {
                     HStack(alignment: .top, spacing: 14) {

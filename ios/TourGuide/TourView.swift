@@ -62,7 +62,7 @@ struct TourView: View {
                 .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
                 .overlay { PhotoScrim() }
                 .overlay(alignment: .bottomLeading) {
-                    Text(preview.title).font(.largeTitle.bold()).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                    Text(preview.title).font(.largeTitle.weight(.heavy)).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing)
                 }
                 .padding(.leading, -insets.leading).padding(.trailing, -insets.trailing).padding(.top, -insets.top)
             ProgressView()
@@ -143,7 +143,7 @@ struct TourView: View {
 
     private func heading(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(tour.title).font(.largeTitle.bold())
+            Text(tour.title).font(.largeTitle.weight(.heavy))
             Text([tour.place, tour.author.map { "by \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline).opacity(0.85)
         }
     }
@@ -241,7 +241,7 @@ struct TourView: View {
 
     private func stops(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Stops").font(.title2.bold()).padding(.bottom, 6)
+            Text("Stops").font(.title2.weight(.heavy)).padding(.bottom, 6)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {

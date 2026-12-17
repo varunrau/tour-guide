@@ -12,24 +12,21 @@ struct TourGuideApp: App {
         if let token = ProcessInfo.processInfo.environment["TG_SESSION"] { Keychain.token = token.isEmpty ? nil : token }
         #endif
         _store = State(initialValue: Store())
-        useSerifTitles()
+        useBoldTitles()
     }
 
-    /// Navigation titles don't follow fontDesign.
-    private func useSerifTitles() {
-        func serif(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
-            let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
-            let plain = UIFont.systemFont(ofSize: size, weight: weight)
-            return plain.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? plain
+    /// Navigation titles as heavy as the rest of the app's.
+    private func useBoldTitles() {
+        func font(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
+            UIFont.systemFont(ofSize: UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize, weight: weight)
         }
-        UINavigationBar.appearance().largeTitleTextAttributes = [.font: serif(.largeTitle, .bold)]
-        UINavigationBar.appearance().titleTextAttributes = [.font: serif(.headline, .semibold)]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font(.largeTitle, .heavy)]
+        UINavigationBar.appearance().titleTextAttributes = [.font: font(.headline, .bold)]
     }
 
     var body: some Scene {
         WindowGroup {
             LibraryView()
-                .fontDesign(.serif)
                 .environment(store)
                 .environment(audio)
                 .onChange(of: phase) { if phase == .active { Task { await store.updateOnWiFi() } } }

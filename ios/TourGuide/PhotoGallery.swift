@@ -142,7 +142,7 @@ struct PhotoGallery: View {
             MediaImage(url: store.url(for: photo, in: tourID), shape: shape, points: photo.points)
                 .overlay {
                     if hidden > 0 {
-                        Color.black.opacity(0.5).overlay { Text("+\(hidden)").font(.title2.bold()).foregroundStyle(.white) }
+                        Color.black.opacity(0.5).overlay { Text("+\(hidden)").font(.title2.weight(.heavy)).foregroundStyle(.white) }
                     }
                 }
                 .clipShape(.rect(cornerRadius: 20))
