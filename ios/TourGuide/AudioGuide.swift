@@ -20,6 +20,16 @@ final class AudioGuide {
     private(set) var word: Int?
     /// Whether the recording is the stop's text read aloud, as far as can be told before it's loaded.
     var canFollow: Bool { tracks.count == 1 && !text.words.isEmpty && !cannotFollow }
+    /// How fast to play, remembered between launches.
+    var rate: Float = UserDefaults.standard.object(forKey: "playbackRate") as? Float ?? 1 {
+        didSet {
+            UserDefaults.standard.set(rate, forKey: "playbackRate")
+            player.defaultRate = rate
+            if isPlaying { player.rate = rate }
+            publish()
+        }
+    }
+    static let rates: [Float] = [0.75, 1, 1.25, 1.5, 2]
     /// Set by the stop screen so the lock screen's arrows can change stops.
     var onSkip: ((Int) -> Void)?
 
@@ -40,6 +50,7 @@ final class AudioGuide {
     private var interruptionObserver: NSObjectProtocol?
 
     init() {
+        player.defaultRate = rate
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(time.seconds) }
         }
@@ -215,7 +226,8 @@ final class AudioGuide {
             MPMediaItemPropertyArtist: subtitle,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(rate) : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(rate),
         ]
     }
 
@@ -235,5 +247,11 @@ final class AudioGuide {
         on(center.changePlaybackPositionCommand) { guide, position in guide.seek(to: position) }
         on(center.nextTrackCommand) { guide, _ in guide.onSkip?(1) }
         on(center.previousTrackCommand) { guide, _ in guide.onSkip?(-1) }
+        center.changePlaybackRateCommand.supportedPlaybackRates = Self.rates.map { NSNumber(value: $0) }
+        center.changePlaybackRateCommand.addTarget { @Sendable [weak self] event in
+            let rate = (event as? MPChangePlaybackRateCommandEvent)?.playbackRate ?? 1
+            Task { @MainActor [weak self] in self?.rate = rate }
+            return .success
+        }
     }
 }

@@ -45,6 +45,29 @@ nonisolated struct Source: Codable, Hashable, Sendable {
     var notes: String?
 }
 
+/// Advice for the visitor before they set off, such as what to wear.
+nonisolated struct Tip: Codable, Hashable, Sendable {
+    let title: String
+    let text: String
+}
+
+/// A place to eat or drink on or near the route.
+nonisolated struct Restaurant: Codable, Hashable, Sendable {
+    let name: String
+    var note: String?
+    var lat: Double?
+    var lng: Double?
+    var url: URL?
+
+    /// Apple Maps at the place, or failing that its website.
+    var link: URL? {
+        guard let lat, let lng else { return url }
+        var maps = URLComponents(string: "https://maps.apple.com/")!
+        maps.queryItems = [.init(name: "ll", value: "\(lat),\(lng)"), .init(name: "q", value: name)]
+        return maps.url
+    }
+}
+
 /// A tour inside a stop, as much as is needed to offer it.
 nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
     let id: String
@@ -91,6 +114,9 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     /// "#RRGGBB", chosen by whoever made the tour.
     var accentColor: String?
     var sources: [Source]?
+    /// Missing from tours downloaded by older versions of the app.
+    var tips: [Tip]?
+    var restaurants: [Restaurant]?
     let media: [Media]
     let stops: [Stop]
 
@@ -104,6 +130,8 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
         return stops.count > 1 && stops.allSatisfy { here.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) < 10 }
     }
     var cover: Media? { allMedia.first { $0.id == coverMediaId } }
+    /// "Seville" from "Seville, Spain", for headings such as the weather's.
+    var placeName: String { place.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 } ?? title }
     var downloadSize: Int { allMedia.reduce(0) { $0 + $1.size } }
     var listing: Listing {
         Listing(id: id, title: title, place: place, author: author, revision: revision, isOwner: isOwner,

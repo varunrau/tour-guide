@@ -17,6 +17,10 @@ A stop can open another tour that covers it in detail, such as a tour of one pai
 
 As a voice note plays, each word fills in as it's spoken and the page scrolls to keep up. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
 
+A tour can have tips for before you set off, such as what to wear and when to go, and a list of places to eat on or near the route, each of which opens in Maps. The tour page shows the weather where the tour starts, from [Open-Meteo](https://open-meteo.com), and tapping it shows the next day hour by hour and the week ahead. It's sent the tour's location, never the visitor's.
+
+Voice notes and narration can play at 0.75× to 2× speed, from the player or the lock screen.
+
 On an iPhone Duo's inner screen, photos are on the left and the text is on the right, clear of the fold.
 
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.

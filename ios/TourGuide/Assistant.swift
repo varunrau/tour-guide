@@ -184,6 +184,8 @@ nonisolated struct Ranking {
         for tour in [tour] + inside {
             result += Self.chunks(tour.summary).map { Passage(text: $0, origin: .tour(tour.title)) }
             result += notes(tour.sources)
+            result += (tour.tips ?? []).map { Passage(text: "\($0.title): \($0.text)", origin: .tour(tour.title)) }
+            result += (tour.restaurants ?? []).map { Passage(text: "A place to eat: \($0.name). \($0.note ?? "")", origin: .tour(tour.title)) }
             for (i, stop) in tour.stops.enumerated() {
                 let origin = Passage.Origin.stop(tour: tour.id, number: i + 1, title: stop.title)
                 if !stop.directions.isEmpty { result.append(Passage(text: "\(i == 0 ? "How to find" : "How to get from stop \(i) to") stop \(i + 1), \(stop.title): \(stop.directions)", origin: origin)) }

@@ -163,3 +163,6 @@ extension View {
 func clock(_ seconds: Double) -> String {
     Duration.seconds(max(0, seconds.isFinite ? seconds : 0)).formatted(.time(pattern: .minuteSecond))
 }
+
+/// "1.25×", or "1×" for a whole number.
+func speed(_ rate: Float) -> String { "\(rate.formatted(.number.precision(.fractionLength(0...2))))×" }

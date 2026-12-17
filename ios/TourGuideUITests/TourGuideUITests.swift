@@ -37,14 +37,39 @@ final class TourGuideUITests: XCTestCase {
         }
         XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
         XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
+        let weather = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Weather in London'")).firstMatch
+        XCTAssert(weather.waitForExistence(timeout: 15))
+        weather.tap()
+        XCTAssert(app.navigationBars["Weather in London"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("02d-forecast")
+        app.navigationBars["Weather in London"].buttons["Done"].tap()
+        sleep(1)
         app.swipeUp()
         sleep(2)
         shot("03-stops")
+        XCTAssert(app.staticTexts["Before you go"].exists)
+        while !app.staticTexts["Where to eat"].isHittable { app.swipeUp() }
+        app.swipeUp()
+        sleep(1)
+        shot("03b-where-to-eat")
         // Pulling down again from the top would close the tour.
         while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
 
         app.buttons["Start Tour"].tap()
         XCTAssert(app.buttons["Play"].waitForExistence(timeout: 5))
+        // At double speed the 35-second recording is over in under 20. Changed before playing, because
+        // taps wait for the screen to settle, which it doesn't while the words are being followed.
+        app.buttons["Playback speed"].tap()
+        app.buttons["2×"].tap()
+        XCTAssertEqual(app.buttons["Playback speed"].value as? String, "2×")
+        app.buttons["Play"].tap()
+        let started = Date()
+        XCTAssert(app.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Play"].waitForExistence(timeout: 40))
+        XCTAssertLessThan(Date().timeIntervalSince(started), 28, "Double speed should finish well before the recording's 35 seconds")
+        app.buttons["Playback speed"].tap()
+        app.buttons["1×"].tap()
         app.buttons["Play"].tap()
         XCTAssert(app.buttons["Pause"].waitForExistence(timeout: 10))
         XCTAssert(app.staticTexts["0:03"].waitForExistence(timeout: 15), "The voice note should be advancing")

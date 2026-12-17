@@ -304,6 +304,16 @@ private struct PlayerBar: View {
                 .disabled(audio.duration == 0)
                 .accessibilityLabel("Position")
                 Text(audio.duration > 0 ? clock(audio.duration) : "–:––")
+                Menu {
+                    Picker("Speed", selection: Binding { audio.rate } set: { audio.rate = $0 }) {
+                        ForEach(AudioGuide.rates, id: \.self) { Text(speed($0)).tag($0) }
+                    }
+                } label: {
+                    Text(speed(audio.rate)).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+                        .padding(.horizontal, 8).padding(.vertical, 4).background(.fill.tertiary, in: .capsule)
+                }
+                .accessibilityLabel("Playback speed")
+                .accessibilityValue(speed(audio.rate))
             }
             .font(.caption).fontDesign(.default).monospacedDigit().foregroundStyle(.secondary)
             HStack(spacing: 44) {

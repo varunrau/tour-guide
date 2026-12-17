@@ -4,6 +4,17 @@ import Testing
 @testable import TourGuide
 
 struct TourGuideTests {
+    @Test func namesSpeeds() {
+        #expect(AudioGuide.rates.map(speed) == ["0.75×", "1×", "1.25×", "1.5×", "2×"])
+    }
+
+    @Test func readsTheWeek() async throws {
+        let forecast = try await Forecast.load(at: .init(latitude: 51.503, longitude: -0.134))
+        #expect(forecast.timezone == "Europe/London")
+        #expect(forecast.daily.time.count == 7 && forecast.hourly.time.count == 7 * 24)
+        #expect(Conditions(code: 0, isDay: false).symbol == "moon.stars.fill" && Conditions(code: 95).name == "Thunderstorms")
+    }
+
     @Test func readsOnlyTourLinks() throws {
         func id(_ s: String) -> String? { tourID(from: URL(string: s)!) }
         #expect(id("https://tours.varunrau.com/t/abc123") == "abc123")

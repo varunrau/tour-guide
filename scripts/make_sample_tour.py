@@ -48,10 +48,24 @@ STOPS = [
 ]
 
 
+TIPS = [
+    {"title": "When to go", "text": "Changing the Guard starts at 11:00, usually on Mondays, Wednesdays and Fridays, and is cancelled in heavy rain. Check the Household Division’s calendar, and get to the railings by 10:15 for a good view."},
+    {"title": "What to wear", "text": "Comfortable shoes: the park paths are gravel and you’ll stand a while at the gates. Bring a layer and an umbrella, as there’s little shelter."},
+    {"title": "Tickets", "text": "This walk is free and stays outside. The State Rooms open to visitors only in summer, and the King’s Gallery and Royal Mews need tickets, which are cheaper booked online."},
+    {"title": "Crowds", "text": "The crowd at the gates is thick at the Changing the Guard, and pickpockets work it. Keep your bag in front of you."},
+]
+
+RESTAURANTS = [
+    {"name": "St James’s Cafe", "note": "The glass-fronted café by the lake, once called Inn the Park. Coffee, cakes and simple lunches with a view of the water. Mid-priced.", "lat": 51.5033, "lng": -0.1305},
+    {"name": "Buckingham Arms", "note": "A Young’s pub on Petty France, a few minutes from the Victoria Memorial. Traditional pub food and their ales; the Sunday roast is popular. Pub prices.", "lat": 51.4992, "lng": -0.1350},
+    {"name": "The Goring", "note": "A grand family-run hotel behind the Royal Mews, known for its afternoon tea. Expensive, smart dress, and book ahead.", "lat": 51.4979, "lng": -0.1457, "url": "https://www.thegoring.com/"},
+]
+
+
 def main():
     tour = tool("create_tour", title="Buckingham Palace", place="London, England",
         summary="A gentle walk of about two thirds of a mile, from the lake in St James’s Park to the royal stables. It stays outside the gates, so you don’t need a ticket. Allow about an hour.",
-        anyone_can_edit=False,
+        anyone_can_edit=False, tips=TIPS, restaurants=RESTAURANTS,
         stops=[{k: s[k] for k in ("title", "text", "directions", "lat", "lng")} for s in STOPS])
     for made, s in zip(tour["stops"], STOPS):
         tool("add_media", tour_id=tour["id"], stop_id=made["id"], kind="image", caption=s["caption"], credit=s["credit"],
