@@ -32,7 +32,7 @@ const isPublicPage = (s: string) => {
 }
 const sources = z.array(z.strictObject({
   title: z.string().min(1).max(200), url: z.string().max(2000).refine(isPublicPage, 'must be a public https address'), notes: z.string().max(4000).optional(),
-})).max(20).optional().describe("Web pages the facts come from. Visitors can ask the app's assistant questions, and it answers from the tour, these notes and, with a connection, the pages themselves. title names the page and its publisher. notes holds facts from the page in your own words that a curious visitor might ask about and the text leaves out: names, dates, sizes, costs, materials, how something was made. Write short, complete sentences, because the notes also work offline. Only list pages you have read, and prefer ones that open without a login. Replaces the whole list; send [] to remove it.")
+})).max(20).optional().describe("Web pages the facts come from. title names the page and its publisher. notes holds facts from the page in your own words that a curious visitor might ask about and the text leaves out: names, dates, sizes, costs, materials, how something was made. Write short, complete sentences. Only list pages you have read, and prefer ones that open without a login. Replaces the whole list; send [] to remove it.")
 
 const tips = z.array(z.strictObject({
   title: z.string().min(1).max(80), text: z.string().min(1).max(1500),

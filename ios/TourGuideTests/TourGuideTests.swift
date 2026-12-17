@@ -1,4 +1,3 @@
-import FoundationModels
 import AVFoundation
 import Testing
 @testable import TourGuide
@@ -222,43 +221,8 @@ struct TourGuideTests {
         #expect(store.downloaded.isEmpty)
     }
 
-    @Test func readsWebPages() {
-        let html = #"""
-            <!DOCTYPE html><html><head><title>T</title><style>p{}</style><script>if (a<b) {"</p>"}</script></head><body><nav>Menu</nav>
-            <h2>Opening hours</h2><table><tr><td>Monday</td><td data-x="a > b">9:00 &ndash; 15:00</td></tr></table>
-            <p>It cost &euro;16 &amp; was <b>caf&#233;</b>-like.<sup>[1]</sup></p></body></html>
-            """#
-        let text = WebPage.paragraphs(html: html).joined(separator: "\n")
-        #expect(text.contains("Opening hours; Monday 9:00 – 15:00"))
-        #expect(text.contains("It cost €16 & was café -like."))
-        #expect(!text.contains("Menu") && !text.contains("<") && !text.contains("a > b"))
-        let long = WebPage.paragraphs(html: "<p>" + String(repeating: "This is a sentence about a tower. ", count: 100) + "</p>")
-        #expect(long.count > 4 && long.allSatisfy { $0.count < 900 })
-    }
 
-    @Test func findsWhatAQuestionIsAbout() {
-        let passages = ["The tower was designed by Ana Ruiz.", "Lunch is served at noon in the café.", "El jardín tiene naranjos."].map { Passage(text: $0, origin: .tour("T")) }
-        let ranking = Ranking(passages)
-        #expect(ranking.best(for: "Who was the designer?", characters: 100).map(\.text) == [passages[0].text])
-        #expect(ranking.best(for: "jardin", characters: 100).map(\.text) == [passages[2].text])
-        #expect(ranking.best(for: "jardin", characters: 5).isEmpty)
-        #expect(ranking.best(for: "jardin", characters: 100) { $0 == 1 }.count == 2)
-    }
 
-    /// Needs Apple Intelligence on the Mac that runs the simulator.
-    @Test(.enabled(if: SystemLanguageModel.default.isAvailable)) func answersFromTheTourAndItsSources() async throws {
-        let store = Store(root: URL.temporaryDirectory.appending(path: UUID().uuidString), token: nil)
-        try await store.load(API.sampleTourID)
-        let tour = try #require(store.tours[API.sampleTourID])
-        #expect(tour.stops.allSatisfy { $0.sources?.isEmpty == false })
-        let pelicans = try await Assistant(tour: tour, stop: tour.stops[0], isOnline: false).answer("Who gave the park its first pelicans?")
-        #expect(pelicans.text.contains("Russia"))
-        guard case .stop(_, 1, _) = pelicans.origins.first else { Issue.record("It should credit the stop"); return }
-        let coach = try await Assistant(tour: tour, stop: tour.stops[5], isOnline: false).answer("Who painted the gold coach?")
-        #expect(coach.text.contains("Cipriani")) // only in the notes
-        let unknown = try await Assistant(tour: tour, stop: tour.stops[0], isOnline: false).answer("What is the capital of Mongolia?")
-        #expect(!unknown.isKnown && unknown.opened.isEmpty)
-    }
 
     @Test func limitsMapTilesForLargeTours() {
         func stop(_ lat: Double, _ lng: Double) -> Stop { Stop(id: "", title: "", text: "", directions: "", lat: lat, lng: lng, media: []) }
