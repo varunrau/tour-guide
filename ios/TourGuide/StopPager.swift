@@ -259,7 +259,7 @@ private struct PlayerBar: View {
         VStack(spacing: 8) {
             if let inside {
                 Button { goInside(inside) } label: {
-                    Label("Go deeper · \(inside.length)", systemImage: "plus.magnifyingglass").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text("Go deeper · \(inside.length)").font(.subheadline.weight(.semibold)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 30)
                 }
                 .buttonStyle(.bordered).buttonBorderShape(.capsule)

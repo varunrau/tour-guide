@@ -9,6 +9,7 @@ struct MapScreen: View {
     @State private var selection: String?
     @State private var playing: TourView.StopSelection?
     @State private var location = LocationPermission()
+    @State private var tracking = MKUserTrackingMode.none
     /// The tour's own map image rather than the streets, when it has one.
     @State private var showsPlan = true
     @Namespace private var pictures
@@ -23,7 +24,7 @@ struct MapScreen: View {
                         PlanPins(stops: tour.stops, selection: selection) { id in withAnimation { selection = id } }
                     }
                 } else {
-                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, selection: $selection)
+                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, tracking: $tracking, selection: $selection)
                         .ignoresSafeArea()
                         .onAppear { location.request() } // a map image can't show where you are
                 }
@@ -34,6 +35,11 @@ struct MapScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+                // In the toolbar rather than on the map, so it sits with Close: beside it on most phones,
+                // and under it on an iPhone Duo, where the toolbar runs down the side.
+                if plan == nil {
+                    ToolbarItem(placement: .topBarTrailing) { locationButton }
+                }
                 // A tour with its own map can still cover several streets, as at a palace and its gardens.
                 if tour.mapImage != nil, !tour.isInOnePlace {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -47,6 +53,20 @@ struct MapScreen: View {
                     .navigationTransition(.zoom(sourceID: "card", in: pictures))
             }
         }
+    }
+
+    /// Like Maps: off, then following you, then turning with you as well.
+    private var locationButton: some View {
+        let (label, icon): (String, String) = switch tracking {
+        case .follow: ("Follow with heading", "location.fill")
+        case .followWithHeading: ("Stop following", "location.north.line.fill")
+        default: ("Show my location", "location")
+        }
+        return Button(label, systemImage: icon) {
+            if !location.granted { location.request() }
+            tracking = switch tracking { case .none: .follow; case .follow: .followWithHeading; default: .none }
+        }
+        .contentTransition(.symbolEffect(.replace))
     }
 
     /// A card for each stop, side by side: swiping to one picks its pin, and picking a pin brings its card.
@@ -74,9 +94,17 @@ struct MapScreen: View {
         Button { playing = .init(id: stop.id) } label: {
             HStack(spacing: 14) {
                 StopBadge(number: number)
-                VStack(alignment: .leading) {
-                    Text(stop.title).font(.headline)
-                    Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                // Every card keeps room for two lines of each, so they're all one height as you swipe.
+                ZStack(alignment: .leading) {
+                    VStack {
+                        Text(verbatim: " ").font(.headline).lineLimit(2, reservesSpace: true)
+                        Text(verbatim: " ").font(.subheadline).lineLimit(2, reservesSpace: true)
+                    }
+                    .hidden()
+                    VStack(alignment: .leading) {
+                        Text(stop.title).font(.headline).lineLimit(2)
+                        Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
@@ -148,6 +176,8 @@ struct TourMap: UIViewRepresentable {
     let interactive: Bool
     let accent: UIColor
     var showsUser = false
+    /// Whether the map follows you, set by the location button in the toolbar.
+    var tracking: Binding<MKUserTrackingMode> = .constant(.none)
     @Binding var selection: String?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -159,18 +189,6 @@ struct TourMap: UIViewRepresentable {
         map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
         map.isPitchEnabled = false
         map.showsCompass = interactive
-        if interactive {
-            let tracking = MKUserTrackingButton(mapView: map)
-            tracking.translatesAutoresizingMaskIntoConstraints = false
-            tracking.backgroundColor = .systemBackground
-            tracking.layer.cornerRadius = 12
-            map.addSubview(tracking)
-            NSLayoutConstraint.activate([
-                tracking.trailingAnchor.constraint(equalTo: map.safeAreaLayoutGuide.trailingAnchor, constant: -14),
-                tracking.topAnchor.constraint(equalTo: map.safeAreaLayoutGuide.topAnchor, constant: 60),
-                tracking.widthAnchor.constraint(equalToConstant: 44), tracking.heightAnchor.constraint(equalToConstant: 44),
-            ])
-        }
         return map
     }
 
@@ -180,6 +198,7 @@ struct TourMap: UIViewRepresentable {
         if c.stops != stops { c.show(stops, on: map) }
         c.setOffline(offline && basemap != nil ? basemap : nil, on: map)
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
+        if map.userTrackingMode != tracking.wrappedValue { map.setUserTrackingMode(tracking.wrappedValue, animated: true) }
         // A stop chosen by swiping the cards rather than by tapping its pin.
         let picked = map.selectedAnnotations.compactMap { $0 as? StopPin }.first
         if picked?.id != selection {
@@ -198,6 +217,12 @@ struct TourMap: UIViewRepresentable {
         private var credit: UILabel?
 
         init(_ parent: TourMap) { self.parent = parent }
+
+        /// Dragging the map stops it following, so the button has to hear about it.
+        func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+            let tracking = parent.tracking
+            if tracking.wrappedValue != mode { Task { @MainActor in tracking.wrappedValue = mode } }
+        }
 
         func show(_ stops: [Stop], on map: MKMapView) {
             self.stops = stops
@@ -328,7 +353,7 @@ private final class StopsMapView: MKMapView {
             if isPreview { return [] }
             guard annotations.contains(where: { $0 is PlaceLabel }) else { return super.accessibilityElements }
             let pins = annotations.compactMap { $0 as? StopPin }.sorted { $0.number < $1.number }
-            return pins.compactMap { view(for: $0) } + subviews.filter { $0 is MKUserTrackingButton }
+            return pins.compactMap { view(for: $0) }
         }
         set { super.accessibilityElements = newValue }
     }

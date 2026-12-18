@@ -251,7 +251,7 @@ struct TourView: View {
                                 Text(stop.title).font(.headline)
                                 if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
                                 if let detail = stop.detailTour {
-                                    Label("\(detail.length) inside", systemImage: "plus.magnifyingglass").font(.subheadline).foregroundStyle(.tint)
+                                    Text("\(detail.length) inside").font(.subheadline).foregroundStyle(.tint)
                                 }
                             }
                         }
