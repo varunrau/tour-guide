@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TourView: View {
     @Environment(Store.self) private var store
-    @Environment(\.horizontalSizeClass) private var width
     let id: String
     /// Opened from a stop of another tour, rather than from the library or a link.
     var fromStop = false
@@ -43,18 +42,6 @@ struct TourView: View {
         do { try await store.load(id, fromStop: fromStop) } catch is CancellationError {} catch { failure = error.localizedDescription }
     }
 
-    @ViewBuilder private func layout(_ tour: Tour) -> some View {
-        if width == .regular, let cover = tour.cover {
-            Panes {
-                MediaImage(url: store.url(for: cover, in: id))
-                    .overlay { PhotoScrim() }
-                    .opens("cover", in: pictures, corner: 0)
-                    .ignoresSafeArea()
-                    .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(28) }
-            } words: { scroll(tour, showsCover: false) }
-        } else { scroll(tour, showsCover: true) }
-    }
-
     /// The cover and title alone, for a tour that's still being fetched.
     private func opening(_ preview: Store.Preview) -> some View {
         VStack(spacing: 40) {
@@ -71,30 +58,39 @@ struct TourView: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
     }
 
-    private func scroll(_ tour: Tour, showsCover: Bool) -> some View {
+    /// The whole page scrolls as one, on any screen: the cover across the top, then the words in a readable column.
+    private func scroll(_ tour: Tour) -> some View {
         ScrollViewReader { page in
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if !showsCover { Color.clear.frame(height: 0) } else if let cover = tour.cover {
+                VStack(spacing: 24) {
+                    if let cover = tour.cover {
                         MediaImage(url: store.url(for: cover, in: id))
                             .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
                             .overlay { PhotoScrim() }
-                            .overlay(alignment: .bottomLeading) { heading(tour).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing) }
+                            .overlay(alignment: .bottomLeading) {
+                                heading(tour).foregroundStyle(.white).frame(maxWidth: 720, alignment: .leading).padding(20)
+                                    .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                             .opens("cover", in: pictures, corner: 0)
-                            .padding(.leading, -20 - insets.leading)
-                            .padding(.trailing, -20 - insets.trailing)
+                            .padding(.leading, -insets.leading)
+                            .padding(.trailing, -insets.trailing)
                             .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
-                    } else { heading(tour) }
-                    actions(tour)
-                    if !tour.summary.isEmpty { Prose(text: tour.summary) }
-                    if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
-                    if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }
-                    if !tour.stops.isEmpty {
-                        if tour.mapImage != nil || !tour.isInOnePlace { map(tour) }
-                        stops(tour)
                     }
+                    VStack(alignment: .leading, spacing: 24) {
+                        if tour.cover == nil { heading(tour) }
+                        actions(tour)
+                        if !tour.summary.isEmpty { Prose(text: tour.summary) }
+                        if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
+                        if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }
+                        if !tour.stops.isEmpty {
+                            if tour.mapImage != nil || !tour.isInOnePlace { map(tour) }
+                            stops(tour)
+                        }
+                    }
+                    .frame(maxWidth: 720, alignment: .leading)
+                    .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20)
                 .padding(.bottom, 40)
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
@@ -104,7 +100,7 @@ struct TourView: View {
     }
 
     private func content(_ tour: Tour) -> some View {
-        layout(tour)
+        scroll(tour)
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

@@ -15,7 +15,6 @@
 		2B4A17784D02AF7C2BDCBD78 /* TourGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E185A823BB4AC033B6B2C75 /* TourGuideTests.swift */; };
 		2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2542D554D9615DE9FD2D2243 /* Basemap.swift */; };
 		2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */; };
-		32F46F70C83539641D7EAE83 /* Panes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F74C1C165AF9BCC267E450 /* Panes.swift */; };
 		4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AB1C1E47238E73A7BC9203 /* Narrator.swift */; };
 		52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36371B49B95438C9631132D3 /* Models.swift */; };
 		534299E481259958098A338D /* TourMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */; };
@@ -52,7 +51,6 @@
 /* Begin PBXFileReference section */
 		02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoGallery.swift; sourceTree = "<group>"; };
 		060B14BFDE67FCA7E5283A19 /* TourGuideTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		09F74C1C165AF9BCC267E450 /* Panes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panes.swift; sourceTree = "<group>"; };
 		1846B56975508FF0800B27AC /* NarratorModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = NarratorModel; sourceTree = SOURCE_ROOT; };
 		1E1E519396C7AFA485E1B6EF /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		2542D554D9615DE9FD2D2243 /* Basemap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basemap.swift; sourceTree = "<group>"; };
@@ -123,7 +121,6 @@
 				EF34C603AB55C85D08D4733C /* LibraryView.swift */,
 				36371B49B95438C9631132D3 /* Models.swift */,
 				77AB1C1E47238E73A7BC9203 /* Narrator.swift */,
-				09F74C1C165AF9BCC267E450 /* Panes.swift */,
 				02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */,
 				91F8B6605BF4DF9D9CF7567C /* Shared.swift */,
 				612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */,
@@ -304,7 +301,6 @@
 				D3709C0501B4852402E0199D /* LibraryView.swift in Sources */,
 				52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */,
 				4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */,
-				32F46F70C83539641D7EAE83 /* Panes.swift in Sources */,
 				1C2036E9606DDE3F32681F2B /* PhotoGallery.swift in Sources */,
 				F340E209241359C1837B527C /* Shared.swift in Sources */,
 				2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */,

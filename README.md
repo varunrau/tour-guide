@@ -27,7 +27,7 @@ An agent can translate a tour into other languages, with voice notes recorded in
 
 Voice notes and narration can play at 0.75× to 2× speed, from the player or the lock screen.
 
-On an iPhone Duo's inner screen, the tour page puts its photos on the left and the text on the right, clear of the fold.
+On wide screens such as an iPad or an iPhone Duo's inner screen, each page scrolls as one, with the text in a readable column.
 
 If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
 
