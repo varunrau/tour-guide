@@ -32,7 +32,17 @@ final class Store {
     private(set) var user: User?
     private(set) var isOnline = true
     /// Online, and not in Low Data Mode.
-    private var canDownload = false
+    private var mayDownload = false
+    /// On cellular, or a phone's hotspot.
+    private var onCellular = false
+    /// Whether tours download over cellular as well as Wi-Fi. Remembered between launches.
+    var cellularDownloads = UserDefaults.standard.object(forKey: "cellularDownloads") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(cellularDownloads, forKey: "cellularDownloads")
+            if cellularDownloads { Task { await sync() } }
+        }
+    }
+    private var canDownload: Bool { mayDownload && (cellularDownloads || !onCellular) }
     /// How many stop screens are open. Updates wait, so a tour never changes while it's being followed.
     private var touring = 0
     private var isUpdating = false
@@ -68,13 +78,13 @@ final class Store {
         #endif
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            let allowed = online && !path.isConstrained
             MainActor.assumeIsolated { // delivered on the main queue below
                 guard let self else { return }
                 self.isOnline = online
-                let joined = allowed && !self.canDownload
-                self.canDownload = allowed
-                if joined { Task { await self.sync() } }
+                let could = self.canDownload
+                self.mayDownload = online && !path.isConstrained
+                self.onCellular = path.isExpensive
+                if self.canDownload && !could { Task { await self.sync() } }
             }
         }
         monitor.start(queue: .main)

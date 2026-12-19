@@ -40,6 +40,7 @@ struct AccountView: View {
             } header: { Text("AI agents") } footer: {
                 Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.")
             }
+            Section { DownloadSetting() }
             Section {
                 Button("Sign Out") { Task { await store.signOut(); dismiss() } }
                 Button("Delete Account", role: .destructive) { confirmingDelete = true }
@@ -99,6 +100,7 @@ private struct SignInView: View {
             .clipShape(.capsule)
             .disabled(working)
             .opacity(working ? 0.5 : 1)
+            DownloadSetting().padding(.top, 10)
         }
         .padding(24)
     }
@@ -120,6 +122,16 @@ private struct SignInView: View {
                 do { try await store.signIn(identityToken: token, nonce: nonce, name: name) } catch { failure = error.localizedDescription }
             }
         }
+    }
+}
+
+/// Tours save themselves for offline use; this says whether they may use mobile data to do it.
+private struct DownloadSetting: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        @Bindable var store = store
+        Toggle("Download Tours over Cellular", systemImage: "antenna.radiowaves.left.and.right", isOn: $store.cellularDownloads)
     }
 }
 
