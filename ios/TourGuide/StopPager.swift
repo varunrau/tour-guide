@@ -153,8 +153,10 @@ private struct StopPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top, spacing: 12) {
+                // The number is centered on the capitals of the title's first line, however many lines follow.
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
                     StopBadge(number: number, size: 38)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(.title1).capHeight / 2 }
                     Text(stop.title).font(.heading(.title))
                 }
                 if !stop.directions.isEmpty {

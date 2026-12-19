@@ -15,7 +15,7 @@ h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font
 .hero img{width:100%;height:100%;object-fit:cover;border-radius:0}
 .hero div{position:absolute;inset:auto 0 0;padding:140px max(20px,calc(50vw - 320px)) 26px;background:linear-gradient(transparent,rgb(0 0 0/.78))}
 .hero h1{font-size:clamp(2.1rem,6vw,3.3rem);margin:0 0 6px}.hero p{margin:0;opacity:.88}
-.stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:center;font-size:1.55rem}
+.stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:flex-start;font-size:1.55rem}.stop h2 .n{margin-top:-4px}
 .n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:1rem}
 figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:18px 0}.pic{position:relative}.pic img{width:100%}
 .carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding-inline:20px;scroll-padding:20px}
@@ -48,7 +48,7 @@ main{max-width:1240px;padding:24px 40px 120px}
 .contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none;line-height:1.3}.contents a:hover strong{color:var(--accent)}.contents strong{font-weight:600}
 .contents .n{width:28px;height:28px;font-size:.88rem}
 .stop{max-width:720px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
-.stop h2{align-items:flex-start;font-size:2rem;line-height:1.15;text-wrap:balance}.body>p:first-of-type{margin-top:12px}
+.stop h2{align-items:flex-start;font-size:2rem;line-height:1.15;text-wrap:balance}.stop h2 .n{margin-top:-2px}.body>p:first-of-type{margin-top:12px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
 .stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
