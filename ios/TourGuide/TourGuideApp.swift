@@ -12,16 +12,13 @@ struct TourGuideApp: App {
         if let token = ProcessInfo.processInfo.environment["TG_SESSION"] { Keychain.token = token.isEmpty ? nil : token }
         #endif
         _store = State(initialValue: Store())
-        useBoldTitles()
+        useSerifTitles()
     }
 
-    /// Navigation titles as heavy as the rest of the app's.
-    private func useBoldTitles() {
-        func font(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
-            UIFont.systemFont(ofSize: UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize, weight: weight)
-        }
-        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font(.largeTitle, .heavy)]
-        UINavigationBar.appearance().titleTextAttributes = [.font: font(.headline, .bold)]
+    /// Navigation titles in the same serif as the other headers.
+    private func useSerifTitles() {
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.heading(.largeTitle)]
+        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.heading(.headline, weight: .regular)]
     }
 
     var body: some Scene {

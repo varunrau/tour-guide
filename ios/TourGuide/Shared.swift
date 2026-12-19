@@ -33,6 +33,33 @@ nonisolated struct RGB: Equatable {
     }
 }
 
+/// Headers are set in Newsreader, a light serif bundled with the app; everything else is the system's sans-serif.
+extension Font {
+    static func heading(_ style: Font.TextStyle) -> Font { Font(UIFont.heading(style.uiStyle)) }
+}
+
+extension UIFont {
+    static func heading(_ style: UIFont.TextStyle, weight: UIFont.Weight = .light) -> UIFont {
+        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
+        // The font's weight is an axis that runs from 200 to 800.
+        let axis = 0x7767_6874 // 'wght'
+        let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: weight == .light ? 300 : 400]])
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
+    }
+}
+
+private extension Font.TextStyle {
+    var uiStyle: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        default: .headline
+        }
+    }
+}
+
 extension UIColor {
     convenience init(_ rgb: RGB) { self.init(red: rgb.parts[0], green: rgb.parts[1], blue: rgb.parts[2], alpha: 1) }
 }

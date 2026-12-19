@@ -97,7 +97,7 @@ private struct TourCard: View {
             .overlay { PhotoScrim() }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(listing.title).font(.title2.weight(.heavy))
+                    Text(listing.title).font(.heading(.title2))
                     Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.subheadline).opacity(0.85)
                 }

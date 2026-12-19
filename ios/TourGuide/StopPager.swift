@@ -155,7 +155,7 @@ private struct StopPage: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .top, spacing: 12) {
                     StopBadge(number: number, size: 38)
-                    Text(stop.title).font(.title.weight(.heavy))
+                    Text(stop.title).font(.heading(.title))
                 }
                 if !stop.directions.isEmpty {
                     Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }

@@ -28,7 +28,8 @@ figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:
 .mark{display:grid;place-items:center;width:26px;height:26px;background:#fff;color:#10241f;font:700 .82rem/1 system-ui,sans-serif;box-shadow:0 1px 6px rgb(0 0 0/.5)}
 .ring .mark{left:85%;top:15%;transform:translate(calc(-50% + 8px),calc(-50% - 8px))}
 .points{margin:8px 0 0;padding-left:1.5em;font-size:.92rem}.points li{margin:3px 0}
-h1,h2,h3{font-weight:800;letter-spacing:-.025em}h1{letter-spacing:-.035em}
+@font-face{font-family:Newsreader;src:url(/fonts/Newsreader.ttf) format('truetype');font-weight:200 800;font-display:swap}
+h1,h2,h3,.top strong{font-family:Newsreader,Georgia,serif;font-weight:300;letter-spacing:-.01em}.n{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
 .inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
 .extra{margin-top:48px}.extra h3{font-size:1.05rem;margin:22px 0 0}.extra h3+p{margin-top:4px}
@@ -40,7 +41,7 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
 main{max-width:1240px;padding:24px 40px 120px}
 .hero{height:min(64vh,600px);margin-bottom:0}.hero div{padding-inline:max(40px,calc(50vw - 580px))}.hero h1{font-size:clamp(3rem,4.6vw,4.2rem);max-width:18ch}.hero p{font-size:1.1rem}
 .top{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;margin:0 calc(50% - 50vw) 48px;padding:12px max(40px,calc(50vw - 580px));background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
-.top strong{flex:1 0 9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800}
+.top strong{flex:1 0 9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
 .top a{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;text-decoration:none;font-size:.92rem}.top a:hover,.top a:focus-visible{background:var(--accent);color:var(--bg)}
 .intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 72px;align-items:start}.intro>div>p:first-of-type{margin-top:0;font-size:1.2rem}.intro>:only-child{max-width:720px}
 .contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:18px}
