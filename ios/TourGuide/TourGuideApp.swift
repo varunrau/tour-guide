@@ -18,7 +18,7 @@ struct TourGuideApp: App {
     /// Navigation titles in the same serif as the other headers.
     private func useSerifTitles() {
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.heading(.largeTitle)]
-        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.heading(.headline, weight: .regular)]
+        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.heading(.headline)]
     }
 
     var body: some Scene {
