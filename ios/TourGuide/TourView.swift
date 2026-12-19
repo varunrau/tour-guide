@@ -9,7 +9,6 @@ struct TourView: View {
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
-    @State private var showProgress = false
     @State private var insets = EdgeInsets()
     @State private var playing: StopSelection?
 
@@ -113,7 +112,6 @@ struct TourView: View {
                         }
                     }
                 }
-                downloadButton(tour)
                 ShareLink(item: tour.shareUrl, subject: Text(tour.title))
                 if tour.isOwner, store.isSignedIn {
                     Menu("Tour settings", systemImage: "ellipsis") {
@@ -146,21 +144,12 @@ struct TourView: View {
     @ViewBuilder private func actions(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             startButton(tour).controlSize(.large).font(.headline).lineLimit(1)
-            if case .failed(let message) = store.downloads[id] {
-                Text("Download failed. \(message)").font(.footnote).foregroundStyle(.red)
+            if let progress = store.downloads[id] {
+                Text("\(store.downloaded[id] == nil ? "Saving for offline" : "Updating"), \(progress, format: .percent.precision(.fractionLength(0)))")
+                    .monospacedDigit().font(.footnote).foregroundStyle(.secondary)
             } else if let progress = store.narrating[id] {
                 Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
                     .font(.footnote).foregroundStyle(.secondary)
-            } else if store.downloaded[id] != nil, store.updateAvailable(id) {
-                if case .downloading(let progress) = store.downloads[id] {
-                    Text("Updating, \(progress, format: .percent.precision(.fractionLength(0)))").monospacedDigit().font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    Button { Task { await store.download(id) } } label: {
-                        Label("Update available", systemImage: "arrow.trianglehead.2.clockwise").font(.footnote).foregroundStyle(.secondary)
-                            .padding(.vertical, 12).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain).padding(.vertical, -12)
-                }
             }
         }
     }
@@ -171,40 +160,6 @@ struct TourView: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(tour.stops.isEmpty)
-    }
-
-    /// Every state is the same size, so the toolbar holds still as a download starts and finishes.
-    @ViewBuilder private func downloadButton(_ tour: Tour) -> some View {
-        let progress: Double? = if case .downloading(let done) = store.downloads[id] { done } else { nil }
-        let done = store.downloaded[id] != nil
-        // An open bubble stays until it's closed, saying when the download has finished. Taking its button away
-        // while it's open would take the whole toolbar group with it.
-        if progress != nil || showProgress {
-            Button { showProgress = true } label: {
-                Image(systemName: done ? "arrow.down.circle.fill" : "arrow.down.circle").opacity(progress == nil ? 1 : 0).overlay { if progress != nil { ProgressView() } }
-            }
-            .accessibilityLabel(progress != nil ? "Downloading" : done ? "Downloaded" : "Download")
-            .accessibilityValue(progress.map { Text($0, format: .percent.precision(.fractionLength(0))) } ?? Text(""))
-            .popover(isPresented: $showProgress) {
-                Group {
-                    if let progress { Text("\(Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit()) downloaded") } else if done {
-                        Label("Downloaded", systemImage: "checkmark")
-                    } else { Text("Download failed") }
-                }
-                .font(.headline).padding(.horizontal, 20).padding(.vertical, 14)
-                .presentationCompactAdaptation(.popover)
-            }
-        } else if store.downloaded[id] != nil {
-            Menu("Downloaded", systemImage: "arrow.down.circle.fill") {
-                if store.updateAvailable(id) { Button("Update", systemImage: "arrow.trianglehead.2.clockwise") { Task { await store.download(id) } } }
-                if store.isPartOfDownload(id) { Text("Included with the tour it’s part of") } else {
-                    Button("Remove Download", systemImage: "trash", role: .destructive) { store.removeDownload(id) }
-                }
-            }
-        } else {
-            Button("Download", systemImage: "arrow.down.circle") { Task { await store.download(id) } }
-                .accessibilityHint(ByteCountFormatter.string(fromByteCount: Int64(tour.downloadSize), countStyle: .file))
-        }
     }
 
     private func map(_ tour: Tour) -> some View {

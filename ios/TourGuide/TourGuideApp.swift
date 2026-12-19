@@ -29,7 +29,7 @@ struct TourGuideApp: App {
             LibraryView()
                 .environment(store)
                 .environment(audio)
-                .onChange(of: phase) { if phase == .active { Task { await store.updateOnWiFi() } } }
+                .onChange(of: phase) { if phase == .active { Task { await store.sync() } } }
                 .onOpenURL { _ = store.open($0) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { _ = store.open(url) }

@@ -155,8 +155,7 @@ struct TourGuideTests {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let store = Store(root: root, token: nil)
         try await store.load(API.sampleTourID)
-        await store.download(API.sampleTourID)
-        #expect(store.downloads[API.sampleTourID] == nil)
+        await finish(store, API.sampleTourID)
         let later = Store(root: root, token: nil)
         let tour = try #require(later.tours[API.sampleTourID])
         #expect(later.downloaded[tour.id] == tour.revision)
@@ -174,7 +173,7 @@ struct TourGuideTests {
         let id = API.sampleTourID, root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let first = Store(root: root, token: nil)
         try await first.load(id)
-        await first.download(id)
+        await finish(first, id)
         let newest = try #require(first.downloaded[id])
         // Make the copy on this phone look like an older version.
         try Data("\(newest - 1)".utf8).write(to: root.appending(path: "\(id)/downloaded.json"))
@@ -190,7 +189,7 @@ struct TourGuideTests {
         #expect(store.downloaded[id] == newest && !store.updateAvailable(id))
     }
 
-    @Test func noticesToursMissingFromADownload() throws {
+    @Test func noticesToursMissingFromADownload() async throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         func save(_ id: String, inside: String?) throws {
             let detail = inside.map { #"{"id":"\#($0)","title":"","stop_count":1,"cover_media_id":null}"# } ?? "null"
@@ -209,9 +208,16 @@ struct TourGuideTests {
         #expect(!Store(root: root, token: nil).hasToursInside("museum"))
         try save("painting", inside: nil)
         let store = Store(root: root, token: nil)
-        #expect(store.hasToursInside("museum") && store.isPartOfDownload("painting") && !store.isPartOfDownload("museum"))
-        store.removeDownload("museum")
+        #expect(store.hasToursInside("museum"))
+        // Taking it out of the library takes the tours inside it too.
+        try await store.remove(tour.listing)
         #expect(store.downloaded.isEmpty)
+    }
+
+    /// Downloads a tour, waiting for one the store may have started by itself.
+    private func finish(_ store: Store, _ id: String) async {
+        await store.download(id)
+        while store.downloads[id] != nil { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
 

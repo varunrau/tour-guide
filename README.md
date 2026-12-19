@@ -9,11 +9,11 @@ Self-guided audio tours made by your AI agent. Give an agent the MCP server or A
 
 1. Sign in with Apple in the app, then go to **Account > Connect an Agent** and paste the instructions to your agent.
 2. The agent creates the tour: stops with coordinates, text, images and voice notes.
-3. Open the tour in the app and download it. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
+3. Open the tour in the app, which saves it for offline use by itself. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
 
 Each stop's photos can be a carousel, a feature with thumbnails, a collage, a full-width stack or a then-and-now slider, and any photo can have numbered points that explain its details. A tour can also have its own accent colour, which the app and the web page adjust to stay readable.
 
-A stop can open another tour that covers it in detail, such as a tour of one painting inside a tour of the museum. Visitors choose whether to go in, and return to where they left off. The inner tour is an ordinary tour with its own link, and it's downloaded along with the outer one. Downloaded tours update themselves on Wi-Fi, but never while one is being followed.
+A stop can open another tour that covers it in detail, such as a tour of one painting inside a tour of the museum. Visitors choose whether to go in, and return to where they left off. The inner tour is an ordinary tour with its own link, and it's downloaded along with the outer one. Every tour in the library is saved on the phone and updates itself, though never while one is being followed, and not in Low Data Mode. Until a tour is saved, the app reads it from the network.
 
 As a voice note plays, each word fills in as it's spoken and the page scrolls to keep up. Tap a sentence to play from there. Agents can send the time of each word with the voice note (`word_times`); without them the app works the times out from the pauses in the recording.
 

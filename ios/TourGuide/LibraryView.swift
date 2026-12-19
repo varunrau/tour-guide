@@ -55,9 +55,6 @@ struct LibraryView: View {
                         .buttonStyle(.plain)
                         .contextMenu {
                             ShareLink(item: listing.shareUrl)
-                            if store.downloaded[listing.id] != nil {
-                                Button("Remove Download", systemImage: "arrow.down.circle.dotted") { store.removeDownload(listing.id) }
-                            }
                             if listing.isOwner {
                                 Button("Delete Tour", systemImage: "trash", role: .destructive) { deleting = listing }
                             } else {
@@ -101,11 +98,8 @@ private struct TourCard: View {
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(listing.title).font(.title2.weight(.heavy))
-                    HStack(spacing: 6) {
-                        Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
-                        if store.downloaded[listing.id] != nil { Image(systemName: "arrow.down.circle.fill").accessibilityLabel("Downloaded") }
-                    }
-                    .font(.subheadline).opacity(0.85)
+                    Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(.white)

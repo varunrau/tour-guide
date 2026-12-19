@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 
 /// The streets around a tour, for when there's no connection. Apple's maps can't be saved, so these are
-/// OpenStreetMap vector tiles from OpenFreeMap, which allows small offline downloads started by the user.
+/// OpenStreetMap vector tiles from OpenFreeMap, saved with each tour.
 nonisolated struct Basemap: Sendable {
     enum Kind: Sendable { case building, water, park, road, path, rail }
     struct Shape: Sendable { let outline: [CLLocationCoordinate2D]; let holes: [[CLLocationCoordinate2D]] }

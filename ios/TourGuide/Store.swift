@@ -5,13 +5,12 @@ import SwiftUI
 /// The library, downloads and account. Everything needed offline lives in one folder per tour.
 @Observable
 final class Store {
-    enum Download: Equatable { case downloading(Double), failed(String) }
-
     private(set) var library: [Listing] = []
     private(set) var tours: [String: Tour] = [:]
     /// Downloaded tours and the revision on this phone.
     private(set) var downloaded: [String: Int] = [:]
-    private(set) var downloads: [String: Download] = [:]
+    /// Downloads under way, and how far along each is.
+    private(set) var downloads: [String: Double] = [:]
     /// Newest revision seen on the server, for offering updates.
     private(set) var latest: [String: Int] = [:]
     /// Tours whose narration is being recorded on this phone, and how many stops are done.
@@ -32,11 +31,13 @@ final class Store {
     private let narrator = Narrator()
     private(set) var user: User?
     private(set) var isOnline = true
-    /// On Wi-Fi that isn't a phone's hotspot, and without Low Data Mode.
-    private var onWiFi = false
+    /// Online, and not in Low Data Mode.
+    private var canDownload = false
     /// How many stop screens are open. Updates wait, so a tour never changes while it's being followed.
     private var touring = 0
     private var isUpdating = false
+    /// Asked to sync while one was running, so one more round is due.
+    private var syncAgain = false
     private var lastCheck = Date.distantPast
     var path: [String] = []
 
@@ -67,13 +68,13 @@ final class Store {
         #endif
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            let free = online && !path.isExpensive && !path.isConstrained && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet))
+            let allowed = online && !path.isConstrained
             MainActor.assumeIsolated { // delivered on the main queue below
                 guard let self else { return }
                 self.isOnline = online
-                let joined = free && !self.onWiFi
-                self.onWiFi = free
-                if joined { Task { await self.updateOnWiFi() } }
+                let joined = allowed && !self.canDownload
+                self.canDownload = allowed
+                if joined { Task { await self.sync() } }
             }
         }
         monitor.start(queue: .main)
@@ -169,7 +170,7 @@ final class Store {
         let ids = Set(remote.map(\.id))
         library = remote + library.filter { !ids.contains($0.id) && downloaded[$0.id] != nil }
         saveLibrary()
-        Task { await updateOnWiFi() }
+        Task { await sync() }
     }
 
     /// Opens a tour, fetching the newest version unless a downloaded copy is in use.
@@ -183,7 +184,7 @@ final class Store {
                 saveLibrary()
                 if isSignedIn, !tour.isOwner { try? await api.save(id) }
             }
-            if updateAvailable(id) { Task { await updateOnWiFi() } }
+            Task { await sync() }
         } catch {
             if tours[id] == nil { throw error }
         }
@@ -246,6 +247,9 @@ final class Store {
 
     // MARK: Downloads
 
+    /// Whether the phone's copy is missing or out of date.
+    func needsDownload(_ id: String) -> Bool { downloaded[id] == nil || updateAvailable(id) }
+
     func updateAvailable(_ id: String) -> Bool {
         guard let have = downloaded[id], let newest = latest[id] else { return false }
         return newest > have || !hasToursInside(id)
@@ -263,21 +267,23 @@ final class Store {
         return true
     }
 
-    /// Whether another download includes this tour, so it can't be removed by itself.
-    func isPartOfDownload(_ id: String) -> Bool { downloaded.keys.contains { $0 != id && inside($0).contains(id) } }
-
     func startTouring() { touring += 1 }
 
     func stopTouring() {
         touring = max(0, touring - 1)
-        if touring == 0 { Task { await updateOnWiFi() } }
+        if touring == 0 { Task { await sync() } }
     }
 
-    /// Brings downloaded tours up to date when that costs the visitor nothing.
-    func updateOnWiFi() async {
-        guard onWiFi, touring == 0, !isUpdating else { return }
+    /// Saves every tour in the library to the phone, and keeps them up to date.
+    func sync() async {
+        guard canDownload else { return }
+        guard !isUpdating else { syncAgain = true; return }
         isUpdating = true
         defer { isUpdating = false }
+        repeat { syncAgain = false; await syncOnce() } while syncAgain
+    }
+
+    private func syncOnce() async {
         if lastCheck.timeIntervalSinceNow < -600 {
             lastCheck = .now
             // The library only lists new versions for someone signed in, so ask about each download.
@@ -286,19 +292,19 @@ final class Store {
         await updateDownloads()
     }
 
+    /// Tours in the library first, as each brings the ones inside it. Updates wait until no tour is being followed.
     func updateDownloads() async {
-        // Tours in the library first, as each brings the ones inside it.
-        let shown = Set(library.map(\.id))
-        for id in downloaded.keys.sorted(by: { shown.contains($0) && !shown.contains($1) }) where updateAvailable(id) && touring == 0 {
-            await download(id, quietly: true)
+        let shown = library.map(\.id)
+        for id in shown + downloaded.keys.filter({ !shown.contains($0) }) where needsDownload(id) && (downloaded[id] == nil || touring == 0) {
+            await download(id)
         }
     }
 
-    /// Fetches a tour and everything in it. Quietly means nobody asked: it gives way to a tour in progress and doesn't report failure.
-    func download(_ id: String, quietly: Bool = false) async {
-        if case .downloading = downloads[id] { return }
+    /// Fetches a tour and everything in it. If that fails, the tour is read from the network until the next try.
+    func download(_ id: String) async {
+        guard downloads[id] == nil else { return }
         let isUpdate = downloaded[id] != nil
-        downloads[id] = .downloading(0)
+        downloads[id] = 0
         var inner: [String] = []
         defer { for id in inner { downloads[id] = nil } }
         // Lets a download finish if the phone is locked partway through.
@@ -317,7 +323,7 @@ final class Store {
                 } catch let error as APIError where error.status == 404 {} // deleted a moment ago
             }
             inner = found.dropFirst().map(\.id)
-            for id in inner { downloads[id] = .downloading(0) }
+            for id in inner { downloads[id] = 0 }
             for tour in found { try FileManager.default.createDirectory(at: folderURL(tour.id), withIntermediateDirectories: true) }
             let missing = found.flatMap { tour in tour.allMedia.map { (media: $0, file: folderURL(tour.id).appending(path: $0.fileName)) } }
                 .filter { !FileManager.default.fileExists(atPath: $0.file.path) }
@@ -332,12 +338,12 @@ final class Store {
                 for _ in 0..<4 { next() }
                 while let size = try await group.next() {
                     done += Double(size)
-                    for id in [id] + inner { downloads[id] = .downloading(min(0.95, done / total * 0.95)) }
+                    for id in [id] + inner { downloads[id] = min(0.95, done / total * 0.95) }
                     next()
                 }
             }
             for tour in found { try await Basemap.download(Basemap.tiles(for: tour.stops), to: folderURL(tour.id)) }
-            if quietly && touring > 0 || isUpdate && downloaded[id] == nil { throw CancellationError() } // begun, or removed, meanwhile
+            if isUpdate && touring > 0 || !kept.contains(id) { throw CancellationError() } // a tour begun, or this one removed, meanwhile
             let before = inside(id)
             for tour in found.reversed() { // the outer tour last, so it's only marked as downloaded with all of it here
                 let folder = folderURL(tour.id)
@@ -356,7 +362,7 @@ final class Store {
             let ids = found.map(\.id)
             Task { for id in ids { await narrate(id) } }
         } catch {
-            downloads[id] = quietly || error is CancellationError ? nil : .failed(error.localizedDescription)
+            downloads[id] = nil
         }
     }
 
@@ -385,19 +391,6 @@ final class Store {
         for (i, stop) in waiting.enumerated() {
             narrating[id] = (i, waiting.count)
             guard downloaded[id] != nil, (try? await narration(for: stop, in: id)) != nil else { return }
-        }
-    }
-
-    func removeDownload(_ id: String) {
-        guard !isPartOfDownload(id) else { return }
-        // Tours inside this one go too, unless another download still needs them.
-        let needed = library.filter { $0.id != id && downloaded[$0.id] != nil }.reduce(into: Set<String>()) { $0.formUnion(inside($1.id)) }
-        for id in inside(id).subtracting(needed).union([id]) {
-            guard let tour = tours[id] else { continue }
-            try? FileManager.default.removeItem(at: folderURL(id))
-            downloaded[id] = nil
-            downloads[id] = nil
-            try? keep(tour)
         }
     }
 

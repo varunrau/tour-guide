@@ -25,17 +25,11 @@ final class TourGuideUITests: XCTestCase {
         sleep(3)
         shot("02-tour")
         let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
-        for name in ["Download", "Update available"] where app.buttons[name].exists { app.buttons[name].tap() }
-        // Tapping the spinner shows how far along it is, and then that it's done. Where the download has already
-        // finished, the same spot opens the downloaded menu instead.
-        let spot = app.buttons["Downloading"].exists ? app.buttons["Downloading"].frame : .null
-        if !spot.isNull {
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.midX, dy: spot.midY)).tap()
-            if app.staticTexts.containing(NSPredicate(format: "label ENDSWITH ' downloaded'")).firstMatch.waitForExistence(timeout: 2) { shot("02b-downloading") }
-            if app.staticTexts["Downloaded"].waitForExistence(timeout: 60) { shot("02c-downloaded") }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-        }
-        XCTAssert(app.buttons["Downloaded"].waitForExistence(timeout: 60))
+        // The tour saves itself for offline use without being asked.
+        let saving = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Saving for offline' OR label BEGINSWITH 'Updating'")).firstMatch
+        if saving.exists { shot("02b-saving") }
+        XCTAssert(saving.waitForNonExistence(timeout: 90))
+        sleep(1)
         XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
         app.swipeUp()
         sleep(2)
