@@ -42,7 +42,7 @@ private struct FollowParagraph: View {
 
     var body: some View {
         // Joined in halves, so a long paragraph doesn't nest hundreds deep.
-        animated(joined(range).font(leads ? .title3 : .body))
+        animated(joined(range).font(leads ? .prose(.title3) : .prose()))
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
                 GeometryReader { space in

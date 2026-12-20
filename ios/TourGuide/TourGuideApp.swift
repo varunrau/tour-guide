@@ -12,13 +12,6 @@ struct TourGuideApp: App {
         if let token = ProcessInfo.processInfo.environment["TG_SESSION"] { Keychain.token = token.isEmpty ? nil : token }
         #endif
         _store = State(initialValue: Store())
-        useSerifTitles()
-    }
-
-    /// Navigation titles in the same serif as the other headers.
-    private func useSerifTitles() {
-        UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.heading(.largeTitle)]
-        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.heading(.headline)]
     }
 
     var body: some Scene {

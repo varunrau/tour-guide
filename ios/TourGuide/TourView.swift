@@ -43,14 +43,15 @@ struct TourView: View {
 
     /// The cover and title alone, for a tour that's still being fetched.
     private func opening(_ preview: Store.Preview) -> some View {
-        VStack(spacing: 40) {
+        VStack(spacing: 24) {
             MediaImage(url: preview.cover)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
-                .overlay { PhotoScrim() }
-                .overlay(alignment: .bottomLeading) {
-                    Text(preview.title).font(.heading(.largeTitle)).foregroundStyle(.white).padding(20).padding(.leading, insets.leading).padding(.trailing, insets.trailing)
-                }
+                .containerRelativeFrame(.vertical) { _, _ in UIScreen.main.bounds.width * 9/16 + insets.top }
                 .padding(.leading, -insets.leading).padding(.trailing, -insets.trailing).padding(.top, -insets.top)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(preview.title).font(.heading(.largeTitle))
+            }
+            .frame(maxWidth: 720, alignment: .leading)
+            .padding(.horizontal, 20)
             ProgressView()
             Spacer(minLength: 0)
         }
@@ -64,21 +65,15 @@ struct TourView: View {
                 VStack(spacing: 24) {
                     if let cover = tour.cover {
                         MediaImage(url: store.url(for: cover, in: id))
-                            .containerRelativeFrame(.vertical) { height, _ in height * 0.58 + insets.top }
-                            .overlay { PhotoScrim() }
-                            .overlay(alignment: .bottomLeading) {
-                                heading(tour).foregroundStyle(.white).frame(maxWidth: 720, alignment: .leading).padding(20)
-                                    .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+                            .containerRelativeFrame(.vertical) { _, _ in UIScreen.main.bounds.width * 9/16 + insets.top }
                             .opens("cover", in: pictures, corner: 0)
                             .padding(.leading, -insets.leading)
                             .padding(.trailing, -insets.trailing)
-                            .padding(.top, -insets.top) // reaches behind the toolbar, wherever it is
+                            .padding(.top, -insets.top)
                     }
                     VStack(alignment: .leading, spacing: 24) {
-                        if tour.cover == nil { heading(tour) }
-                        actions(tour)
+                        heading(tour)
+                        actions()
                         if !tour.summary.isEmpty { Prose(text: tour.summary) }
                         if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
                         if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }
@@ -91,6 +86,9 @@ struct TourView: View {
                     .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 40)
+            }
+            .safeAreaInset(edge: .bottom) {
+                startButton(tour).padding(.horizontal, 20).padding(.bottom, 8)
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
             .onChange(of: door) { if playing != nil, door != "cover" { page.scrollTo(door, anchor: .center) } }
@@ -141,24 +139,23 @@ struct TourView: View {
         }
     }
 
-    @ViewBuilder private func actions(_ tour: Tour) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            startButton(tour).controlSize(.large).font(.headline).lineLimit(1)
-            if let progress = store.downloads[id] {
-                Text("\(store.downloaded[id] == nil ? "Saving for offline" : "Updating"), \(progress, format: .percent.precision(.fractionLength(0)))")
-                    .monospacedDigit().font(.footnote).foregroundStyle(.secondary)
-            } else if let progress = store.narrating[id] {
-                Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+    @ViewBuilder private func actions() -> some View {
+        if let progress = store.downloads[id] {
+            Text("\(store.downloaded[id] == nil ? "Saving for offline" : "Updating"), \(progress, format: .percent.precision(.fractionLength(0)))")
+                .monospacedDigit().font(.footnote).foregroundStyle(.secondary)
+        } else if let progress = store.narrating[id] {
+            Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
     private func startButton(_ tour: Tour) -> some View {
         Button { if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) } } label: {
-            Label("Start Tour", systemImage: "play.fill").fixedSize().frame(maxWidth: .infinity)
+            Label("Start Tour", systemImage: "play.fill").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .font(.headline)
         .disabled(tour.stops.isEmpty)
     }
 
@@ -191,7 +188,7 @@ struct TourView: View {
 
     private func stops(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Stops").font(.heading(.title2)).padding(.bottom, 6)
+            Text("Stops").font(.heading(.title2)).padding(.bottom, 12)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {

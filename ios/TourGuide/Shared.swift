@@ -27,23 +27,29 @@ nonisolated struct RGB: Equatable {
         var result = self
         for mix in stride(from: 0.0, through: 1, by: 0.04) {
             result.parts = parts.map { $0 + ((dark ? 1 : 0) - $0) * mix }
-            if dark ? (result.luminance + 0.05) / 0.05 >= 7 : 1.05 / (result.luminance + 0.05) >= 5 { break }
+            if dark ? (result.luminance + 0.05) / 0.05 >= 4.5 : 1.05 / (result.luminance + 0.05) >= 4.5 { break }
         }
         return result
     }
 }
 
-/// Headers are set in Newsreader, a bold serif bundled with the app; everything else is the system's sans-serif.
+/// Headers are bold sans-serif; body text is set in Newsreader, a variable serif bundled with the app.
 extension Font {
     static func heading(_ style: Font.TextStyle) -> Font { Font(UIFont.heading(style.uiStyle)) }
+    static func prose(_ style: Font.TextStyle = .body) -> Font { Font(UIFont.prose(style.uiStyle)) }
 }
 
 extension UIFont {
-    static func heading(_ style: UIFont.TextStyle) -> UIFont {
+    static func heading(_ style: UIFont.TextStyle, weight: UIFont.Weight = .bold) -> UIFont {
+        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize * 1.1
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size, weight: weight))
+    }
+
+    static func prose(_ style: UIFont.TextStyle = .body) -> UIFont {
         let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
         // The font's weight is an axis that runs from 200 to 800.
         let axis = 0x7767_6874 // 'wght'
-        let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: 700]])
+        let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: 400]])
         return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
     }
 }
@@ -161,12 +167,12 @@ struct Prose: View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(paragraphs.enumerated()), id: \.offset) { i, paragraph in
                 Text((try? AttributedString(markdown: paragraph, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(paragraph))
-                    .font(leads && i == 0 ? .title3 : .body)
+                    .font(leads && i == 0 ? .prose(.title3) : .prose())
                     .frame(maxWidth: .infinity, alignment: .leading)
                 after(i + 1).textSelection(.disabled)
             }
         }
-        .lineSpacing(5)
+        .lineSpacing(6)
         .textSelection(.enabled)
     }
 }
