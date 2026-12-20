@@ -7,13 +7,15 @@ struct LibraryView: View {
     @State private var link = ""
     @State private var deleting: Listing?
     @State private var failure: String?
+    /// The library as a map of every stop rather than a grid of tours. Remembered between launches.
+    @AppStorage("libraryShowsMap") private var showsMap = false
     @Namespace private var pictures
 
     var body: some View {
         @Bindable var store = store
         NavigationStack(path: $store.path) {
             Group {
-                if store.shelf.isEmpty { empty } else { list }
+                if store.shelf.isEmpty { empty } else if showsMap { LibraryMap().ignoresSafeArea(edges: .bottom) } else { list }
             }
             .navigationTitle("Tours")
             .navigationDestination(for: String.self) { TourView(id: $0).navigationTransition(.zoom(sourceID: $0, in: pictures)) }
@@ -22,6 +24,14 @@ struct LibraryView: View {
                     Button("Account", systemImage: "person.crop.circle") { showAccount = true }
                 }
                 .matchedTransitionSource(id: "account", in: pictures)
+                if !store.shelf.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(showsMap ? "Show as List" : "Show on Map", systemImage: showsMap ? "square.grid.2x2" : "map") {
+                            withAnimation { showsMap.toggle() }
+                        }
+                        .contentTransition(.symbolEffect(.replace))
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Add a tour", systemImage: "plus") {
                         Button("Open a shared link", systemImage: "link") { enteringLink = true }
