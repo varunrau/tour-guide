@@ -165,8 +165,14 @@ struct TourGuideTests {
             #expect(size == media.size)
         }
         let map = try #require(await later.basemap(tour.id))
-        #expect(map.areas[.building, default: []].count > 50 && map.lines[.minor, default: []].count > 50 && map.lines[.major] != nil)
-        #expect(map.labels.contains { $0.name == "Buckingham Palace Road" })
+        let tiles = Basemap.tiles(for: tour.stops)
+        #expect(map.zoom == 14 && tiles.allSatisfy { (try? Data(contentsOf: map.folder.appending(path: $0.fileName)).count) ?? 0 > 10_000 })
+        // The offline map's style reads those tiles from the tour's folder, and its fonts from the app.
+        let style = OfflineStyle.style(for: map, dark: false)
+        let source = try #require((style["sources"] as? [String: [String: Any]])?["map"]?["tiles"] as? [String])
+        #expect(source == [map.folder.appending(path: "map-").absoluteString + "{z}-{x}-{y}.pbf"])
+        let glyphs = try #require(style["glyphs"] as? String)
+        #expect(FileManager.default.fileExists(atPath: URL(string: glyphs.replacing("{fontstack}/{range}", with: "Noto Sans Regular/0-255"))!.path(percentEncoded: false)))
     }
 
     @Test func updatesDownloadsOnlyBetweenTours() async throws {
@@ -229,11 +235,5 @@ struct TourGuideTests {
         #expect(Basemap.tiles(for: [stop(51.5, -0.14)]).allSatisfy { $0.z == 14 })
         #expect((1...16).contains(Basemap.tiles(for: [stop(51.5, -0.14), stop(40.7, -74)]).count))
         #expect((1...16).contains(Basemap.tiles(for: [stop(90, 180), stop(-90, -180)]).count))
-    }
-
-    @Test func rejectsDamagedTiles() {
-        for bytes: [UInt8] in [[0x1A, 0xFF], [0x1A, 0x03, 0x12, 0x09], Array(repeating: 0xFF, count: 40)] {
-            #expect(throws: (any Error).self) { try VectorTile.layers(in: Data(bytes)) }
-        }
     }
 }

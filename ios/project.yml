@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     iOS: '26.0'
 packages:
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 7.1.0
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio.git
     revision: e2097ea7cca9e1457c927d16e3aea97053f0e3b0
@@ -23,12 +26,16 @@ targets:
     platform: iOS
     sources:
       - TourGuide
+      - path: Glyphs # Noto Sans, for the offline map's labels
+        type: folder
+        buildPhase: resources
       - path: NarratorModel # from scripts/fetch_voice_model.sh
         type: folder
         buildPhase: resources
         optional: true
     dependencies:
       - package: FluidAudio
+      - package: MapLibre
     info:
       path: TourGuide/Info.plist
       properties:

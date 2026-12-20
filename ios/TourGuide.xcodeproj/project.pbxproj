@@ -16,17 +16,19 @@
 		2B4A17784D02AF7C2BDCBD78 /* TourGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E185A823BB4AC033B6B2C75 /* TourGuideTests.swift */; };
 		2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2542D554D9615DE9FD2D2243 /* Basemap.swift */; };
 		2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */; };
+		3A02B46C18543B1D99234616 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = F77D1C2FAC40D216881300CA /* MapLibre */; };
 		4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AB1C1E47238E73A7BC9203 /* Narrator.swift */; };
 		52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36371B49B95438C9631132D3 /* Models.swift */; };
 		534299E481259958098A338D /* TourMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */; };
 		53AA4D15102FBD8F9A6E38B6 /* TourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73628454D3A705C2107F908C /* TourView.swift */; };
+		7D5FE11DD25B06F55CF4204C /* OfflineMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57E75F3221A347F4941B31F /* OfflineMap.swift */; };
 		B1E0E6F1C3F5478E430B7E15 /* TourGuideUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B46C673ADD78A5ACAF98B2 /* TourGuideUITests.swift */; };
 		B64F23C7DF828DD9B1E07236 /* StopPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7CA8CF88C4C3C73361B8B42 /* StopPager.swift */; };
 		C5EAACD54AA8C0C6F33ACCEE /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1E519396C7AFA485E1B6EF /* Store.swift */; };
 		D2712D2B2979CED3E4EEE311 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D641D4415C88986464B1ECAD /* Assets.xcassets */; };
 		D3709C0501B4852402E0199D /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF34C603AB55C85D08D4733C /* LibraryView.swift */; };
+		DAE97E5EB0B04952029355CB /* Glyphs in Resources */ = {isa = PBXBuildFile; fileRef = 13257E1F78EDBE125A6828DC /* Glyphs */; };
 		DF5A688DC6FC11652AC4147C /* TourExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65EA71D1338D1FB2581EDD3 /* TourExtras.swift */; };
-		E1BB19693A6A1333D3D2829F /* BasemapArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9881BE4F2CC20347CBD5F6A5 /* BasemapArt.swift */; };
 		E3796E3CF65F8180EE9F61DA /* AudioGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2E6A7CBB966338334334B8 /* AudioGuide.swift */; };
 		EBE84ECF20D81BE9AD1E717F /* Newsreader.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D81DFA27C42CA9E15C9EBABC /* Newsreader.ttf */; };
 		F340E209241359C1837B527C /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F8B6605BF4DF9D9CF7567C /* Shared.swift */; };
@@ -54,6 +56,7 @@
 /* Begin PBXFileReference section */
 		02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoGallery.swift; sourceTree = "<group>"; };
 		060B14BFDE67FCA7E5283A19 /* TourGuideTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		13257E1F78EDBE125A6828DC /* Glyphs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Glyphs; sourceTree = SOURCE_ROOT; };
 		1846B56975508FF0800B27AC /* NarratorModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = NarratorModel; sourceTree = SOURCE_ROOT; };
 		1E1E519396C7AFA485E1B6EF /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		2542D554D9615DE9FD2D2243 /* Basemap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basemap.swift; sourceTree = "<group>"; };
@@ -69,7 +72,7 @@
 		8BD55733EDCE03B94D5504D5 /* Newsreader-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Newsreader-OFL.txt"; sourceTree = "<group>"; };
 		8E185A823BB4AC033B6B2C75 /* TourGuideTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourGuideTests.swift; sourceTree = "<group>"; };
 		91F8B6605BF4DF9D9CF7567C /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
-		9881BE4F2CC20347CBD5F6A5 /* BasemapArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BasemapArt.swift; sourceTree = "<group>"; };
+		A57E75F3221A347F4941B31F /* OfflineMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineMap.swift; sourceTree = "<group>"; };
 		A65EA71D1338D1FB2581EDD3 /* TourExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourExtras.swift; sourceTree = "<group>"; };
 		AA91EE9DD901884EDB7663D3 /* TourGuide.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TourGuide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B415606977F0FE17EFE3D0C1 /* TourGuideApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourGuideApp.swift; sourceTree = "<group>"; };
@@ -89,6 +92,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0745217C5A5BE5BD6B3935DB /* FluidAudio in Frameworks */,
+				3A02B46C18543B1D99234616 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -115,6 +119,7 @@
 		945237C666F63ABEBF834D2B = {
 			isa = PBXGroup;
 			children = (
+				13257E1F78EDBE125A6828DC /* Glyphs */,
 				1846B56975508FF0800B27AC /* NarratorModel */,
 				B5207927D5449A2915F55C14 /* TourGuide */,
 				BB61A5770FA1AC07EF18EDB2 /* TourGuideTests */,
@@ -131,12 +136,12 @@
 				D641D4415C88986464B1ECAD /* Assets.xcassets */,
 				BC2E6A7CBB966338334334B8 /* AudioGuide.swift */,
 				2542D554D9615DE9FD2D2243 /* Basemap.swift */,
-				9881BE4F2CC20347CBD5F6A5 /* BasemapArt.swift */,
 				CC5595B3BC0DB0CF263039FC /* FollowText.swift */,
 				824CBEAC2C66E00466BC5D76 /* Info.plist */,
 				EF34C603AB55C85D08D4733C /* LibraryView.swift */,
 				36371B49B95438C9631132D3 /* Models.swift */,
 				77AB1C1E47238E73A7BC9203 /* Narrator.swift */,
+				A57E75F3221A347F4941B31F /* OfflineMap.swift */,
 				02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */,
 				91F8B6605BF4DF9D9CF7567C /* Shared.swift */,
 				612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */,
@@ -188,6 +193,7 @@
 			name = TourGuide;
 			packageProductDependencies = (
 				35680775D03621B35DE8EF14 /* FluidAudio */,
+				F77D1C2FAC40D216881300CA /* MapLibre */,
 			);
 			productName = TourGuide;
 			productReference = AA91EE9DD901884EDB7663D3 /* TourGuide.app */;
@@ -264,6 +270,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				4D4BD605CEA14896276B6D55 /* XCRemoteSwiftPackageReference "FluidAudio" */,
+				503109BDB32825FF3C63ACEB /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C30DE1D5BD23F5F10B75BED7 /* Products */;
@@ -283,6 +290,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D2712D2B2979CED3E4EEE311 /* Assets.xcassets in Resources */,
+				DAE97E5EB0B04952029355CB /* Glyphs in Resources */,
 				1FEC92A9EFF0A09DD22D065E /* NarratorModel in Resources */,
 				005ADC62ABCCA23E3F6B3510 /* Newsreader-OFL.txt in Resources */,
 				EBE84ECF20D81BE9AD1E717F /* Newsreader.ttf in Resources */,
@@ -316,11 +324,11 @@
 				F4079AFD5EAC03FC86A1F422 /* AccountView.swift in Sources */,
 				E3796E3CF65F8180EE9F61DA /* AudioGuide.swift in Sources */,
 				2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */,
-				E1BB19693A6A1333D3D2829F /* BasemapArt.swift in Sources */,
 				1E0F6012C22EADAA80D16C31 /* FollowText.swift in Sources */,
 				D3709C0501B4852402E0199D /* LibraryView.swift in Sources */,
 				52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */,
 				4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */,
+				7D5FE11DD25B06F55CF4204C /* OfflineMap.swift in Sources */,
 				1C2036E9606DDE3F32681F2B /* PhotoGallery.swift in Sources */,
 				F340E209241359C1837B527C /* Shared.swift in Sources */,
 				2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */,
@@ -638,6 +646,14 @@
 				revision = e2097ea7cca9e1457c927d16e3aea97053f0e3b0;
 			};
 		};
+		503109BDB32825FF3C63ACEB /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = exactVersion;
+				version = 7.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -645,6 +661,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4D4BD605CEA14896276B6D55 /* XCRemoteSwiftPackageReference "FluidAudio" */;
 			productName = FluidAudio;
+		};
+		F77D1C2FAC40D216881300CA /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 503109BDB32825FF3C63ACEB /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

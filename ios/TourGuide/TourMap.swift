@@ -10,6 +10,7 @@ struct MapScreen: View {
     @State private var playing: TourView.StopSelection?
     @State private var location = LocationPermission()
     @State private var tracking = MKUserTrackingMode.none
+    @State private var pitched = false
     /// The tour's own map image rather than the streets, when it has one.
     @State private var showsPlan = true
     @Namespace private var pictures
@@ -24,7 +25,7 @@ struct MapScreen: View {
                         PlanPins(stops: tour.stops, selection: selection) { id in withAnimation { selection = id } }
                     }
                 } else {
-                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, tracking: $tracking, selection: $selection)
+                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, tracking: $tracking, pitched: $pitched, selection: $selection)
                         .ignoresSafeArea()
                         .onAppear { location.request() } // a map image can't show where you are
                 }
@@ -39,6 +40,11 @@ struct MapScreen: View {
                 // and under it on an iPhone Duo, where the toolbar runs down the side.
                 if plan == nil {
                     ToolbarItem(placement: .topBarTrailing) { locationButton }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        // As in Maps: tilts the map so buildings stand up.
+                        Button { withAnimation { pitched.toggle() } } label: { Text(pitched ? "2D" : "3D").font(.headline) }
+                            .accessibilityLabel(pitched ? "Show flat map" : "Show in 3D")
+                    }
                 }
                 // A tour with its own map can still cover several streets, as at a palace and its gardens.
                 if tour.mapImage != nil, !tour.isInOnePlace {
@@ -168,27 +174,47 @@ final class LocationPermission: NSObject, CLLocationManagerDelegate {
     }
 }
 
-/// Apple's map when online. Offline, the same map view draws the tour's own saved streets instead.
-struct TourMap: UIViewRepresentable {
+/// Apple's map with a connection. Without one, the tour's saved streets, drawn in the same manner.
+struct TourMap: View {
     let stops: [Stop]
     let basemap: Basemap?
     let offline: Bool
     let interactive: Bool
     let accent: UIColor
     var showsUser = false
-    /// Whether the map follows you, set by the location button in the toolbar.
     var tracking: Binding<MKUserTrackingMode> = .constant(.none)
+    /// Tilted to show buildings in 3D, set by the 3D button in the toolbar.
+    var pitched: Binding<Bool> = .constant(false)
+    @Binding var selection: String?
+
+    var body: some View {
+        if offline, let basemap {
+            OfflineMap(stops: stops, basemap: basemap, interactive: interactive, accent: accent, showsUser: showsUser, tracking: tracking, pitched: pitched, selection: $selection)
+        } else {
+            AppleMap(stops: stops, interactive: interactive, accent: accent, showsUser: showsUser, tracking: tracking, pitched: pitched, selection: $selection)
+        }
+    }
+}
+
+private struct AppleMap: UIViewRepresentable {
+    let stops: [Stop]
+    let interactive: Bool
+    let accent: UIColor
+    var showsUser: Bool
+    var tracking: Binding<MKUserTrackingMode>
+    var pitched: Binding<Bool>
     @Binding var selection: String?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> MKMapView {
-        let map = StopsMapView()
-        map.isPreview = !interactive
+        let map = MKMapView()
         map.delegate = context.coordinator
-        map.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
-        map.isPitchEnabled = false
+        // Realistic elevation brings Apple's 3D buildings and landmarks when the map is tilted.
+        map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: interactive ? .realistic : .flat, emphasisStyle: .muted)
+        map.isPitchEnabled = interactive
         map.showsCompass = interactive
+        if !interactive { map.accessibilityElementsHidden = true }
         return map
     }
 
@@ -196,10 +222,12 @@ struct TourMap: UIViewRepresentable {
         let c = context.coordinator
         c.parent = self
         if c.stops != stops { c.show(stops, on: map) }
-        c.setOffline(offline && basemap != nil ? basemap : nil, on: map)
-        c.turnLabels(on: map)
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
         if map.userTrackingMode != tracking.wrappedValue { map.setUserTrackingMode(tracking.wrappedValue, animated: true) }
+        if (map.camera.pitch > 5) != pitched.wrappedValue, let camera = map.camera.copy() as? MKMapCamera {
+            camera.pitch = pitched.wrappedValue ? 60 : 0
+            map.setCamera(camera, animated: true)
+        }
         // A stop chosen by swiping the cards rather than by tapping its pin.
         let picked = map.selectedAnnotations.compactMap { $0 as? StopPin }.first
         if picked?.id != selection {
@@ -211,20 +239,21 @@ struct TourMap: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MKMapViewDelegate {
-        var parent: TourMap
+        var parent: AppleMap
         private(set) var stops: [Stop] = []
-        private var offlineOverlays: [MKOverlay] = []
-        private var labels: [PlaceLabel] = []
-        private var credit: UILabel?
-        private var labelPalette = BasemapArt.Palette.light
-        private var heading = 0.0
 
-        init(_ parent: TourMap) { self.parent = parent }
+        init(_ parent: AppleMap) { self.parent = parent }
 
         /// Dragging the map stops it following, so the button has to hear about it.
         func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
             let tracking = parent.tracking
             if tracking.wrappedValue != mode { Task { @MainActor in tracking.wrappedValue = mode } }
+        }
+
+        /// Tilting with two fingers turns the 3D button on, as in Maps.
+        func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+            let pitched = parent.pitched, tilted = map.camera.pitch > 5
+            if pitched.wrappedValue != tilted { Task { @MainActor in pitched.wrappedValue = tilted } }
         }
 
         func show(_ stops: [Stop], on map: MKMapView) {
@@ -241,89 +270,16 @@ struct TourMap: UIViewRepresentable {
             map.setVisibleMapRect(rect, edgePadding: .init(top: edge + 10, left: edge, bottom: edge, right: edge), animated: false)
         }
 
-        func setOffline(_ basemap: Basemap?, on map: MKMapView) {
-            guard (basemap != nil) != !offlineOverlays.isEmpty else { return }
-            map.removeOverlays(offlineOverlays)
-            map.removeAnnotations(labels)
-            credit?.removeFromSuperview()
-            map.pointOfInterestFilter = basemap == nil ? .includingAll : .excludingAll
-            offlineOverlays = []; labels = []; credit = nil
-            guard let basemap else { return }
-
-            let palette = map.traitCollection.userInterfaceStyle == .dark ? BasemapArt.Palette.dark : .light
-            let ground = BlankTiles(color: UIColor(cgColor: palette.ground))
-            ground.canReplaceMapContent = true
-            // One overlay draws everything, so roads can meet cleanly and thousands of buildings stay fast.
-            offlineOverlays = [ground, BasemapOverlay(art: BasemapArt(basemap), palette: palette)]
-            map.addOverlays(offlineOverlays, level: .aboveRoads)
-            labelPalette = palette
-
-            if parent.interactive { // street names only clutter the small preview
-                labels = basemap.labels.map(PlaceLabel.init)
-                map.addAnnotations(labels)
-            }
-
-            let label = UILabel()
-            label.text = Basemap.attribution
-            label.font = .systemFont(ofSize: 10)
-            label.textColor = .secondaryLabel
-            label.translatesAutoresizingMaskIntoConstraints = false
-            map.addSubview(label)
-            NSLayoutConstraint.activate([label.trailingAnchor.constraint(equalTo: map.trailingAnchor, constant: -12),
-                                         label.bottomAnchor.constraint(equalTo: map.safeAreaLayoutGuide.bottomAnchor, constant: -6)])
-            credit = label
-        }
-
-        func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            switch overlay {
-            case let tiles as MKTileOverlay: MKTileOverlayRenderer(tileOverlay: tiles)
-            case let basemap as BasemapOverlay: BasemapRenderer(overlay: basemap)
-            default: MKOverlayRenderer(overlay: overlay)
-            }
-        }
-
-        /// Street names follow their streets, so they turn with the map.
-        func mapViewDidChangeVisibleRegion(_ map: MKMapView) { turnLabels(on: map) }
-
-        func turnLabels(on map: MKMapView) {
-            guard !labels.isEmpty, map.camera.heading != heading else { return }
-            heading = map.camera.heading
-            for label in labels { map.view(for: label).map { turn($0, label) } }
-        }
-
-        private func turn(_ view: MKAnnotationView, _ place: PlaceLabel) {
-            var angle = place.label.angle - heading * .pi / 180
-            while angle > .pi / 2 { angle -= .pi }
-            while angle <= -.pi / 2 { angle += .pi }
-            view.transform = CGAffineTransform(rotationAngle: angle)
-        }
-
         func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
-            if let pin = annotation as? StopPin {
-                let view = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
-                view.glyphText = "\(pin.number)"
-                view.markerTintColor = parent.accent
-                view.glyphTintColor = .systemBackground
-                view.displayPriority = .required
-                view.zPriority = .max
-                view.titleVisibility = parent.interactive ? .adaptive : .hidden
-                return view
-            }
-            if let place = annotation as? PlaceLabel {
-                let view = MKAnnotationView(annotation: place, reuseIdentifier: nil)
-                let scale = map.traitCollection.displayScale
-                if let drawn = BasemapArt.label(place.label, palette: labelPalette, scale: scale) {
-                    view.image = UIImage(cgImage: drawn.image, scale: scale, orientation: .up)
-                }
-                // Bigger roads win when names collide; places and water sit between.
-                let rank: Float = switch place.label.kind { case .road: Float(place.label.rank); case .area: 0.5; default: 1.5 }
-                view.displayPriority = MKFeatureDisplayPriority(rawValue: 300 + rank * 100)
-                view.collisionMode = .rectangle
-                view.isEnabled = false
-                turn(view, place)
-                return view
-            }
-            return nil
+            guard let pin = annotation as? StopPin else { return nil }
+            let view = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
+            view.glyphText = "\(pin.number)"
+            view.markerTintColor = parent.accent
+            view.glyphTintColor = .systemBackground
+            view.displayPriority = .required
+            view.zPriority = .max
+            view.titleVisibility = parent.interactive ? .adaptive : .hidden
+            return view
         }
 
         func mapView(_ map: MKMapView, didSelect annotation: MKAnnotation) {
@@ -333,22 +289,6 @@ struct TourMap: UIViewRepresentable {
         func mapView(_ map: MKMapView, didDeselect annotation: MKAnnotation) {
             if let pin = annotation as? StopPin, parent.selection == pin.id { parent.selection = nil }
         }
-    }
-}
-
-/// Offline maps have a label for every street, and listing them all for VoiceOver takes many seconds.
-/// Only the stops are worth reading out.
-private final class StopsMapView: MKMapView {
-    var isPreview = false
-
-    override var accessibilityElements: [Any]? {
-        get {
-            if isPreview { return [] }
-            guard annotations.contains(where: { $0 is PlaceLabel }) else { return super.accessibilityElements }
-            let pins = annotations.compactMap { $0 as? StopPin }.sorted { $0.number < $1.number }
-            return pins.compactMap { view(for: $0) }
-        }
-        set { super.accessibilityElements = newValue }
     }
 }
 
@@ -363,42 +303,4 @@ private final class StopPin: NSObject, MKAnnotation {
         coordinate = stop.coordinate
         title = stop.title
     }
-}
-
-private final class PlaceLabel: NSObject, MKAnnotation {
-    let label: Basemap.Label
-    var coordinate: CLLocationCoordinate2D { label.coordinate }
-    init(_ label: Basemap.Label) { self.label = label }
-}
-
-/// The saved streets, drawn by `BasemapArt`.
-nonisolated private final class BasemapOverlay: NSObject, MKOverlay {
-    let art: BasemapArt
-    let palette: BasemapArt.Palette
-    init(art: BasemapArt, palette: BasemapArt.Palette) { self.art = art; self.palette = palette }
-    var boundingMapRect: MKMapRect { art.bounds }
-    var coordinate: CLLocationCoordinate2D { MKMapPoint(x: art.bounds.midX, y: art.bounds.midY).coordinate }
-}
-
-/// MapKit draws overlays off the main thread, tile by tile.
-nonisolated private final class BasemapRenderer: MKOverlayRenderer {
-    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
-        guard let basemap = overlay as? BasemapOverlay else { return }
-        // A renderer measures from its overlay's corner; the art is in map points from the world's.
-        let origin = point(for: MKMapPoint(x: 0, y: 0))
-        context.translateBy(x: origin.x, y: origin.y)
-        basemap.art.draw(in: context, zoomScale: zoomScale, palette: basemap.palette)
-    }
-}
-
-/// Plain ground that covers Apple's map, which is empty without a connection. MapKit loads tiles off the main thread.
-nonisolated private final class BlankTiles: MKTileOverlay {
-    private let tile: Data
-
-    init(color: UIColor) {
-        tile = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { color.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
-        super.init(urlTemplate: nil)
-    }
-
-    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) { result(tile, nil) }
 }

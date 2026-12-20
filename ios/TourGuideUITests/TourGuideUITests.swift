@@ -92,10 +92,15 @@ final class TourGuideUITests: XCTestCase {
         if allow.waitForExistence(timeout: 4) { allow.tap() }
         sleep(3)
         shot("07-offline-map")
+        app.buttons["Show in 3D"].tap()
+        sleep(3)
+        shot("07a-offline-map-3d")
+        app.buttons["Show flat map"].tap()
+        sleep(2)
         // Picking a stop brings up its card, and swiping the card moves on to the next stop.
-        app.otherElements["The Blue Bridge"].firstMatch.tap()
         // The tour page underneath has buttons with the same names.
         let card = { (name: String) in app.buttons.matching(identifier: name).allElementsBoundByIndex.first { $0.isHittable } }
+        card("The Blue Bridge")?.tap()
         sleep(2)
         XCTAssertNotNil(card("Stop 1, The Blue Bridge"))
         card("Stop 1, The Blue Bridge")?.swipeLeft()
