@@ -197,6 +197,7 @@ struct TourMap: UIViewRepresentable {
         c.parent = self
         if c.stops != stops { c.show(stops, on: map) }
         c.setOffline(offline && basemap != nil ? basemap : nil, on: map)
+        c.turnLabels(on: map)
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
         if map.userTrackingMode != tracking.wrappedValue { map.setUserTrackingMode(tracking.wrappedValue, animated: true) }
         // A stop chosen by swiping the cards rather than by tapping its pin.
@@ -215,6 +216,8 @@ struct TourMap: UIViewRepresentable {
         private var offlineOverlays: [MKOverlay] = []
         private var labels: [PlaceLabel] = []
         private var credit: UILabel?
+        private var labelPalette = BasemapArt.Palette.light
+        private var heading = 0.0
 
         init(_ parent: TourMap) { self.parent = parent }
 
@@ -247,23 +250,13 @@ struct TourMap: UIViewRepresentable {
             offlineOverlays = []; labels = []; credit = nil
             guard let basemap else { return }
 
-            // Combining each kind into one overlay keeps thousands of buildings fast.
-            let blank = BlankTiles(urlTemplate: nil)
-            blank.canReplaceMapContent = true
-            var overlays: [MKOverlay] = [blank]
-            for kind in [Basemap.Kind.park, .water, .building] {
-                let shapes = (basemap.areas[kind] ?? []).map { shape in
-                    MKPolygon(coordinates: shape.outline, count: shape.outline.count,
-                              interiorPolygons: shape.holes.map { MKPolygon(coordinates: $0, count: $0.count) })
-                }
-                if !shapes.isEmpty { overlays.append(Shapes(shapes, kind: kind)) }
-            }
-            for kind in [Basemap.Kind.path, .road, .rail] {
-                let lines = (basemap.lines[kind] ?? []).map { MKPolyline(coordinates: $0, count: $0.count) }
-                if !lines.isEmpty { overlays.append(Lines(lines, kind: kind)) }
-            }
-            offlineOverlays = overlays
-            map.addOverlays(overlays, level: .aboveRoads)
+            let palette = map.traitCollection.userInterfaceStyle == .dark ? BasemapArt.Palette.dark : .light
+            let ground = BlankTiles(color: UIColor(cgColor: palette.ground))
+            ground.canReplaceMapContent = true
+            // One overlay draws everything, so roads can meet cleanly and thousands of buildings stay fast.
+            offlineOverlays = [ground, BasemapOverlay(art: BasemapArt(basemap), palette: palette)]
+            map.addOverlays(offlineOverlays, level: .aboveRoads)
+            labelPalette = palette
 
             if parent.interactive { // street names only clutter the small preview
                 labels = basemap.labels.map(PlaceLabel.init)
@@ -283,26 +276,26 @@ struct TourMap: UIViewRepresentable {
 
         func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             switch overlay {
-            case let tiles as MKTileOverlay: return MKTileOverlayRenderer(tileOverlay: tiles)
-            case let shapes as Shapes:
-                let r = MKMultiPolygonRenderer(multiPolygon: shapes)
-                r.fillColor = switch shapes.kind {
-                case .water: UIColor(light: 0xA9D3E8, dark: 0x1D3F52)
-                case .park: UIColor(light: 0xCFE6CB, dark: 0x1E3626)
-                default: UIColor(light: 0xDAD6CD, dark: 0x36403D)
-                }
-                return r
-            case let lines as Lines:
-                let r = MKMultiPolylineRenderer(multiPolyline: lines)
-                r.lineCap = .round
-                switch lines.kind {
-                case .road: r.strokeColor = UIColor(light: 0xFFFFFF, dark: 0x57635F); r.lineWidth = 5
-                case .rail: r.strokeColor = UIColor(light: 0x9C9C9C, dark: 0x777777); r.lineWidth = 1.5
-                default: r.strokeColor = UIColor(light: 0xB9A88C, dark: 0x6B6250); r.lineWidth = 1; r.lineDashPattern = [2, 3]
-                }
-                return r
-            default: return MKOverlayRenderer(overlay: overlay)
+            case let tiles as MKTileOverlay: MKTileOverlayRenderer(tileOverlay: tiles)
+            case let basemap as BasemapOverlay: BasemapRenderer(overlay: basemap)
+            default: MKOverlayRenderer(overlay: overlay)
             }
+        }
+
+        /// Street names follow their streets, so they turn with the map.
+        func mapViewDidChangeVisibleRegion(_ map: MKMapView) { turnLabels(on: map) }
+
+        func turnLabels(on map: MKMapView) {
+            guard !labels.isEmpty, map.camera.heading != heading else { return }
+            heading = map.camera.heading
+            for label in labels { map.view(for: label).map { turn($0, label) } }
+        }
+
+        private func turn(_ view: MKAnnotationView, _ place: PlaceLabel) {
+            var angle = place.label.angle - heading * .pi / 180
+            while angle > .pi / 2 { angle -= .pi }
+            while angle <= -.pi / 2 { angle += .pi }
+            view.transform = CGAffineTransform(rotationAngle: angle)
         }
 
         func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
@@ -318,16 +311,16 @@ struct TourMap: UIViewRepresentable {
             }
             if let place = annotation as? PlaceLabel {
                 let view = MKAnnotationView(annotation: place, reuseIdentifier: nil)
-                let label = UILabel()
-                label.text = place.name
-                label.font = .systemFont(ofSize: 11, weight: .medium)
-                label.textColor = .secondaryLabel
-                label.sizeToFit()
-                view.frame = label.bounds
-                view.addSubview(label)
-                view.displayPriority = .defaultLow
+                let scale = map.traitCollection.displayScale
+                if let drawn = BasemapArt.label(place.label, palette: labelPalette, scale: scale) {
+                    view.image = UIImage(cgImage: drawn.image, scale: scale, orientation: .up)
+                }
+                // Bigger roads win when names collide; places and water sit between.
+                let rank: Float = switch place.label.kind { case .road: Float(place.label.rank); case .area: 0.5; default: 1.5 }
+                view.displayPriority = MKFeatureDisplayPriority(rawValue: 300 + rank * 100)
                 view.collisionMode = .rectangle
                 view.isEnabled = false
+                turn(view, place)
                 return view
             }
             return nil
@@ -373,44 +366,39 @@ private final class StopPin: NSObject, MKAnnotation {
 }
 
 private final class PlaceLabel: NSObject, MKAnnotation {
-    let name: String
-    let coordinate: CLLocationCoordinate2D
-    init(_ label: Basemap.Label) {
-        name = label.name
-        coordinate = label.coordinate
+    let label: Basemap.Label
+    var coordinate: CLLocationCoordinate2D { label.coordinate }
+    init(_ label: Basemap.Label) { self.label = label }
+}
+
+/// The saved streets, drawn by `BasemapArt`.
+nonisolated private final class BasemapOverlay: NSObject, MKOverlay {
+    let art: BasemapArt
+    let palette: BasemapArt.Palette
+    init(art: BasemapArt, palette: BasemapArt.Palette) { self.art = art; self.palette = palette }
+    var boundingMapRect: MKMapRect { art.bounds }
+    var coordinate: CLLocationCoordinate2D { MKMapPoint(x: art.bounds.midX, y: art.bounds.midY).coordinate }
+}
+
+/// MapKit draws overlays off the main thread, tile by tile.
+nonisolated private final class BasemapRenderer: MKOverlayRenderer {
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        guard let basemap = overlay as? BasemapOverlay else { return }
+        // A renderer measures from its overlay's corner; the art is in map points from the world's.
+        let origin = point(for: MKMapPoint(x: 0, y: 0))
+        context.translateBy(x: origin.x, y: origin.y)
+        basemap.art.draw(in: context, zoomScale: zoomScale, palette: basemap.palette)
     }
-}
-
-nonisolated private final class Shapes: MKMultiPolygon {
-    let kind: Basemap.Kind
-    init(_ polygons: [MKPolygon], kind: Basemap.Kind) { self.kind = kind; super.init(polygons) }
-}
-
-nonisolated private final class Lines: MKMultiPolyline {
-    let kind: Basemap.Kind
-    init(_ lines: [MKPolyline], kind: Basemap.Kind) { self.kind = kind; super.init(lines) }
 }
 
 /// Plain ground that covers Apple's map, which is empty without a connection. MapKit loads tiles off the main thread.
 nonisolated private final class BlankTiles: MKTileOverlay {
-    private static func tile(_ color: UIColor) -> Data {
-        UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { color.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
-    }
-    private static let light = tile(UIColor(red: 0.95, green: 0.945, blue: 0.925, alpha: 1))
-    private static let dark = tile(UIColor(red: 0.09, green: 0.125, blue: 0.115, alpha: 1))
-    private let isDark = UITraitCollection.current.userInterfaceStyle == .dark
+    private let tile: Data
 
-    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) {
-        result(isDark ? Self.dark : Self.light, nil)
+    init(color: UIColor) {
+        tile = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { color.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        super.init(urlTemplate: nil)
     }
-}
 
-private extension UIColor {
-    convenience init(light: Int, dark: Int) {
-        func color(_ hex: Int) -> UIColor {
-            UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        }
-        let (l, d) = (color(light), color(dark))
-        self.init { @Sendable in $0.userInterfaceStyle == .dark ? d : l }
-    }
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) { result(tile, nil) }
 }

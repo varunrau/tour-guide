@@ -29,7 +29,7 @@ Voice notes and narration can play at 0.75× to 2× speed, from the player or th
 
 On wide screens such as an iPad or an iPhone Duo's inner screen, each page scrolls as one, with the text in a readable column.
 
-If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws when there's no connection.
+If a stop has no voice note, the app narrates its text on the phone with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (English only), which also works offline. Apple's maps can't be saved for offline use, so each download also saves the surrounding streets and buildings as vector tiles from [OpenFreeMap](https://openfreemap.org), which the app draws in the manner of Apple's map when there's no connection.
 
 ## Layout
 

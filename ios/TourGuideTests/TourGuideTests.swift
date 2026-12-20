@@ -165,7 +165,7 @@ struct TourGuideTests {
             #expect(size == media.size)
         }
         let map = try #require(await later.basemap(tour.id))
-        #expect(map.areas[.building, default: []].count > 50 && map.lines[.road, default: []].count > 50)
+        #expect(map.areas[.building, default: []].count > 50 && map.lines[.minor, default: []].count > 50 && map.lines[.major] != nil)
         #expect(map.labels.contains { $0.name == "Buckingham Palace Road" })
     }
 

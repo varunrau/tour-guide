@@ -4,9 +4,18 @@ import Foundation
 /// The streets around a tour, for when there's no connection. Apple's maps can't be saved, so these are
 /// OpenStreetMap vector tiles from OpenFreeMap, saved with each tour.
 nonisolated struct Basemap: Sendable {
-    enum Kind: Sendable { case building, water, park, road, path, rail }
+    enum Kind: Sendable, CaseIterable { case park, plaza, water, building, path, rail, service, minor, street, major }
     struct Shape: Sendable { let outline: [CLLocationCoordinate2D]; let holes: [[CLLocationCoordinate2D]] }
-    struct Label: Sendable { let name: String; let coordinate: CLLocationCoordinate2D }
+    struct Label: Sendable {
+        enum Kind: Sendable { case road, water, park, area }
+        let name: String
+        let coordinate: CLLocationCoordinate2D
+        let kind: Kind
+        /// Which way the road runs where the label sits, in radians clockwise from east on the map. Zero for the rest.
+        var angle = 0.0
+        /// Higher for bigger roads, so their names win when labels collide.
+        var rank = 0
+    }
 
     static let attribution = "© OpenMapTiles © OpenStreetMap"
     var areas: [Kind: [Shape]] = [:]
@@ -66,46 +75,75 @@ nonisolated struct Basemap: Sendable {
     /// Reads saved tiles. Nil if any is missing, so a half-downloaded map is never shown.
     init?(tiles: [Tile], in folder: URL) {
         guard !tiles.isEmpty else { return nil }
-        var names: [String: (length: Int, at: CLLocationCoordinate2D)] = [:]
+        var names: [String: (length: Int, label: Label)] = [:]
         for tile in tiles {
             guard let data = try? Data(contentsOf: folder.appending(path: tile.fileName)), let layers = try? VectorTile.layers(in: data) else { return nil }
             for layer in layers { add(layer, tile, &names) }
         }
-        labels = names.map { Label(name: $0, coordinate: $1.at) }
+        labels = names.values.map(\.label)
     }
 
-    private mutating func add(_ layer: VectorTile.Layer, _ tile: Tile, _ names: inout [String: (length: Int, at: CLLocationCoordinate2D)]) {
+    private mutating func add(_ layer: VectorTile.Layer, _ tile: Tile, _ names: inout [String: (length: Int, label: Label)]) {
         let n = pow(2, Double(tile.z)), extent = Double(layer.extent)
         func place(_ p: VectorTile.Point) -> CLLocationCoordinate2D {
             let x = (Double(tile.x) + Double(p.x) / extent) / n, y = (Double(tile.y) + Double(p.y) / extent) / n
             return .init(latitude: atan(sinh(.pi * (1 - 2 * y))) * 180 / .pi, longitude: x * 360 - 180)
         }
         for feature in layer.features {
-            let type = feature.tags["class"] ?? ""
+            let type = feature.tags["class"] ?? "", sub = feature.tags["subclass"] ?? ""
             let name = feature.tags["name:latin"] ?? feature.tags["name"]
+            var area: Kind?, line: Kind?
             switch layer.name {
-            case "building", "water", "landcover":
-                guard feature.isPolygon, layer.name != "landcover" || ["grass", "wood"].contains(type) else { continue }
-                let kind: Kind = layer.name == "building" ? .building : layer.name == "water" ? .water : .park
-                for polygon in feature.polygons where polygon[0].count > 2 {
-                    areas[kind, default: []].append(Shape(outline: polygon[0].map(place), holes: polygon.dropFirst().map { $0.map(place) }))
+            case "building": area = .building
+            case "water": area = .water
+            case "landcover" where ["grass", "wood"].contains(type): area = .park
+            case "landuse" where ["pitch", "playground", "cemetery", "park", "garden"].contains(type): area = .park
+            case "transportation" where feature.tags["brunnel"] != "tunnel":
+                if feature.isPolygon {
+                    if ["pedestrian", "footway"].contains(sub) || ["bridge", "pier"].contains(type) { area = .plaza }
+                } else {
+                    line = switch type {
+                    case "motorway", "trunk", "primary": .major
+                    case "secondary", "tertiary": .street
+                    case "minor", "busway": .minor
+                    case "service", "track": .service
+                    case "path" where !["corridor", "platform"].contains(sub): .path
+                    case "rail": .rail
+                    default: nil
+                    }
                 }
-            case "transportation":
-                guard !feature.isPolygon, feature.tags["brunnel"] != "tunnel" else { continue }
-                let kind: Kind? = switch type {
-                case "path", "track": .path
-                case "rail": .rail
-                case "motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "busway": .road
-                default: nil
-                }
-                if let kind { lines[kind, default: []] += feature.parts.filter { $0.count > 1 }.map { $0.map(place) } }
-            case "transportation_name", "water_name", "park":
-                // One label per name, on its longest piece.
-                guard let name, let longest = feature.parts.max(by: { $0.count < $1.count }), !longest.isEmpty,
-                      longest.count > names[name]?.length ?? 0 else { continue }
-                names[name] = (longest.count, place(longest[longest.count / 2]))
             default: break
             }
+            if let area, feature.isPolygon {
+                for polygon in feature.polygons where polygon[0].count > 2 {
+                    areas[area, default: []].append(Shape(outline: polygon[0].map(place), holes: polygon.dropFirst().map { $0.map(place) }))
+                }
+            }
+            if let line { lines[line, default: []] += feature.parts.filter { $0.count > 1 }.map { $0.map(place) } }
+
+            // One label per name, on its longest piece.
+            let kind: Label.Kind? = switch layer.name {
+            case "transportation_name" where !["corridor", "platform"].contains(sub): .road
+            case "water_name": .water
+            case "park": .park
+            case "place" where ["neighbourhood", "quarter", "suburb"].contains(type): .area
+            default: nil
+            }
+            guard let kind, let name, let longest = feature.parts.max(by: { $0.count < $1.count }), !longest.isEmpty,
+                  longest.count > names[name]?.length ?? 0 else { continue }
+            let middle = longest.count / 2
+            // Tiles also carry names from just beyond their edges, where there's no map to put them on.
+            guard (0...layer.extent).contains(longest[middle].x), (0...layer.extent).contains(longest[middle].y) else { continue }
+            var label = Label(name: name, coordinate: place(longest[middle]), kind: kind)
+            if kind == .road, longest.count > 1 {
+                // The direction of the piece the label sits on, kept upright.
+                let a = longest[max(0, middle - 1)], b = longest[min(longest.count - 1, max(1, middle))]
+                var angle = atan2(Double(b.y - a.y), Double(b.x - a.x))
+                if angle > .pi / 2 { angle -= .pi } else if angle < -.pi / 2 { angle += .pi }
+                label.angle = angle
+                label.rank = switch type { case "motorway", "trunk", "primary": 3; case "secondary", "tertiary": 2; case "minor": 1; default: 0 }
+            }
+            names[name] = (longest.count, label)
         }
     }
 }
