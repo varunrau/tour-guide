@@ -1,0 +1,67 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "shouldTranslate": false
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt, wo du auf der Tourkarte bist. Dein Standort bleibt auf deinem iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra dónde estás en el mapa del tour. Tu ubicación no sale de tu teléfono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche votre position sur la carte de la visite. Votre position reste sur votre téléphone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra dove ti trovi sulla mappa del tour. La tua posizione resta sul tuo telefono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツアーマップに現在地を表示します。位置情報はお使いの iPhone から外に出ません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "투어 지도에 현재 위치를 표시합니다. 위치 정보는 휴대폰에만 남습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra onde você está no mapa do tour. Sua localização fica no seu celular."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在导览地图上显示你的位置。你的位置信息只保存在你的手机上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在導覽地圖上顯示你的位置。你的位置資訊只會保存在你的手機上。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -109,7 +109,7 @@ struct TourGuideTests {
         let inner = #"{"id":"d","title":"D","stop_count":1,"cover_media_id":null,"share_url":"https://x.test/t/d"}"#
         let outer = try tour([stop("1", 1, inner), stop("2", 2, "null"), stop("3", 3, inner)].joined(separator: ","))
         #expect(outer.detailIDs == ["d"])
-        #expect(outer.stops[0].detailTour?.length == "1 stop" && outer.stops[1].detailTour == nil)
+        #expect(outer.stops[0].detailTour?.stopCount == 1 && outer.stops[1].detailTour == nil)
         #expect(outer.stops[0].media[0].wordTimes == [0, 0.5])
         #expect(try JSONDecoder.api.decode(Tour.self, from: JSONEncoder.api.encode(outer)) == outer)
         #expect(!outer.isInOnePlace)
@@ -228,6 +228,14 @@ struct TourGuideTests {
 
 
 
+
+    @Test func picksTheAppsLanguageForATour() {
+        #expect(Locale.app(for: "es")?.identifier == "es")
+        #expect(Locale.app(for: "ja-JP")?.identifier == "ja")
+        #expect(Locale.app(for: "zh-Hans")?.identifier == "zh-Hans")
+        #expect(Locale.app(for: "pt")?.identifier.hasPrefix("pt") == true)
+        #expect(Locale.app(for: "ca") == nil) // no Catalan, so the phone's language stays
+    }
 
     @Test func limitsMapTilesForLargeTours() {
         func stop(_ lat: Double, _ lng: Double) -> Stop { Stop(id: "", title: "", text: "", directions: "", lat: lat, lng: lng, media: []) }

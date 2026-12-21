@@ -15,12 +15,18 @@ struct TourView: View {
     /// The picture the open stop closes to: the cover, or a stop's own.
     @State private var door = ""
     @Namespace private var pictures
+    @Environment(\.locale) private var locale
 
     struct StopSelection: Identifiable, Hashable { let id: String }
 
     var body: some View {
         Group {
-            if let tour = store.tours[id] { content(tour.translated(to: store.language(for: tour))) } else if let failure {
+            if let tour = store.tours[id] {
+                let language = store.language(for: tour)
+                // A tour that comes in several languages has its buttons and labels in the one it's shown in.
+                content(tour.translated(to: language))
+                    .environment(\.locale, tour.languages.count > 1 ? (language ?? tour.language).flatMap(Locale.app) ?? locale : locale)
+            } else if let failure {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
                 } description: { Text(failure) } actions: { Button("Try Again") { Task { await load() } } }
@@ -105,7 +111,7 @@ struct TourView: View {
                     Menu("Language", systemImage: "globe") {
                         Picker("Language", selection: Binding { store.language(for: original) } set: { code in withAnimation { store.choose(code, for: id) } }) {
                             ForEach(original.languages, id: \.self) { code in
-                                Text(code.map(languageName) ?? original.language.map(languageName) ?? "Original").tag(code)
+                                Group { if let name = (code ?? original.language).map(languageName) { Text(name) } else { Text("Original") } }.tag(code)
                             }
                         }
                     }
@@ -135,13 +141,24 @@ struct TourView: View {
     private func heading(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(tour.title).font(.heading(.largeTitle))
-            Text([tour.place, tour.author.map { "by \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline).opacity(0.85)
+            byline(tour).font(.subheadline).opacity(0.85)
+        }
+    }
+
+    /// Where the tour is and who made it.
+    private func byline(_ tour: Tour) -> Text {
+        switch (tour.place.isEmpty ? nil : tour.place, tour.author) {
+        case let (place?, author?): Text("\(place) · by \(author)")
+        case let (place?, nil): Text(place)
+        case let (nil, author?): Text("by \(author)")
+        case (nil, nil): Text(verbatim: "")
         }
     }
 
     @ViewBuilder private func actions() -> some View {
         if let progress = store.downloads[id] {
-            Text("\(store.downloaded[id] == nil ? "Saving for offline" : "Updating"), \(progress, format: .percent.precision(.fractionLength(0)))")
+            let percent = progress.formatted(.percent.precision(.fractionLength(0)))
+            Group { if store.downloaded[id] == nil { Text("Saving for offline, \(percent)") } else { Text("Updating, \(percent)") } }
                 .monospacedDigit().font(.footnote).foregroundStyle(.secondary)
         } else if let progress = store.narrating[id] {
             Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
@@ -206,7 +223,7 @@ struct TourView: View {
                                 Text(stop.title).font(.headline)
                                 if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
                                 if let detail = stop.detailTour {
-                                    Text("\(detail.length) inside").font(.subheadline).foregroundStyle(.tint)
+                                    Text("\(detail.stopCount) stops inside").font(.subheadline).foregroundStyle(.tint)
                                 }
                             }
                         }

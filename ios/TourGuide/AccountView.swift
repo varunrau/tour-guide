@@ -32,7 +32,9 @@ struct AccountView: View {
                 ForEach(keys) { key in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(key.label)
-                        Text(key.lastUsedAt.map { "Last used \(Date(timeIntervalSince1970: $0 / 1000).formatted(.relative(presentation: .named)))" } ?? "Not used yet")
+                        Group {
+                            if let used = key.lastUsedAt { Text("Last used \(Date(timeIntervalSince1970: used / 1000).formatted(.relative(presentation: .named)))") } else { Text("Not used yet") }
+                        }
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     .swipeActions { Button("Revoke", role: .destructive) { revoke(key) } }
@@ -67,7 +69,7 @@ struct AccountView: View {
     private func loadKeys() async { if let k = try? await store.api.agentKeys() { keys = k } }
 
     private func connect() {
-        attempt { newKey = try await store.api.createAgentKey(label: "Agent added \(Date.now.formatted(date: .abbreviated, time: .shortened))") }
+        attempt { newKey = try await store.api.createAgentKey(label: String(localized: "Agent added \(Date.now.formatted(date: .abbreviated, time: .shortened))")) }
     }
 
     private func revoke(_ key: AgentKey) {
@@ -112,7 +114,7 @@ private struct SignInView: View {
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
-                failure = "Apple didn’t return a sign-in token."
+                failure = String(localized: "Apple didn’t return a sign-in token.")
                 return
             }
             let name = credential.fullName.map { $0.formatted() }.flatMap { $0.isEmpty ? nil : $0 }
@@ -139,7 +141,7 @@ private struct DownloadSetting: View {
 struct ConnectView: View {
     @Environment(\.dismiss) private var dismiss
     let key: NewAgentKey
-    @State private var copied: String?
+    @State private var copied: LocalizedStringKey?
 
     private var instructions: String {
         """
@@ -173,7 +175,7 @@ struct ConnectView: View {
         .interactiveDismissDisabled(copied == nil)
     }
 
-    private func copyButton(_ title: String, _ value: String) -> some View {
+    private func copyButton(_ title: LocalizedStringKey, _ value: String) -> some View {
         Button { UIPasteboard.general.string = value; copied = title } label: {
             Label(copied == title ? "Copied" : title, systemImage: copied == title ? "checkmark" : "doc.on.doc")
         }

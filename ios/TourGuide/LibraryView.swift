@@ -44,7 +44,7 @@ struct LibraryView: View {
                 TextField("https://\(API.host)/t/…", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Open") {
                     let opened = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)).map(store.open) ?? false
-                    if !opened { failure = "That isn’t a tour link. It should look like https://\(API.host)/t/…" }
+                    if !opened { failure = String(localized: "That isn’t a tour link. It should look like https://\(API.host)/t/…") }
                     link = ""
                 }
                 Button("Cancel", role: .cancel) { link = "" }
@@ -109,7 +109,7 @@ private struct TourCard: View {
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(listing.title).font(.heading(.title2))
-                    Text([listing.place, "\(listing.stopCount) \(listing.stopCount == 1 ? "stop" : "stops")"].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Group { if listing.place.isEmpty { Text("\(listing.stopCount) stops") } else { Text("\(listing.place) · \(listing.stopCount) stops") } }
                         .font(.subheadline).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)

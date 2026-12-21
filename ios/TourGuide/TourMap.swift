@@ -21,7 +21,7 @@ struct MapScreen: View {
         NavigationStack {
             Group {
                 if let plan {
-                    ZoomablePhoto(url: store.url(for: plan, in: tour.id), label: "Map of \(tour.title)", zoomed: .constant(false)) { _ in
+                    ZoomablePhoto(url: store.url(for: plan, in: tour.id), label: String(localized: "Map of \(tour.title)"), zoomed: .constant(false)) { _ in
                         PlanPins(stops: tour.stops, selection: selection) { id in withAnimation { selection = id } }
                     }
                 } else {
@@ -63,7 +63,7 @@ struct MapScreen: View {
 
     /// Like Maps: off, then following you, then turning with you as well.
     private var locationButton: some View {
-        let (label, icon): (String, String) = switch tracking {
+        let (label, icon): (LocalizedStringKey, String) = switch tracking {
         case .follow: ("Follow with heading", "location.fill")
         case .followWithHeading: ("Stop following", "location.north.line.fill")
         default: ("Show my location", "location")
@@ -109,7 +109,7 @@ struct MapScreen: View {
                     .hidden()
                     VStack(alignment: .leading) {
                         Text(stop.title).font(.headline).lineLimit(2)
-                        Text(stop.directions.isEmpty ? "Open this stop" : stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Group { if stop.directions.isEmpty { Text("Open this stop") } else { Text(stop.directions) } }.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

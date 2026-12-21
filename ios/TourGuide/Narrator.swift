@@ -8,7 +8,7 @@ import NaturalLanguage
 final class Narrator {
     enum Failure: LocalizedError {
         case unavailable
-        var errorDescription: String? { "The guide’s voice isn’t available." }
+        var errorDescription: String? { String(localized: "The guide’s voice isn’t available.") }
     }
 
     /// Change this whenever the voice or model changes, so old recordings aren't reused.

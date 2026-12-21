@@ -150,7 +150,7 @@ struct PhotoGallery: View {
                 .modifier(Liftable(id: photo.id, frames: frames, lifted: lifted))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption)
+        .accessibilityLabel(photo.caption.isEmpty ? String(localized: "Photo of \(subject)") : photo.caption)
         .accessibilityHint("Opens full screen")
         .accessibilityAddTraits(.isImage)
     }
@@ -410,7 +410,7 @@ private struct PhotoViewer: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(photos) { photo in
-                        ZoomablePhoto(url: store.url(for: photo, in: tourID), label: photo.caption.isEmpty ? "Photo of \(subject)" : photo.caption, zoomed: $zoomed) { size in
+                        ZoomablePhoto(url: store.url(for: photo, in: tourID), label: photo.caption.isEmpty ? String(localized: "Photo of \(subject)") : photo.caption, zoomed: $zoomed) { size in
                             PointOverlay(points: photo.points, imageSize: size, selected: photo.id == current ? point : nil) { i in
                                 withAnimation { point = point == i ? nil : i }
                             }

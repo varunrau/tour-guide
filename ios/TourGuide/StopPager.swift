@@ -230,7 +230,7 @@ private struct DetailCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Go deeper").font(.subheadline).foregroundStyle(.tint)
                     Text(detail.title).font(.headline)
-                    Text(detail.length).font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(detail.stopCount) stops").font(.subheadline).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -242,7 +242,7 @@ private struct DetailCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Go deeper: \(detail.title), \(detail.length)")
+        .accessibilityLabel("Go deeper: \(detail.title), \(detail.stopCount) stops")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -261,7 +261,7 @@ private struct PlayerBar: View {
         VStack(spacing: 8) {
             if let inside {
                 Button { goInside(inside) } label: {
-                    Text("Go deeper · \(inside.length)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.semibold)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 30)
                 }
                 .buttonStyle(.bordered).buttonBorderShape(.capsule)

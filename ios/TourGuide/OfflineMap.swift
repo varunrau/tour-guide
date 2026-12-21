@@ -155,7 +155,7 @@ private final class PinView: MLNAnnotationView {
         scalesWithViewingDistance = false
         isAccessibilityElement = true
         accessibilityLabel = pin.title
-        accessibilityValue = "Stop \(pin.number)"
+        accessibilityValue = String(localized: "Stop \(pin.number)")
         accessibilityTraits = .button
     }
 

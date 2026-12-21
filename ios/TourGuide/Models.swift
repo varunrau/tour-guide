@@ -82,7 +82,6 @@ nonisolated struct DetailTour: Codable, Hashable, Identifiable, Sendable {
     let stopCount: Int
     let coverMediaId: String?
 
-    var length: String { "\(stopCount) \(stopCount == 1 ? "stop" : "stops")" }
 }
 
 nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {

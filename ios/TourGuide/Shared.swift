@@ -191,7 +191,7 @@ extension View {
     }
 
     /// An alert for a failed action. Set the message to show it.
-    func failureAlert(_ title: String, message: Binding<String?>) -> some View {
+    func failureAlert(_ title: LocalizedStringKey, message: Binding<String?>) -> some View {
         alert(title, isPresented: Binding { message.wrappedValue != nil } set: { if !$0 { message.wrappedValue = nil } }) {
             Button("OK", role: .cancel) {}
         } message: { Text(message.wrappedValue ?? "") }
@@ -204,3 +204,13 @@ func clock(_ seconds: Double) -> String {
 
 /// "1.25×", or "1×" for a whole number.
 func speed(_ rate: Float) -> String { "\(rate.formatted(.number.precision(.fractionLength(0...2))))×" }
+
+extension Locale {
+    /// The app's own translation nearest a language, or nil if it has none in that language.
+    static func app(for code: String) -> Locale? {
+        let base = { (code: String) in Locale(identifier: code).language.languageCode?.identifier }
+        let own = Bundle.main.localizations.filter { $0 != "Base" }
+        guard let match = Bundle.preferredLocalizations(from: own, forPreferences: [code]).first, base(match) == base(code) else { return nil }
+        return Locale(identifier: match)
+    }
+}

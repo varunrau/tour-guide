@@ -50,7 +50,7 @@ struct API {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard 200..<300 ~= status else {
-            let message = (try? JSONDecoder().decode(Failure.self, from: data))?.error ?? "The server returned an error (\(status))."
+            let message = (try? JSONDecoder().decode(Failure.self, from: data))?.error ?? String(localized: "The server returned an error (\(status)).")
             throw APIError(status: status, message: message)
         }
         return data
