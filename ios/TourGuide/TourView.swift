@@ -146,6 +146,9 @@ struct TourView: View {
         } else if let progress = store.narrating[id] {
             Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
                 .font(.footnote).foregroundStyle(.secondary)
+        } else if store.downloaded[id] != nil {
+            Label("Available offline", systemImage: "arrow.down.circle.fill")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 

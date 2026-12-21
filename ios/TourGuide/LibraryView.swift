@@ -105,6 +105,7 @@ private struct TourCard: View {
         MediaImage(url: store.coverURL(for: listing), maxPixels: 1200, shape: .ratio(1))
             .overlay { if listing.coverMediaId == nil { Color.accentColor.overlay { Image(systemName: "map").font(.largeTitle).foregroundStyle(.white) } } }
             .overlay { PhotoScrim() }
+            .overlay(alignment: .topTrailing) { DownloadBadge(id: listing.id).padding(14) }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(listing.title).font(.heading(.title2))
@@ -117,5 +118,37 @@ private struct TourCard: View {
             }
             .clipShape(.rect(cornerRadius: 28))
         .contentShape(.rect)
+    }
+}
+
+/// Whether a tour is on the phone: a ring that fills as it downloads, then a mark once it's saved.
+struct DownloadBadge: View {
+    @Environment(Store.self) private var store
+    let id: String
+
+    var body: some View {
+        Group {
+            if let progress = store.downloads[id] {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.35), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: max(0.03, progress))
+                        .stroke(.white, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear, value: progress)
+                    Image(systemName: "arrow.down").font(.system(size: 10, weight: .bold))
+                }
+                .frame(width: 22, height: 22)
+                .accessibilityElement()
+                .accessibilityLabel("Downloading, \(progress.formatted(.percent.precision(.fractionLength(0))))")
+            } else if store.downloaded[id] != nil {
+                Image(systemName: "arrow.down.circle.fill").font(.system(size: 22))
+                    .accessibilityLabel("Available offline")
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(7)
+        .glassEffect(.clear, in: .circle)
+        .opacity(store.downloads[id] == nil && store.downloaded[id] == nil ? 0 : 1)
+        .animation(.snappy, value: store.downloaded[id] != nil)
     }
 }
