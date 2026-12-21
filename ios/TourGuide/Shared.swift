@@ -46,7 +46,7 @@ extension UIFont {
     }
 
     static func prose(_ style: UIFont.TextStyle = .body) -> UIFont {
-        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize
+        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize * 1.1
         // The font's weight is an axis that runs from 200 to 800.
         let axis = 0x7767_6874 // 'wght'
         let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: 400]])

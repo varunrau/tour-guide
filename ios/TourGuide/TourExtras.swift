@@ -6,7 +6,7 @@ struct TipsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Before you go").font(.heading(.title2)).padding(.bottom, 6)
+            Text("Before you go").font(.heading(.title2)).padding(.bottom, 14)
             ForEach(tips, id: \.self) { tip in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tip.title).font(.headline)

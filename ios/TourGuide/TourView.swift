@@ -153,7 +153,7 @@ struct TourView: View {
         Button { if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) } } label: {
             Label("Start Tour", systemImage: "play.fill").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.glassProminent)
         .controlSize(.large)
         .font(.headline)
         .disabled(tour.stops.isEmpty)
@@ -188,7 +188,7 @@ struct TourView: View {
 
     private func stops(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Stops").font(.heading(.title2)).padding(.bottom, 12)
+            Text("Stops").font(.heading(.title2)).padding(.bottom, 20)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {
