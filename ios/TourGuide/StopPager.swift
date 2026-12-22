@@ -39,6 +39,7 @@ struct StopPager: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        ShareLink(item: tour.shareUrl.appending(path: stop.id), subject: Text(stop.title))
                         if !tour.isInOnePlace { Button("Directions", systemImage: "figure.walk") { openDirections() } }
                     }
                 }

@@ -243,12 +243,16 @@ nonisolated extension String {
 }
 
 /// Finds the tour id in a share link or the app's own link.
-func tourID(from url: URL) -> String? {
+func tourID(from url: URL) -> String? { tourLink(from: url)?.tour }
+
+/// A tour's link, or a link to one of its stops: /t/tour or /t/tour/stop.
+func tourLink(from url: URL) -> (tour: String, stop: String?)? {
     let parts: [String] = switch url.scheme?.lowercased() {
     case "tourguide": [url.host() ?? ""] + url.pathComponents.filter { $0 != "/" }
     case "https" where url.host()?.lowercased() == API.host: url.pathComponents.filter { $0 != "/" }
     default: []
     }
-    guard parts.count == 2, parts[0] == "t", !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
-    return parts[1]
+    let isID = { (s: String) in !s.isEmpty && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
+    guard (2...3).contains(parts.count), parts[0] == "t", parts.dropFirst().allSatisfy(isID) else { return nil }
+    return (parts[1], parts.count == 3 ? parts[2] : nil)
 }

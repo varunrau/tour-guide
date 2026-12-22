@@ -38,6 +38,12 @@ struct TourView: View {
             // Ready for Start Tour, so the first stop doesn't open with gaps.
             for photo in store.tours[id]?.stops.first?.images.prefix(4) ?? [] { _ = await MediaImage.load(store.url(for: photo, in: id), maxPixels: 1400) }
         }
+        .onChange(of: store.tours[id] != nil && store.openingStop?.tour == id, initial: true) { _, ready in
+            // Opened from a link to one of its stops.
+            guard ready, let stop = store.openingStop?.stop else { return }
+            store.openingStop = nil
+            if store.tours[id]?.stops.contains(where: { $0.id == stop }) == true { door = stop; playing = .init(id: stop) }
+        }
         .task(id: store.downloaded[id]) { basemap = store.downloaded[id] == nil ? nil : await store.basemap(id) }
     }
 

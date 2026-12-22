@@ -3,7 +3,7 @@ import { authenticate, bearer, issueToken, signInWithApple } from './auth'
 import { mcp } from './mcp'
 import { receiveUpload, serveMedia } from './media'
 import { loadTour, ops, runOp } from './ops'
-import { docs, homePage, openapi, privacyPage, tourPage } from './pages'
+import { docs, homePage, openapi, privacyPage, stopPage, tourPage } from './pages'
 import { type Env, HttpError, json } from './util'
 
 const routes = ops.map(o => ({ o, re: new RegExp(`^${o.path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`) }))
@@ -26,9 +26,10 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (path === '/docs' || path === '/llms.txt') return docs(env)
     if (path === '/openapi.json') return json(openapi(env))
     if (path === '/.well-known/apple-app-site-association') {
-      return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }] }] } })
+      return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }, { '/': '/t/*/*' }] }] } })
     }
     if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1], new URL(req.url).searchParams.get('lang'))
+    if ((m = path.match(/^\/t\/(\w+)\/(\w+)$/))) return stopPage(env, m[1], m[2], new URL(req.url).searchParams.get('lang'))
     if ((m = path.match(/^\/media\/(\w+)$/))) return serveMedia(env, m[1], req)
   }
   if (req.method === 'PUT' && (m = path.match(/^\/v1\/uploads\/(\w+)$/))) return json(await receiveUpload(env, m[1], req))

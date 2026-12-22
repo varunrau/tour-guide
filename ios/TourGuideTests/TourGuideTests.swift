@@ -49,6 +49,10 @@ struct TourGuideTests {
         #expect(id("https://example.com/t/abc123") == nil)
         #expect(id("https://tours.varunrau.com/docs") == nil)
         #expect(id("https://tours.varunrau.com/t/..%2Fx") == nil)
+        #expect(id("https://tours.varunrau.com/t/abc123/s9") == "abc123")
+        let stop = tourLink(from: URL(string: "tourguide://t/abc123/s9")!)
+        #expect(stop?.tour == "abc123" && stop?.stop == "s9")
+        #expect(tourLink(from: URL(string: "https://tours.varunrau.com/t/abc/s/x")!) == nil)
     }
 
     @Test func decodesServerTour() throws {

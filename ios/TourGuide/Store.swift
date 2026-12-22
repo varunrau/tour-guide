@@ -221,10 +221,14 @@ final class Store {
     }
 
     func open(_ url: URL) -> Bool {
-        guard let id = tourID(from: url) else { return false }
-        path = [id]
+        guard let link = tourLink(from: url) else { return false }
+        path = [link.tour]
+        openingStop = link.stop.map { (link.tour, $0) }
         return true
     }
+
+    /// A stop a link asked for, opened once its tour has loaded.
+    var openingStop: (tour: String, stop: String)?
 
     /// Deletes a tour you own for everyone, or takes someone else's out of your library.
     func remove(_ listing: Listing) async throws {

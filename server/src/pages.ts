@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { INSTRUCTIONS } from './mcp'
 import { loadTour, ops, type Source } from './ops'
-import { type Env, escapeHtml as h } from './util'
+import { type Env, HttpError, escapeHtml as h } from './util'
 
 const CSS = `
 :root{--ink:#16302b;--soft:#5d716c;--line:#d5dfdb;--bg:#f4f7f5;--card:#fff;--accent:#008050;color-scheme:light dark}
@@ -173,9 +173,29 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
-    ${t.stops.map((s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
+    ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
+}
+
+const stopHtml = (s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
       ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div><div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
+      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`
+
+/** One stop on its own, for a link to just that stop. */
+export async function stopPage(env: Env, id: string, stopId: string, lang: string | null = null) {
+  const original = await loadTour(env, id)
+  const language = original.translations.some(x => x.language === lang) ? lang : null
+  const t = translate(original, language)
+  const i = t.stops.findIndex((s: any) => s.id === stopId)
+  if (i < 0) throw new HttpError(404, 'No such stop')
+  const s = t.stops[i]
+  const query = language ? `?lang=${encodeURIComponent(language)}` : ''
+  const photo = s.media.find((m: any) => m.kind === 'image')?.id ?? t.cover_media_id
+  const plain = s.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim()
+  const head = `<meta property="og:title" content="${h(s.title)}"><meta property="og:description" content="${h(plain.slice(0, 200))}">
+    ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
+  return page(`${s.title} · ${t.title}`, `<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
+    <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i)}
+    <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t.accent_color, language ?? original.language ?? 'en')
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>

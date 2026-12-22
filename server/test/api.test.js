@@ -315,6 +315,19 @@ it('keeps tips, and shows them on the tour page', async () => {
   expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('Before you go')
 })
 
+it('shows one stop on its own page', async () => {
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Walk', stops: [stop('Gate'), { ...stop('Tower'), text: 'The **tall** one.' }] })
+  const html = await (await raw('GET', `/t/${t.id}/${t.stops[1].id}`)).text()
+  expect(html).toContain('<meta property="og:title" content="Tower">')
+  expect(html).toContain('<meta property="og:description" content="The tall one.">')
+  expect(html).toContain(`Stop 2 of 2 in <a href="/t/${t.id}">Walk</a>`)
+  expect(html).toContain(`href="tourguide://t/${t.id}/${t.stops[1].id}"`)
+  expect(html).not.toContain('Gate')
+  expect((await raw('GET', `/t/${t.id}/nope`)).status).toBe(404)
+  const site = await (await raw('GET', '/.well-known/apple-app-site-association')).json()
+  expect(site.applinks.details[0].components).toContainEqual({ '/': '/t/*/*' })
+})
+
 it("uses a tour's own map image", async () => {
   const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Museum', stops: [{ ...stop('Hall'), map_x: 0.2, map_y: 0.75 }, stop('Garden')] })
   const png = btoa(String.fromCharCode(...PNG))
