@@ -4,6 +4,13 @@ export interface Env {
   ORIGIN: string
   APPLE_BUNDLE_ID: string
   APPLE_TEAM_ID: string
+  /** Only tests set this, to sign purchases with a root of their own. */
+  APPLE_ROOT_CA?: string
+  ASC_KEY_ID?: string
+  ASC_ISSUER_ID?: string
+  ASC_PRIVATE_KEY?: string
+  ASC_APP_ID?: string
+  STRIPE_SECRET_KEY?: string
 }
 
 export interface Ctx {

@@ -21,6 +21,7 @@ struct TourGuideApp: App {
                 .environment(audio)
                 .onChange(of: phase) { if phase == .active { Task { await store.sync() } } }
                 .onOpenURL { _ = store.open($0) }
+                .task { await store.watchPurchases() }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { _ = store.open(url) }
                 }

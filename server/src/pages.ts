@@ -170,12 +170,16 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
   const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id)
-  return page(t.title, `${previewNote(t)}${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
+  return page(t.title, `${previewNote(t)}${lockedNote(t)}${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
 }
+
+/** A tour for sale shows its first stop here; the rest is in the app. */
+const lockedNote = (t: any) => t.locked
+  ? `<p class="preview">The first stop is free here. Get the whole tour${t.price_cents ? ` for $${(t.price_cents / 100).toFixed(2)}` : ''} in the Tour Guide app.</p>` : ''
 
 /** Shown on a tour that was made for a place before anyone there accepted it. */
 const previewNote = (t: any) => t.preview
@@ -198,7 +202,7 @@ export async function stopPage(env: Env, id: string, stopId: string, lang: strin
   const plain = s.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim()
   const head = `<meta property="og:title" content="${h(s.title)}"><meta property="og:description" content="${h(plain.slice(0, 200))}">
     ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
-  return page(`${s.title} · ${t.title}`, `${previewNote(t)}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
+  return page(`${s.title} · ${t.title}`, `${previewNote(t)}${s.locked ? lockedNote(t) : ''}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
     <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i)}
     <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t.accent_color, language ?? original.language ?? 'en')
 }
@@ -216,17 +220,24 @@ export async function claimPage(env: Env, secret: string) {
     <p class="soft">Once it’s yours you can change anything in it, from the app or with an AI agent.</p>`, '<meta name="robots" content="noindex">')
 }
 
+/** Where Stripe sends a partner back after they give their payout details. */
+export const payoutsPage = (done: boolean) => page('Payouts · Tour Guide', done
+  ? '<h1>You’re set up for payouts</h1><p>Go back to Tour Guide. Your share of each month’s sales is paid about six weeks after the month ends.</p>'
+  : '<h1>That link has expired</h1><p>Go back to Tour Guide and tap Set Up Payouts again.</p>')
+
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>
   <p>Building one? Point your agent at <a href="/docs">the API and MCP docs</a>.</p><p class="soft"><a href="/privacy">Privacy</a></p>`)
 
 /** Keep this true: it describes what the app and server store and who they talk to. */
-export const privacyPage = () => page('Privacy · Tour Guide', `<style>main{max-width:720px}h2{margin-top:32px}</style><h1>Privacy</h1><p class="soft">Tour Guide app and website. Updated 17 December 2026.</p>
+export const privacyPage = () => page('Privacy · Tour Guide', `<style>main{max-width:720px}h2{margin-top:32px}</style><h1>Privacy</h1><p class="soft">Tour Guide app and website. Updated 22 December 2026.</p>
   <p>Tour Guide collects only what it needs to work. There are no ads, analytics or tracking, and your information is never sold.</p>
   <h2>Without an account</h2><p>You can open, listen to and download tours without signing in.</p>
   <h2>With an account</h2><p>If you sign in with Apple, we store the ID Apple gives us for you and your name, if you share it. We don’t ask for your email address. We also store the tours you make, with their text, photos and recordings, the tours you save, and the names of the agent keys you create and when they were last used.</p>
   <h2>What other people can see</h2><p>Anyone with a tour’s link can open it and see your name as its author. Other signed-in people with the link can also edit it, unless you turn that off in the tour’s settings.</p>
+  <h2>Buying tours</h2><p>Apple handles payment when you buy a tour. We receive Apple’s record of the purchase: which tour, its price and when. We never see your name, Apple ID or payment details. Your phone shows that record to our server when it opens the tour, so the server can send all of it.</p>
+  <h2>Places that sell tours</h2><p>We count how many times each tour is opened each day, without knowing who opened it, and show the place its counts and sales. To be paid its share, a place gives its identity, bank and tax details to Stripe, which pays it. We store only the ID Stripe gives us.</p>
   <h2>What stays on your phone</h2><p>Your location, used to show where you are on the map. We never receive it.</p>
-  <h2>Other services</h2><p>Our server and files are hosted by Cloudflare. Maps come from Apple and OpenFreeMap. Like any website, these services receive your IP address when your phone connects to them, and they have their own privacy policies.</p>
+  <h2>Other services</h2><p>Our server and files are hosted by Cloudflare. Maps come from Apple and OpenFreeMap. Payouts to places go through Stripe. Like any website, these services receive your IP address when your phone connects to them, and they have their own privacy policies.</p>
   <h2>Deleting your information</h2><p>You can delete your account in the app, from the Account screen. This removes your name, your tours and everything in them from our server.</p>
   <h2>Questions</h2><p>If you’re testing the app, use Send Beta Feedback in TestFlight. If this policy changes, the new version will be on this page.</p>`)
 

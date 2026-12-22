@@ -52,6 +52,13 @@ final class Store {
     var path: [String] = []
 
     private(set) var api = API()
+    /// Tours bought on this Apple ID: the App Store's signed record of each purchase, by product.
+    var owned: [String: String] = UserDefaults.standard.dictionary(forKey: "owned") as? [String: String] ?? [:] {
+        didSet {
+            UserDefaults.standard.set(owned, forKey: "owned")
+            api.purchases = Array(owned.values)
+        }
+    }
     private let root: URL
     private let monitor = NWPathMonitor()
     var isSignedIn: Bool { api.token != nil }
@@ -59,6 +66,7 @@ final class Store {
     init(root: URL = .applicationSupportDirectory.appending(path: "Tours"), token: String? = Keychain.token) {
         self.root = root
         api.token = token
+        api.purchases = Array(owned.values)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         // Everything here can be downloaded again, so keep it out of iCloud backups.
         var folder = root
@@ -208,6 +216,9 @@ final class Store {
         saved.anyoneCanEdit = tour.anyoneCanEdit
         try keep(saved)
     }
+
+    /// Takes the server's copy of a tour even when a downloaded one is in use, as after it's bought.
+    func replace(_ tour: Tour) throws { try keep(tour) }
 
     private func keep(_ tour: Tour) throws {
         try write(tour, folderURL(tour.id).appending(path: "tour.json"))

@@ -66,6 +66,16 @@ To run your own copy, change the domain, database and KV ids in `server/wrangler
 { "key_id": "...", "issuer_id": "...", "key_path": "~/.appstoreconnect/private_keys/AuthKey_XXXX.p8" }
 ```
 
+## Selling tours to places
+
+1. `/pitch <place>` in Claude Code makes a private guide for a place and writes the email offering it (into `pitches/`, never committed).
+2. The place opens the claim link in the app and accepts. From then on they can edit it, and they earn a share of its sales.
+3. They pick a price in Account › Sales and Payouts (or an agent calls `set_price`). The server creates the tour's in-app purchase in App Store Connect, sold in the United States, from $4.99. Visitors try the first stop free and buy the rest.
+4. Each sale is recorded when the app reports it and when Apple's server notification arrives, at `/apple/notifications`. The place gets 75% of the price after Apple's 15%.
+5. On the 10th of each month, the server pays each place what it's owed for sales over 45 days old, once that's at least $25, by Stripe transfer to their connected account. The Stripe balance has to hold enough to cover it.
+
+One-time setup: `bash scripts/selling-secrets.sh` gives the server its App Store Connect and Stripe keys.
+
 ## Limits
 
 Files can be up to 25 MB, the most Workers KV allows for one value. Tours can have up to 200 stops.

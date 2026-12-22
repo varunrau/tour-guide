@@ -77,7 +77,7 @@ struct StopPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                    StopPage(stop: stop, number: i + 1, tourID: tour.id, pictures: pictures) { goInside($0, from: stop.id) }
+                    StopPage(stop: stop, number: i + 1, tourID: tour.id, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
                         .safeAreaPadding(sides)
                         .containerRelativeFrame(.horizontal)
                 }
@@ -95,7 +95,7 @@ struct StopPager: View {
     private var spread: some View { words.frame(maxWidth: 640).frame(maxWidth: .infinity) }
 
     private var words: some View {
-        StopPage(stop: stop, number: index + 1, tourID: tour.id, pictures: pictures) { goInside($0, from: stop.id) }
+        StopPage(stop: stop, number: index + 1, tourID: tour.id, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
             .id(stop.id)
             .safeAreaInset(edge: .bottom) { player }
     }
@@ -140,6 +140,8 @@ private struct StopPage: View {
     let number: Int
     let tourID: String
     let pictures: Namespace.ID
+    /// The tour to buy, when this stop is held back until then.
+    var lockedIn: Tour?
     let goInside: (DetailTour) -> Void
     @State private var position = ScrollPosition()
     @State private var height = 0.0
@@ -148,8 +150,8 @@ private struct StopPage: View {
     @State private var line: CGFloat?
     private let text: SpokenText
 
-    init(stop: Stop, number: Int, tourID: String, pictures: Namespace.ID, goInside: @escaping (DetailTour) -> Void) {
-        (self.stop, self.number, self.tourID, self.pictures, self.goInside) = (stop, number, tourID, pictures, goInside)
+    init(stop: Stop, number: Int, tourID: String, pictures: Namespace.ID, lockedIn: Tour? = nil, goInside: @escaping (DetailTour) -> Void) {
+        (self.stop, self.number, self.tourID, self.pictures, self.lockedIn, self.goInside) = (stop, number, tourID, pictures, lockedIn, goInside)
         text = SpokenText(stop.text)
     }
 
@@ -172,7 +174,15 @@ private struct StopPage: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.tint.opacity(0.1), in: .rect(cornerRadius: 16))
                 }
-                if audio.stopID == stop.id, audio.canFollow {
+                if let lockedIn {
+                    VStack(spacing: 14) {
+                        Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(.tint)
+                        Text("This stop is in the full tour.").font(.headline)
+                        BuyTourButton(tour: lockedIn)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                } else if audio.stopID == stop.id, audio.canFollow {
                     FollowText(text: text, word: word) { word in
                         follows = true
                         audio.play(fromWord: word)

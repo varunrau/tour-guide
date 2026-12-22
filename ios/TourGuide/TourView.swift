@@ -100,7 +100,15 @@ struct TourView: View {
                 .padding(.bottom, 40)
             }
             .safeAreaInset(edge: .bottom) {
-                startButton(tour).padding(.horizontal, 20).padding(.bottom, 8)
+                Group {
+                    if tour.locked == true {
+                        VStack(spacing: 6) {
+                            BuyTourButton(tour: tour)
+                            Button("Try the First Stop") { start(tour) }.font(.subheadline.weight(.semibold)).padding(.vertical, 4)
+                        }
+                    } else { startButton(tour) }
+                }
+                .padding(.horizontal, 20).padding(.bottom, 8)
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
             .onChange(of: door) { if playing != nil, door != "cover" { page.scrollTo(door, anchor: .center) } }
@@ -198,8 +206,12 @@ struct TourView: View {
         }
     }
 
+    private func start(_ tour: Tour) {
+        if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) }
+    }
+
     private func startButton(_ tour: Tour) -> some View {
-        Button { if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) } } label: {
+        Button { start(tour) } label: {
             Label("Start Tour", systemImage: "play.fill").frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
@@ -257,6 +269,9 @@ struct TourView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        if stop.locked == true {
+                            Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("In the full tour")
+                        }
                         if let image = stop.images.first {
                             MediaImage(url: store.url(for: image, in: id), maxPixels: 240)
                                 .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: 16))

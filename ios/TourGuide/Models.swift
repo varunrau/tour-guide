@@ -101,6 +101,8 @@ nonisolated struct Stop: Codable, Hashable, Identifiable, Sendable {
     /// Where the stop is on the tour's own map image, from 0 to 1 from the top left.
     var mapX: Double?
     var mapY: Double?
+    /// Held back until the tour is bought.
+    var locked: Bool?
 
     var layout: PhotoLayout { photoLayout.flatMap(PhotoLayout.init) ?? .carousel }
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
@@ -126,6 +128,15 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     var anyoneCanEdit: Bool
     /// Made for a place that hasn't accepted it yet. Missing from older downloads.
     var preview: Bool?
+    /// Sold in the app: its price in US cents and the App Store product that buys it.
+    var priceCents: Int?
+    var productId: String?
+    /// Everything after the first stop is held back until the tour is bought.
+    var locked: Bool?
+    /// The product that unlocks it: its own, or that of the tour it's inside.
+    var unlockedBy: String?
+    /// Whether this person made the tour or was given it to edit, such as the place it's about.
+    var isEditor: Bool?
     let shareUrl: URL
     let coverMediaId: String?
     /// "#RRGGBB", chosen by whoever made the tour.
@@ -278,3 +289,31 @@ func tourLink(from url: URL) -> (tour: String, stop: String?)? {
     guard (2...3).contains(parts.count), parts[0] == "t", parts.dropFirst().allSatisfy(isID) else { return nil }
     return (parts[1], parts.count == 3 ? parts[2] : nil)
 }
+
+/// The prices a tour can be sold at, in dollars. The lowest keeps a sale worth making after Apple's cut.
+let tourPrices: [Double] = [4.99, 5.99, 6.99, 7.99, 9.99, 12.99, 14.99, 19.99, 24.99, 29.99]
+
+/// What a place sees about the tours it sells and the money they make.
+nonisolated struct PartnerSummary: Codable, Sendable {
+    let payoutsReady: Bool
+    let payoutsStarted: Bool
+    let earnedCents: Int
+    let paidCents: Int
+    let tours: [PartnerTour]
+
+    struct PartnerTour: Codable, Identifiable, Sendable {
+        let id: String
+        let title: String
+        let place: String
+        let priceCents: Int?
+        let forSale: Bool
+        let opens: [DayCount]
+        let sales: Int
+        let testSales: Int
+        let earnedCents: Int
+        let salesByDay: [DayCount]
+    }
+    struct DayCount: Codable, Hashable, Sendable { let day: String; let count: Int }
+}
+
+func dollars(_ cents: Int) -> String { (Double(cents) / 100).formatted(.currency(code: "USD")) }

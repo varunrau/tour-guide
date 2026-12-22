@@ -35,6 +35,8 @@ struct API {
     static let sampleTourID = "ZUbnHFDensgjW6"
 
     var token: String?
+    /// Purchases of tours the App Store signed, sent when opening a tour so the server sends all of it.
+    var purchases: [String] = []
 
     private struct Failure: Decodable { let error: String }
     private struct Empty: Decodable {}
@@ -43,6 +45,7 @@ struct API {
         var request = URLRequest(url: Self.origin.appending(path: path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if method == "GET", path.hasPrefix("v1/tours/"), !purchases.isEmpty { request.setValue(purchases.joined(separator: ","), forHTTPHeaderField: "X-Purchases") }
         if let body {
             request.httpBody = try JSONEncoder().encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -78,6 +81,16 @@ struct API {
     func setAnyoneCanEdit(_ id: String, _ on: Bool) async throws -> Tour { try await call("PATCH", "v1/tours/\(id)", body: ["anyone_can_edit": on]) }
     func invite(_ code: String) async throws -> Invite { try await call("GET", "v1/invites/\(code)") }
     func accept(_ code: String) async throws { let _: Empty = try await call("POST", "v1/invites/\(code)") }
+    func recordPurchase(_ transaction: String) async throws { let _: Empty = try await call("POST", "v1/purchases", body: ["transaction": transaction]) }
+    func partner() async throws -> PartnerSummary { try await call("GET", "v1/partner") }
+    func setPrice(_ id: String, dollars: Double?) async throws -> Tour { try await call("PUT", "v1/tours/\(id)/price", body: PriceChange(priceUsd: dollars)) }
+    func payoutsLink() async throws -> URL { let link: Link = try await call("POST", "v1/partner/payouts"); return link.url }
+    private struct PriceChange: Encodable {
+        let priceUsd: Double?
+        enum CodingKeys: String, CodingKey { case priceUsd = "price_usd" }
+        func encode(to encoder: any Encoder) throws { var c = encoder.container(keyedBy: CodingKeys.self); try c.encode(priceUsd, forKey: .priceUsd) }
+    }
+    private struct Link: Decodable { let url: URL }
     func deleteTour(_ id: String) async throws { let _: Empty = try await call("DELETE", "v1/tours/\(id)") }
     func save(_ id: String) async throws { let _: Empty = try await call("PUT", "v1/saved/\(id)") }
     func unsave(_ id: String) async throws { let _: Empty = try await call("DELETE", "v1/saved/\(id)") }

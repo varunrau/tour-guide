@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { decodeBase64, fetchRemote, storeMedia } from './media'
+import { verifyTransaction } from './apple'
+import { PRICES, putProduct, sellingSetUp } from './appstore'
 import { type Ctx, type Env, HttpError, randomId, sha256, touch, wordCount } from './util'
 
 // Every operation is defined once here and exposed as both a REST route and an MCP tool.
@@ -169,7 +171,40 @@ export interface Translation {
   captions?: { media_id: string; caption: string }[]
 }
 
-export async function loadTour(env: Env, tourId: string, userId?: string) {
+/**
+ * A tour, as the person asking may see it. A tour for sale, or inside one, is locked after its first stop
+ * unless they made it, edit it, or send a purchase of it that the App Store signed.
+ */
+export async function loadTour(env: Env, tourId: string, userId?: string, purchases: string[] = []) {
+  const tour = await loadWholeTour(env, tourId, userId)
+  const [{ results: sold }, editor] = await Promise.all([
+    env.DB.prepare(`WITH RECURSIVE up(id) AS (SELECT ?1 UNION SELECT s.tour_id FROM stops s JOIN up ON s.detail_tour_id=up.id)
+      SELECT product_id FROM tours WHERE id IN (SELECT id FROM up) AND price_cents IS NOT NULL AND product_id IS NOT NULL AND preview=0`).bind(tourId).all<{ product_id: string }>(),
+    userId ? env.DB.prepare('SELECT 1 FROM editors WHERE tour_id=? AND user_id=?').bind(tourId, userId).first() : null,
+  ])
+  const own = await env.DB.prepare('SELECT price_cents,product_id FROM tours WHERE id=?').bind(tourId).first<{ price_cents: number | null; product_id: string | null }>()
+  const forSale = own?.price_cents && own.product_id ? { price_cents: own.price_cents, product_id: own.product_id } : { price_cents: null, product_id: null }
+  const makers = tour.is_owner || !!editor
+  const needed = new Set(sold.map(x => x.product_id))
+  let bought = false
+  for (const jws of needed.size && !makers ? purchases.slice(0, 20) : []) {
+    const t = await verifyTransaction(env, jws).catch(() => null)
+    if (t && needed.has(t.productId) && !t.revocationDate) { bought = true; break }
+  }
+  const locked = needed.size > 0 && !makers && !bought
+  if (!locked) return { ...tour, ...forSale, locked: false, is_editor: makers }
+  // The first stop is free to try; the rest keep their names and places, so the visitor sees what they'd get.
+  const shut = new Set(tour.stops.slice(1).map(x => x.id))
+  return {
+    ...tour, ...forSale, locked: true, is_editor: false,
+    // Which product unlocks it: its own, or the tour it is inside.
+    unlocked_by: own?.product_id && needed.has(own.product_id) ? own.product_id : [...needed][0],
+    stops: tour.stops.map(x => shut.has(x.id) ? { ...x, text: '', sources: [], media: [], locked: true } : { ...x, locked: false }),
+    translations: tour.translations.map(x => ({ ...x, stops: x.stops.map(y => shut.has(y.stop_id) ? { ...y, text: '' } : y) })),
+  }
+}
+
+async function loadWholeTour(env: Env, tourId: string, userId?: string) {
   const [tours, stops, media, translated] = await env.DB.batch<any>([
     env.DB.prepare('SELECT t.*, u.name AS author FROM tours t JOIN users u ON u.id=t.owner_id WHERE t.id=?').bind(tourId),
     env.DB.prepare(`SELECT s.id,s.title,s.text,s.directions,s.photo_layout,s.sources,s.lat,s.lng,s.map_x,s.map_y,d.id AS detail_id,d.title AS detail_title,
@@ -338,6 +373,30 @@ export const ops: Op[] = [
         touch(ctx.env, i.tour_id),
       ])
       return { claim_url: `${ctx.env.ORIGIN}/claim/${secret}`, preview_url: `${ctx.env.ORIGIN}/t/${i.tour_id}` }
+    }),
+
+  op('set_price', 'PUT', '/v1/tours/{tour_id}/price',
+    `Sell a tour in the app, or make it free again. price_usd is one of ${PRICES.map(c => (c / 100).toFixed(2)).join(', ')}, or null for free. Visitors can try the first stop, then buy the rest; nobody else can edit it. Only the tour's owner or the place that accepted it can set the price, and not while it is still a private preview. Selling is in the United States for now.`,
+    { tour_id: id('Tour'), price_usd: z.number().nullable() }, async (ctx, i) => {
+      const t = await ctx.env.DB.prepare(`SELECT id,title,place,owner_id,preview,asc_product_id,product_id,
+        EXISTS(SELECT 1 FROM editors WHERE tour_id=?1 AND user_id=?2) AS editor FROM tours WHERE id=?1`).bind(i.tour_id, ctx.userId).first<any>()
+      if (!t) throw new HttpError(404, 'Tour not found')
+      if (t.owner_id !== ctx.userId && !t.editor) throw new HttpError(403, 'Only the tour’s owner or the place that accepted it can set its price')
+      if (i.price_usd === null) {
+        await ctx.env.DB.batch([ctx.env.DB.prepare('UPDATE tours SET price_cents=NULL WHERE id=?').bind(i.tour_id), touch(ctx.env, i.tour_id)])
+        return loadTour(ctx.env, i.tour_id, ctx.userId)
+      }
+      const cents = Math.round(i.price_usd * 100)
+      if (!PRICES.includes(cents)) throw new HttpError(400, `price_usd must be one of ${PRICES.map(c => (c / 100).toFixed(2)).join(', ')}`)
+      if (t.preview) throw new HttpError(409, 'This tour is still a private preview. It can be sold once the place accepts it.')
+      if (!sellingSetUp(ctx.env)) throw new HttpError(503, 'Selling tours isn’t set up yet')
+      const productId = t.product_id ?? `${ctx.env.APPLE_BUNDLE_ID}.guide.${t.id}`
+      const ascId = await putProduct(ctx.env, t, productId, cents)
+      await ctx.env.DB.batch([
+        ctx.env.DB.prepare('UPDATE tours SET price_cents=?, product_id=?, asc_product_id=?, anyone_can_edit=0 WHERE id=?').bind(cents, productId, ascId, i.tour_id),
+        touch(ctx.env, i.tour_id),
+      ])
+      return loadTour(ctx.env, i.tour_id, ctx.userId)
     }),
 
   op('add_stops', 'POST', '/v1/tours/{tour_id}/stops', 'Add one or more stops to the end of a tour, in walking order.', {
@@ -510,7 +569,7 @@ export async function claimInvite(env: Env, userId: string, secret: string) {
   await env.DB.batch([
     env.DB.prepare('UPDATE invites SET claimed_by=?, claimed_at=? WHERE hash=?').bind(userId, now, await sha256(secret)),
     env.DB.prepare(`${inside} INSERT OR IGNORE INTO editors (tour_id,user_id,created_at) SELECT id,?2,?3 FROM inside`).bind(invite.tour_id, userId, now),
-    env.DB.prepare(`${inside} UPDATE tours SET preview=0 WHERE id IN (SELECT id FROM inside)`).bind(invite.tour_id),
+    env.DB.prepare(`${inside} UPDATE tours SET preview=0, partner_id=COALESCE(partner_id, ?2) WHERE id IN (SELECT id FROM inside)`).bind(invite.tour_id, userId),
     env.DB.prepare('INSERT OR IGNORE INTO saves (user_id,tour_id,created_at) VALUES (?,?,?)').bind(userId, invite.tour_id, now),
     touch(env, invite.tour_id),
   ])

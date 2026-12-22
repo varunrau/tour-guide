@@ -21,7 +21,10 @@
 		52BC404AD5D956BDC4B7F86F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36371B49B95438C9631132D3 /* Models.swift */; };
 		534299E481259958098A338D /* TourMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */; };
 		53AA4D15102FBD8F9A6E38B6 /* TourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73628454D3A705C2107F908C /* TourView.swift */; };
+		77C4AD50D19739E77D9DCA3D /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193F0F75DAD94D8E69E64F13 /* Purchases.swift */; };
 		7D5FE11DD25B06F55CF4204C /* OfflineMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57E75F3221A347F4941B31F /* OfflineMap.swift */; };
+		89E188387F0350F1C72B7884 /* BuyTourButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96CB08DD999FFE6FEE587BD1 /* BuyTourButton.swift */; };
+		8CAED145DFB43018E581F768 /* EarningsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E59D98EAA64BABD94AD2D7 /* EarningsView.swift */; };
 		9D5CDF500186EAD6E98DED5D /* ClaimView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E11BE2D43C5FA029BDC4D7E /* ClaimView.swift */; };
 		9FAFC104DA068C72C8BE2744 /* LibraryMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 605EC2FA30022FB0ABC08A2C /* LibraryMap.swift */; };
 		A92582B0ADCB79E860FF7BBC /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F9A93C546844DEFF8EE3745B /* InfoPlist.xcstrings */; };
@@ -62,6 +65,7 @@
 		060B14BFDE67FCA7E5283A19 /* TourGuideTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		13257E1F78EDBE125A6828DC /* Glyphs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Glyphs; sourceTree = SOURCE_ROOT; };
 		1846B56975508FF0800B27AC /* NarratorModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = NarratorModel; sourceTree = SOURCE_ROOT; };
+		193F0F75DAD94D8E69E64F13 /* Purchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchases.swift; sourceTree = "<group>"; };
 		1E1E519396C7AFA485E1B6EF /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		2542D554D9615DE9FD2D2243 /* Basemap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basemap.swift; sourceTree = "<group>"; };
 		35906124EF7ED7F1879A5FC0 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
@@ -73,12 +77,14 @@
 		612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenText.swift; sourceTree = "<group>"; };
 		73628454D3A705C2107F908C /* TourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourView.swift; sourceTree = "<group>"; };
 		77AB1C1E47238E73A7BC9203 /* Narrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Narrator.swift; sourceTree = "<group>"; };
+		78E59D98EAA64BABD94AD2D7 /* EarningsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarningsView.swift; sourceTree = "<group>"; };
 		7DA0C10F6F7E1C9045ED94E6 /* TourMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourMap.swift; sourceTree = "<group>"; };
 		824CBEAC2C66E00466BC5D76 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		84FBCE9DB80D6393096450F3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8BD55733EDCE03B94D5504D5 /* Newsreader-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Newsreader-OFL.txt"; sourceTree = "<group>"; };
 		8E185A823BB4AC033B6B2C75 /* TourGuideTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourGuideTests.swift; sourceTree = "<group>"; };
 		91F8B6605BF4DF9D9CF7567C /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
+		96CB08DD999FFE6FEE587BD1 /* BuyTourButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuyTourButton.swift; sourceTree = "<group>"; };
 		A57E75F3221A347F4941B31F /* OfflineMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineMap.swift; sourceTree = "<group>"; };
 		A65EA71D1338D1FB2581EDD3 /* TourExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourExtras.swift; sourceTree = "<group>"; };
 		AA91EE9DD901884EDB7663D3 /* TourGuide.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TourGuide.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -144,7 +150,9 @@
 				D641D4415C88986464B1ECAD /* Assets.xcassets */,
 				BC2E6A7CBB966338334334B8 /* AudioGuide.swift */,
 				2542D554D9615DE9FD2D2243 /* Basemap.swift */,
+				96CB08DD999FFE6FEE587BD1 /* BuyTourButton.swift */,
 				4E11BE2D43C5FA029BDC4D7E /* ClaimView.swift */,
+				78E59D98EAA64BABD94AD2D7 /* EarningsView.swift */,
 				CC5595B3BC0DB0CF263039FC /* FollowText.swift */,
 				824CBEAC2C66E00466BC5D76 /* Info.plist */,
 				F9A93C546844DEFF8EE3745B /* InfoPlist.xcstrings */,
@@ -155,6 +163,7 @@
 				77AB1C1E47238E73A7BC9203 /* Narrator.swift */,
 				A57E75F3221A347F4941B31F /* OfflineMap.swift */,
 				02B042A3ACD7E9BE094DD511 /* PhotoGallery.swift */,
+				193F0F75DAD94D8E69E64F13 /* Purchases.swift */,
 				91F8B6605BF4DF9D9CF7567C /* Shared.swift */,
 				612FDA97E9AB7A1AF7F02831 /* SpokenText.swift */,
 				F7CA8CF88C4C3C73361B8B42 /* StopPager.swift */,
@@ -347,7 +356,9 @@
 				F4079AFD5EAC03FC86A1F422 /* AccountView.swift in Sources */,
 				E3796E3CF65F8180EE9F61DA /* AudioGuide.swift in Sources */,
 				2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */,
+				89E188387F0350F1C72B7884 /* BuyTourButton.swift in Sources */,
 				9D5CDF500186EAD6E98DED5D /* ClaimView.swift in Sources */,
+				8CAED145DFB43018E581F768 /* EarningsView.swift in Sources */,
 				1E0F6012C22EADAA80D16C31 /* FollowText.swift in Sources */,
 				9FAFC104DA068C72C8BE2744 /* LibraryMap.swift in Sources */,
 				D3709C0501B4852402E0199D /* LibraryView.swift in Sources */,
@@ -355,6 +366,7 @@
 				4B7E0921B7B176DDB0D364EA /* Narrator.swift in Sources */,
 				7D5FE11DD25B06F55CF4204C /* OfflineMap.swift in Sources */,
 				1C2036E9606DDE3F32681F2B /* PhotoGallery.swift in Sources */,
+				77C4AD50D19739E77D9DCA3D /* Purchases.swift in Sources */,
 				F340E209241359C1837B527C /* Shared.swift in Sources */,
 				2E74DC1BC33437509E4CA3EC /* SpokenText.swift in Sources */,
 				B64F23C7DF828DD9B1E07236 /* StopPager.swift in Sources */,

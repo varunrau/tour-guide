@@ -14,5 +14,5 @@
   },
   "d1_databases": [{ "binding": "DB", "database_name": "tour-guide", "database_id": "0e78e24b-95a8-4b8e-9afc-b0ee224fdef6" }],
   "kv_namespaces": [{ "binding": "MEDIA", "id": "a47f088552cf4540b1928da9b77bf089" }],
-  "triggers": { "crons": [] }
+  "triggers": { "crons": ["0 15 10 * *"] }
 }

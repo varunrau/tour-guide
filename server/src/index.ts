@@ -3,7 +3,10 @@ import { authenticate, bearer, issueToken, signInWithApple } from './auth'
 import { mcp } from './mcp'
 import { receiveUpload, serveMedia } from './media'
 import { claimInvite, findInvite, loadTour, ops, runOp } from './ops'
-import { claimPage, docs, homePage, openapi, privacyPage, stopPage, tourPage } from './pages'
+import { verifyApple, verifyTransaction } from './apple'
+import { claimPage, docs, homePage, openapi, payoutsPage, privacyPage, stopPage, tourPage } from './pages'
+import { countOpen, partnerSummary, payOut, recordRefund, recordSale } from './sales'
+import { onboardingLink } from './stripe'
 import { type Env, HttpError, json } from './util'
 
 const routes = ops.map(o => ({ o, re: new RegExp(`^${o.path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`) }))
@@ -14,7 +17,7 @@ async function body<T extends z.ZodType>(req: Request, schema: T): Promise<z.inf
   return parsed.data
 }
 
-async function route(req: Request, env: Env): Promise<Response> {
+async function route(req: Request, env: Env, exec?: ExecutionContext): Promise<Response> {
   const path = new URL(req.url).pathname.replace(/(.)\/$/, '$1')
   const get = req.method === 'GET' || req.method === 'HEAD'
   let m: RegExpMatchArray | null
@@ -30,8 +33,25 @@ async function route(req: Request, env: Env): Promise<Response> {
     }
     if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1], new URL(req.url).searchParams.get('lang'))
     if ((m = path.match(/^\/claim\/(\w+)$/))) return claimPage(env, m[1])
+    if (path === '/payouts/done') return payoutsPage(true)
+    if (path === '/payouts/again') return payoutsPage(false)
     if ((m = path.match(/^\/t\/(\w+)\/(\w+)$/))) return stopPage(env, m[1], m[2], new URL(req.url).searchParams.get('lang'))
     if ((m = path.match(/^\/media\/(\w+)$/))) return serveMedia(env, m[1], req)
+  }
+  // App Store Server Notifications: sales and refunds, signed by Apple.
+  if (req.method === 'POST' && path === '/apple/notifications') {
+    const { signedPayload } = await body(req, z.object({ signedPayload: z.string().max(50_000) }))
+    const note = await verifyApple<{ notificationType: string; data?: { bundleId?: string; signedTransactionInfo?: string } }>(env, signedPayload)
+    const info = note.data?.signedTransactionInfo
+    if (note.data?.bundleId === env.APPLE_BUNDLE_ID && info) {
+      const t = await verifyTransaction(env, info)
+      if (note.notificationType === 'ONE_TIME_CHARGE') await recordSale(env, t)
+      if (note.notificationType === 'REFUND' || note.notificationType === 'REVOKE') {
+        await recordSale(env, t)
+        await recordRefund(env, { ...t, revocationDate: t.revocationDate ?? Date.now() })
+      }
+    }
+    return json({ received: true })
   }
   if (req.method === 'PUT' && (m = path.match(/^\/v1\/uploads\/(\w+)$/))) return json(await receiveUpload(env, m[1], req))
   if (req.method === 'POST' && path === '/v1/auth/apple') {
@@ -48,7 +68,19 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json({ tour_id: invite.tour_id, title: invite.title, place: invite.place, accepted: !!invite.claimed_by })
   }
   // Anyone with the link can open a tour, signed in or not.
-  if (get && (m = path.match(/^\/v1\/tours\/(\w+)$/))) return json(await loadTour(env, m[1], who?.userId))
+  if (get && (m = path.match(/^\/v1\/tours\/(\w+)$/))) {
+    const purchases = (req.headers.get('x-purchases') ?? '').split(',').map(x => x.trim()).filter(Boolean)
+    const tour = await loadTour(env, m[1], who?.userId, purchases)
+    if (!tour.is_editor && req.method === 'GET') exec?.waitUntil(countOpen(env, m[1]).then(() => {}))
+    return json(tour)
+  }
+  // A purchase made in the app, sent straight after it's made so the sale counts at once. Apple's notifications are the backup.
+  if (req.method === 'POST' && path === '/v1/purchases') {
+    const { transaction } = await body(req, z.object({ transaction: z.string().max(20_000) }))
+    const tourId = await recordSale(env, await verifyTransaction(env, transaction))
+    if (!tourId) throw new HttpError(404, 'No tour is sold with that product')
+    return json({ tour_id: tourId })
+  }
 
   if (!who) throw new HttpError(401, 'Missing or invalid key')
   const ctx = { env, userId: who.userId }
@@ -95,6 +127,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     await env.DB.prepare("DELETE FROM tokens WHERE id=? AND user_id=? AND kind='agent'").bind(m[1], who.userId).run()
     return json({ deleted: true })
   }
+  if (path === '/v1/partner' && req.method === 'GET') return json(await partnerSummary(env, who.userId))
+  if (path === '/v1/partner/payouts' && req.method === 'POST') return json({ url: await onboardingLink(env, who.userId) })
   if (req.method === 'POST' && (m = path.match(/^\/v1\/invites\/(\w+)$/))) return json(await claimInvite(env, who.userId, m[1]))
   if ((m = path.match(/^\/v1\/saved\/(\w+)$/))) {
     if (req.method === 'PUT') {
@@ -111,9 +145,9 @@ async function route(req: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     try {
-      return await route(req, env)
+      return await route(req, env, ctx)
     } catch (e) {
       if (e instanceof HttpError) {
         return json({ error: e.message }, e.status, e.status === 401 ? { 'www-authenticate': 'Bearer' } : {})
@@ -121,5 +155,9 @@ export default {
       console.error(e)
       return json({ error: 'Something went wrong' }, 500)
     }
+  },
+  // Once a month: pay partners their share of sales.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(payOut(env).then(paid => console.log('Paid out', JSON.stringify(paid))))
   },
 } satisfies ExportedHandler<Env>

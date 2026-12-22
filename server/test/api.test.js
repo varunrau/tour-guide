@@ -1,10 +1,12 @@
 import { applyD1Migrations } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
-import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { CompactSign, SignJWT, createLocalJWKSet, exportJWK, exportPKCS8, generateKeyPair, importPKCS8 } from 'jose'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { issueToken, signInWithApple } from '../src/auth'
 import worker from '../src/index'
 import { readable } from '../src/pages'
+import { payOut } from '../src/sales'
+import { leaf, leafKey, mid, root } from './appleChain.js'
 import { sha256 } from '../src/util'
 
 let alice, bob, aliceSession
@@ -28,7 +30,7 @@ const tool = async (name, args) => {
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.MIGRATIONS)
-  for (const u of ['alice', 'bob']) await env.DB.prepare('INSERT INTO users VALUES (?,?,?,0)').bind(u, `sub-${u}`, u).run()
+  for (const u of ['alice', 'bob']) await env.DB.prepare('INSERT INTO users (id,apple_sub,name,created_at) VALUES (?,?,?,0)').bind(u, `sub-${u}`, u).run()
   alice = (await issueToken(env, 'alice', 'agent', 'test')).secret
   aliceSession = (await issueToken(env, 'alice', 'session')).secret
   bob = (await issueToken(env, 'bob', 'agent', 'test')).secret
@@ -252,14 +254,14 @@ describe('accounts', () => {
   })
   it('creates and revokes agent keys, which cannot manage the account', async () => {
     const { data: k } = await call('POST', '/v1/agent-keys', aliceSession, { label: 'Claude' })
-    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(18)
+    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(19)
     expect((await call('GET', '/v1/agent-keys', k.key)).status).toBe(404)
     expect((await call('DELETE', '/v1/me', k.key)).status).toBe(404)
     await call('DELETE', `/v1/agent-keys/${k.id}`, aliceSession)
     expect((await call('GET', '/v1/tours', k.key)).status).toBe(401)
   })
   it('deletes an account with everything in it', async () => {
-    await env.DB.prepare("INSERT INTO users VALUES ('carl','sub-carl','carl',0)").run()
+    await env.DB.prepare("INSERT INTO users (id,apple_sub,name,created_at) VALUES ('carl','sub-carl','carl',0)").run()
     const key = (await issueToken(env, 'carl', 'session')).secret
     const { data: t } = await call('POST', '/v1/tours', key, { title: 'T', stops: [stop('A')] })
     await call('DELETE', '/v1/me', key)
@@ -280,7 +282,7 @@ it('documents every operation', async () => {
   const text = await (await raw('GET', '/docs')).text()
   const { data: spec } = await call('GET', '/openapi.json')
   const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
-  expect(ids).toHaveLength(19)
+  expect(ids).toHaveLength(20)
   for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
 })
 
@@ -343,7 +345,7 @@ it('keeps a tour private for a place until someone there accepts it', async () =
   expect((await call('GET', `/v1/tours/${t.id}`)).data.preview).toBe(false)
   expect((await call('GET', '/v1/tours', bob)).data.tours.map(x => x.id)).toContain(t.id)
   // One place, one acceptance.
-  await env.DB.prepare("INSERT INTO users VALUES ('carol','sub-carol','carol',0)").run()
+  await env.DB.prepare("INSERT INTO users (id,apple_sub,name,created_at) VALUES ('carol','sub-carol','carol',0)").run()
   const carol = (await issueToken(env, 'carol', 'session')).secret
   expect((await call('POST', `/v1/invites/${code}`, carol)).status).toBe(410)
   expect(await (await raw('GET', `/claim/${code}`)).text()).toContain('has been accepted')
@@ -432,4 +434,103 @@ it('places photos in the middle of a stop\'s text', async () => {
   expect(at(`/media/${mid.id}`)).toBeLessThan(at('Third part.'))
   const { data: moved } = await call('PATCH', `/v1/tours/${t.id}/media/${mid.id}`, alice, { after_paragraph: null })
   expect(moved.stops[0].media.map(m => m.after_paragraph)).toEqual([null, null])
+})
+
+describe('selling tours', () => {
+  const sign = async (payload, chain = [leaf, mid, root]) => new CompactSign(new TextEncoder().encode(JSON.stringify(payload)))
+    .setProtectedHeader({ alg: 'ES256', x5c: chain }).sign(await importPKCS8(leafKey, 'ES256'))
+  const purchase = (productId, extra = {}) => ({ transactionId: `tx-${Math.random()}`, originalTransactionId: 'o', bundleId: env.APPLE_BUNDLE_ID,
+    productId, purchaseDate: Date.now(), price: 9990, currency: 'USD', environment: 'Production', type: 'Non-Consumable', ...extra })
+  // App Store Connect and Stripe, as far as these tests need them.
+  const calls = []
+  const realFetch = globalThis.fetch
+  const fake = async (url, init = {}) => {
+    const u = new URL(url), method = init.method ?? 'GET'
+    calls.push(`${method} ${u.hostname}${u.pathname}`)
+    const ok = data => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (u.pathname === '/iap-review.png') return new Response(new Uint8Array(10))
+    if (u.hostname === 'upload.test') return new Response('')
+    if (u.pathname === '/v2/inAppPurchases') return ok({ data: { id: 'asc-1' } })
+    if (u.pathname.includes('/pricePoints')) return ok({ data: [{ id: 'pp-499', attributes: { customerPrice: '4.99' } }, { id: 'pp-999', attributes: { customerPrice: '9.99' } }], links: {} })
+    if (u.pathname === '/v1/inAppPurchaseAppStoreReviewScreenshots') return ok({ data: { id: 'shot', attributes: { uploadOperations: [{ method: 'PUT', url: 'https://upload.test/x', offset: 0, length: 10, requestHeaders: [] }] } } })
+    if (u.hostname === 'api.stripe.com' && u.pathname.startsWith('/v1/accounts/')) return ok({ id: 'acct_1', payouts_enabled: true })
+    if (u.hostname === 'api.stripe.com' && u.pathname === '/v1/accounts') return ok({ id: 'acct_1' })
+    if (u.hostname === 'api.stripe.com' && u.pathname === '/v1/account_links') return ok({ url: 'https://connect.stripe.test/setup' })
+    if (u.hostname === 'api.stripe.com' && u.pathname === '/v1/transfers') return ok({ id: 'tr_1', amount: Number(new URLSearchParams(init.body).get('amount')) })
+    return ok({ data: {} })
+  }
+  let selling, place, tour
+  const as = (e, method, path, key, body, headers = {}) => worker.fetch(new Request(`https://tours.test${path}`, {
+    method, body: body && JSON.stringify(body), headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), ...headers },
+  }), e, { waitUntil() {}, passThroughOnException() {} })
+
+  beforeAll(async () => {
+    globalThis.fetch = fake
+    const { privateKey } = await generateKeyPair('ES256', { extractable: true })
+    selling = { ...env, ASC_KEY_ID: 'k', ASC_ISSUER_ID: 'i', ASC_PRIVATE_KEY: await exportPKCS8(privateKey), ASC_APP_ID: 'app', STRIPE_SECRET_KEY: 'sk_test' }
+    await env.DB.prepare("INSERT INTO users (id,apple_sub,name,created_at) VALUES ('dora','sub-dora','dora',0)").run()
+    place = (await issueToken(env, 'dora', 'session')).secret
+    const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Harbour', place: 'Harbour Museum', stops: [stop('Quay'), { ...stop('Crane'), text: 'Secret crane story' }] })
+    const { data: invite } = await call('POST', `/v1/tours/${t.id}/invites`, alice)
+    await call('POST', `/v1/invites/${invite.claim_url.split('/').pop()}`, place)
+    tour = t
+  })
+  afterAll(() => { globalThis.fetch = realFetch })
+
+  it('lets the place set a price, from the minimum up, once selling is set up', async () => {
+    expect((await call('PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).status).toBe(503)
+    expect((await (await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, bob, { price_usd: 4.99 })).json()).error).toMatch(/owner or the place/)
+    expect((await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 1.99 })).status).toBe(400)
+    const priced = await (await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).json()
+    expect(priced).toMatchObject({ price_cents: 499, product_id: `${env.APPLE_BUNDLE_ID}.guide.${tour.id}`, locked: false, anyone_can_edit: false })
+    expect(calls).toContain('POST api.appstoreconnect.apple.com/v1/inAppPurchasePriceSchedules')
+    expect(calls).toContain('PATCH api.appstoreconnect.apple.com/v1/inAppPurchaseAppStoreReviewScreenshots/shot')
+    // Changing the price keeps the same product.
+    calls.length = 0
+    expect((await (await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 9.99 })).json()).price_cents).toBe(999)
+    expect(calls).not.toContain('POST api.appstoreconnect.apple.com/v2/inAppPurchases')
+  })
+
+  it('locks all but the first stop until the tour is bought', async () => {
+    const product = `${env.APPLE_BUNDLE_ID}.guide.${tour.id}`
+    const open = async headers => (await as(env, 'GET', `/v1/tours/${tour.id}`, null, undefined, headers)).json()
+    const locked = await open()
+    expect(locked).toMatchObject({ locked: true, price_cents: 999, unlocked_by: product })
+    expect(locked.stops.map(s => [s.title, s.locked, !!s.text])).toEqual([['Quay', false, true], ['Crane', true, false]])
+    expect(await (await raw('GET', `/t/${tour.id}`)).text()).not.toContain('Secret crane story')
+    expect((await open({ 'x-purchases': await sign(purchase(product)) })).stops[1].text).toBe('Secret crane story')
+    // Not a refund, not another app, not another product, and not a chain Apple didn't sign.
+    expect((await open({ 'x-purchases': await sign(purchase(product, { revocationDate: Date.now() })) })).locked).toBe(true)
+    expect((await open({ 'x-purchases': await sign(purchase(product, { bundleId: 'com.other' })) })).locked).toBe(true)
+    expect((await open({ 'x-purchases': await sign(purchase('com.other.thing')) })).locked).toBe(true)
+    expect((await open({ 'x-purchases': await sign(purchase(product), [leaf, mid, mid]) })).locked).toBe(true)
+    // Its makers always see all of it.
+    expect((await (await as(env, 'GET', `/v1/tours/${tour.id}`, place)).json()).locked).toBe(false)
+  })
+
+  it('counts sales, refunds and opens for the place, and pays its share monthly', async () => {
+    const product = `${env.APPLE_BUNDLE_ID}.guide.${tour.id}`
+    const old = Date.now() - 60 * 86_400_000
+    const sales = await Promise.all([purchase(product, { purchaseDate: old }), purchase(product, { purchaseDate: old }), purchase(product), purchase(product, { environment: 'Sandbox' })].map(p => sign(p)))
+    for (const s of sales) expect(await (await as(env, 'POST', '/v1/purchases', null, { transaction: s })).json()).toEqual({ tour_id: tour.id })
+    await as(env, 'POST', '/v1/purchases', null, { transaction: sales[0] }) // the same sale twice counts once
+    const summary = await (await as(selling, 'GET', '/v1/partner', place)).json()
+    // $9.99, less Apple's 15%, times 75%: $6.36 each.
+    expect(summary.tours[0]).toMatchObject({ id: tour.id, sales: 3, test_sales: 1, earned_cents: 636 * 3, for_sale: true })
+    expect(summary.tours[0].opens.reduce((n, o) => n + o.count, 0)).toBeGreaterThan(0)
+    expect(summary.payouts_started).toBe(false)
+    expect(await (await as(selling, 'POST', '/v1/partner/payouts', place)).json()).toEqual({ url: 'https://connect.stripe.test/setup' })
+
+    // A refund that Apple reports, signed.
+    const refund = await sign({ notificationType: 'REFUND', data: { bundleId: env.APPLE_BUNDLE_ID, signedTransactionInfo: sales[2] } })
+    expect((await as(env, 'POST', '/apple/notifications', null, { signedPayload: refund })).status).toBe(200)
+    expect((await (await as(selling, 'GET', '/v1/partner', place)).json()).tours[0].sales).toBe(2)
+
+    // Only the two old sales are due; below $25 they wait, so lower the bar by selling more.
+    expect(await payOut(selling)).toEqual([])
+    for (let i = 0; i < 3; i++) await as(env, 'POST', '/v1/purchases', null, { transaction: await sign(purchase(product, { purchaseDate: old })) })
+    expect(await payOut(selling)).toEqual([{ user_id: 'dora', cents: 636 * 5 }])
+    expect(await payOut(selling)).toEqual([])
+    expect((await (await as(selling, 'GET', '/v1/partner', place)).json()).paid_cents).toBe(636 * 5)
+  })
 })

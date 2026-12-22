@@ -9,6 +9,8 @@ struct AccountView: View {
     @State private var working = false
     @State private var confirmingDelete = false
     @State private var failure: String?
+    /// Whether this person sells tours, as a place that accepted one or as the maker of one with a price.
+    @State private var sells = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +26,9 @@ struct AccountView: View {
     private var account: some View {
         Form {
             if let name = store.user?.name { Section { LabeledContent("Signed in as", value: name) } }
+            if sells {
+                Section { NavigationLink { EarningsView() } label: { Label("Sales and Payouts", systemImage: "dollarsign.circle") } }
+            }
             Section {
                 Button { connect() } label: {
                     HStack { Label("Connect an Agent", systemImage: "sparkles"); Spacer(); if working { ProgressView() } }
@@ -51,6 +56,7 @@ struct AccountView: View {
             }
         }
         .task { await loadKeys() }
+        .task { sells = !((try? await store.api.partner())?.tours.isEmpty ?? true) }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Account", role: .destructive) {
                 attempt { try await store.deleteAccount(); dismiss() }
