@@ -252,7 +252,7 @@ describe('accounts', () => {
   })
   it('creates and revokes agent keys, which cannot manage the account', async () => {
     const { data: k } = await call('POST', '/v1/agent-keys', aliceSession, { label: 'Claude' })
-    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(17)
+    expect((await rpc('tools/list', {}, `/mcp/${k.key}`, null)).result.tools).toHaveLength(18)
     expect((await call('GET', '/v1/agent-keys', k.key)).status).toBe(404)
     expect((await call('DELETE', '/v1/me', k.key)).status).toBe(404)
     await call('DELETE', `/v1/agent-keys/${k.id}`, aliceSession)
@@ -280,7 +280,7 @@ it('documents every operation', async () => {
   const text = await (await raw('GET', '/docs')).text()
   const { data: spec } = await call('GET', '/openapi.json')
   const ids = Object.values(spec.paths).flatMap(p => Object.values(p).map(o => o.operationId))
-  expect(ids).toHaveLength(18)
+  expect(ids).toHaveLength(19)
   for (const i of ids.filter(x => x !== 'upload_file')) expect(text).toContain(`### ${i}`)
 })
 
@@ -315,6 +315,40 @@ it('keeps tips, and shows them on the tour page', async () => {
   expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('Before you go')
 })
 
+it('keeps a tour private for a place until someone there accepts it', async () => {
+  const { data: inner } = await call('POST', '/v1/tours', alice, { title: 'Crypt', stops: [stop('Tomb')] })
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Old Church', place: 'St Mary’s', stops: [{ ...stop('Nave'), detail_tour_id: inner.id }] })
+  expect((await call('POST', `/v1/tours/${t.id}/invites`, bob)).status).toBe(403)
+  const first = (await call('POST', `/v1/tours/${t.id}/invites`, alice)).data
+  const { data: invite } = await call('POST', `/v1/tours/${t.id}/invites`, alice)
+  expect(invite.preview_url).toBe(`https://tours.varunrau.com/t/${t.id}`)
+  // Only the newest link works, and nobody else can edit in the meantime.
+  expect((await call('POST', `/v1/invites/${first.claim_url.split('/').pop()}`, aliceSession)).status).toBe(404)
+  expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { title: 'x' })).status).toBe(403)
+  expect((await call('GET', `/v1/tours/${t.id}`)).data.preview).toBe(true)
+  expect(await (await raw('GET', `/t/${t.id}`)).text()).toContain('Private preview made for St Mary’s')
+  const code = invite.claim_url.split('/').pop()
+  const page = await (await raw('GET', `/claim/${code}`)).text()
+  expect(page).toContain('An audio guide for St Mary’s')
+  expect(page).toContain(`href="tourguide://claim/${code}"`)
+
+  expect((await call('GET', `/v1/invites/${code}`)).data).toEqual({ tour_id: t.id, title: 'Old Church', place: 'St Mary’s', accepted: false })
+  // Accepting is done in the app, signed in: an agent can't do it.
+  expect((await call('POST', `/v1/invites/${code}`, bob)).status).toBe(404)
+  const bobSession = (await issueToken(env, 'bob', 'session')).secret
+  expect((await call('POST', `/v1/invites/${code}`, bobSession)).data).toEqual({ tour_id: t.id })
+  expect((await call('PATCH', `/v1/tours/${t.id}`, bob, { title: 'Our Church' })).data.title).toBe('Our Church')
+  expect((await call('PATCH', `/v1/tours/${inner.id}`, bob, { title: 'Our Crypt' })).data.title).toBe('Our Crypt')
+  expect((await call('DELETE', `/v1/tours/${t.id}`, bob)).status).toBe(403)
+  expect((await call('GET', `/v1/tours/${t.id}`)).data.preview).toBe(false)
+  expect((await call('GET', '/v1/tours', bob)).data.tours.map(x => x.id)).toContain(t.id)
+  // One place, one acceptance.
+  await env.DB.prepare("INSERT INTO users VALUES ('carol','sub-carol','carol',0)").run()
+  const carol = (await issueToken(env, 'carol', 'session')).secret
+  expect((await call('POST', `/v1/invites/${code}`, carol)).status).toBe(410)
+  expect(await (await raw('GET', `/claim/${code}`)).text()).toContain('has been accepted')
+})
+
 it('shows one stop on its own page', async () => {
   const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Walk', stops: [stop('Gate'), { ...stop('Tower'), text: 'The **tall** one.' }] })
   const html = await (await raw('GET', `/t/${t.id}/${t.stops[1].id}`)).text()
@@ -326,6 +360,7 @@ it('shows one stop on its own page', async () => {
   expect((await raw('GET', `/t/${t.id}/nope`)).status).toBe(404)
   const site = await (await raw('GET', '/.well-known/apple-app-site-association')).json()
   expect(site.applinks.details[0].components).toContainEqual({ '/': '/t/*/*' })
+  expect(site.applinks.details[0].components).toContainEqual({ '/': '/claim/*' })
 })
 
 it("uses a tour's own map image", async () => {

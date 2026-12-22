@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { authenticate, bearer, issueToken, signInWithApple } from './auth'
 import { mcp } from './mcp'
 import { receiveUpload, serveMedia } from './media'
-import { loadTour, ops, runOp } from './ops'
-import { docs, homePage, openapi, privacyPage, stopPage, tourPage } from './pages'
+import { claimInvite, findInvite, loadTour, ops, runOp } from './ops'
+import { claimPage, docs, homePage, openapi, privacyPage, stopPage, tourPage } from './pages'
 import { type Env, HttpError, json } from './util'
 
 const routes = ops.map(o => ({ o, re: new RegExp(`^${o.path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`) }))
@@ -26,9 +26,10 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (path === '/docs' || path === '/llms.txt') return docs(env)
     if (path === '/openapi.json') return json(openapi(env))
     if (path === '/.well-known/apple-app-site-association') {
-      return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }, { '/': '/t/*/*' }] }] } })
+      return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }, { '/': '/t/*/*' }, { '/': '/claim/*' }] }] } })
     }
     if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1], new URL(req.url).searchParams.get('lang'))
+    if ((m = path.match(/^\/claim\/(\w+)$/))) return claimPage(env, m[1])
     if ((m = path.match(/^\/t\/(\w+)\/(\w+)$/))) return stopPage(env, m[1], m[2], new URL(req.url).searchParams.get('lang'))
     if ((m = path.match(/^\/media\/(\w+)$/))) return serveMedia(env, m[1], req)
   }
@@ -40,6 +41,12 @@ async function route(req: Request, env: Env): Promise<Response> {
   const keyInPath = path.match(/^\/mcp\/(tg_agent_\w+)$/)?.[1]
   const who = await authenticate(env, keyInPath ?? bearer(req))
 
+  // What an invitation offers, so the app can ask before accepting it.
+  if (get && (m = path.match(/^\/v1\/invites\/(\w+)$/))) {
+    const invite = await findInvite(env, m[1])
+    if (!invite) throw new HttpError(404, 'This invitation isn’t valid. Ask for a new link.')
+    return json({ tour_id: invite.tour_id, title: invite.title, place: invite.place, accepted: !!invite.claimed_by })
+  }
   // Anyone with the link can open a tour, signed in or not.
   if (get && (m = path.match(/^\/v1\/tours\/(\w+)$/))) return json(await loadTour(env, m[1], who?.userId))
 
@@ -88,6 +95,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     await env.DB.prepare("DELETE FROM tokens WHERE id=? AND user_id=? AND kind='agent'").bind(m[1], who.userId).run()
     return json({ deleted: true })
   }
+  if (req.method === 'POST' && (m = path.match(/^\/v1\/invites\/(\w+)$/))) return json(await claimInvite(env, who.userId, m[1]))
   if ((m = path.match(/^\/v1\/saved\/(\w+)$/))) {
     if (req.method === 'PUT') {
       await loadTour(env, m[1])

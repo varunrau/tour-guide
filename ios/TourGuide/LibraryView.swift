@@ -40,6 +40,7 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
+            .sheet(item: Binding { store.claiming.map(Claim.init) } set: { store.claiming = $0?.id }) { ClaimView(code: $0.id) }
             .alert("Open a shared link", isPresented: $enteringLink) {
                 TextField("https://\(API.host)/t/…", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Open") {
@@ -152,3 +153,6 @@ struct DownloadBadge: View {
         .animation(.snappy, value: store.downloaded[id] != nil)
     }
 }
+
+/// An invitation being looked at, for presenting it.
+private struct Claim: Identifiable { let id: String }

@@ -79,9 +79,10 @@ const op = <S extends z.ZodRawShape>(
 
 /** Anyone with a key can change a tour unless its owner turned that off. Some changes are always the owner's. */
 async function requireEditor({ env, userId }: Ctx, tourId: string, ownerOnly = false) {
-  const t = await env.DB.prepare('SELECT owner_id,anyone_can_edit FROM tours WHERE id=?').bind(tourId).first<{ owner_id: string; anyone_can_edit: number }>()
+  const t = await env.DB.prepare('SELECT owner_id,anyone_can_edit,EXISTS(SELECT 1 FROM editors WHERE tour_id=?1 AND user_id=?2) AS editor FROM tours WHERE id=?1')
+    .bind(tourId, userId).first<{ owner_id: string; anyone_can_edit: number; editor: number }>()
   if (!t) throw new HttpError(404, 'Tour not found')
-  if (t.owner_id !== userId && (ownerOnly || !t.anyone_can_edit)) throw new HttpError(403, 'Only the owner can do this')
+  if (t.owner_id !== userId && (ownerOnly || !(t.anyone_can_edit || t.editor))) throw new HttpError(403, 'Only the owner can do this')
 }
 
 async function requireStop(env: Env, tourId: string, stopId: string) {
@@ -194,7 +195,7 @@ export async function loadTour(env: Env, tourId: string, userId?: string) {
   return {
     id: t.id as string, title: t.title as string, summary: t.summary as string, place: t.place as string,
     author: t.author as string | null, revision: t.revision as number, updated_at: t.updated_at as number,
-    is_owner: t.owner_id === userId, anyone_can_edit: !!t.anyone_can_edit, share_url: `${env.ORIGIN}/t/${t.id}`,
+    is_owner: t.owner_id === userId, anyone_can_edit: !!t.anyone_can_edit, preview: !!t.preview, share_url: `${env.ORIGIN}/t/${t.id}`,
     cover_media_id: (files.some((m: any) => m.id === t.cover_media_id) ? t.cover_media_id : firstImage) as string | null,
     accent_color: (t.accent_color || null) as string | null,
     map_media_id: map,
@@ -323,6 +324,21 @@ export const ops: Op[] = [
     await deleteFiles(ctx.env, results)
     return { deleted: true }
   }),
+
+  op('invite_place', 'POST', '/v1/tours/{tour_id}/invites',
+    'Keep a tour made for a place private until someone there accepts it, and get a one-time claim_url to send them. Whoever opens claim_url and accepts can edit the tour and the tours inside it from then on. Until then only people with its links can open it, and its page says it is a private preview made for them. Calling again makes a new link; older unused ones stop working. Owner only.',
+    { tour_id: id('Tour') }, async (ctx, i) => {
+      await requireEditor(ctx, i.tour_id, true)
+      const secret = randomId(32)
+      const inside = `WITH RECURSIVE inside(id) AS (SELECT ?1 UNION SELECT s.detail_tour_id FROM stops s JOIN inside ON s.tour_id=inside.id WHERE s.detail_tour_id IS NOT NULL)`
+      await ctx.env.DB.batch([
+        ctx.env.DB.prepare(`${inside} UPDATE tours SET preview=1, anyone_can_edit=0 WHERE id IN (SELECT id FROM inside) AND owner_id=?2`).bind(i.tour_id, ctx.userId),
+        ctx.env.DB.prepare('DELETE FROM invites WHERE tour_id=? AND claimed_by IS NULL').bind(i.tour_id),
+        ctx.env.DB.prepare('INSERT INTO invites (hash,tour_id,created_at) VALUES (?,?,?)').bind(await sha256(secret), i.tour_id, Date.now()),
+        touch(ctx.env, i.tour_id),
+      ])
+      return { claim_url: `${ctx.env.ORIGIN}/claim/${secret}`, preview_url: `${ctx.env.ORIGIN}/t/${i.tour_id}` }
+    }),
 
   op('add_stops', 'POST', '/v1/tours/{tour_id}/stops', 'Add one or more stops to the end of a tour, in walking order.', {
     tour_id: id('Tour'), stops: z.array(stopInput).min(1).max(MAX_STOPS),
@@ -476,4 +492,27 @@ export async function runOp(o: Op, ctx: Ctx, input: unknown) {
     throw new HttpError(400, parsed.error.issues.map(x => `${x.path.join('.') || 'input'}: ${x.message}`).join('; '))
   }
   return o.run(ctx, parsed.data)
+}
+
+/** The tour an invite is for, and whether someone has accepted it. */
+export async function findInvite(env: Env, secret: string) {
+  return env.DB.prepare('SELECT i.tour_id,i.claimed_by,t.title,t.place FROM invites i JOIN tours t ON t.id=i.tour_id WHERE i.hash=?')
+    .bind(await sha256(secret)).first<{ tour_id: string; claimed_by: string | null; title: string; place: string }>()
+}
+
+/** Accepting an invite: the person can edit the tour and the tours inside it, and keeps it in their library. */
+export async function claimInvite(env: Env, userId: string, secret: string) {
+  const invite = await findInvite(env, secret)
+  if (!invite) throw new HttpError(404, 'This invitation isn’t valid. Ask for a new link.')
+  if (invite.claimed_by && invite.claimed_by !== userId) throw new HttpError(410, 'Someone else has already accepted this tour.')
+  const now = Date.now()
+  const inside = `WITH RECURSIVE inside(id) AS (SELECT ?1 UNION SELECT s.detail_tour_id FROM stops s JOIN inside ON s.tour_id=inside.id WHERE s.detail_tour_id IS NOT NULL)`
+  await env.DB.batch([
+    env.DB.prepare('UPDATE invites SET claimed_by=?, claimed_at=? WHERE hash=?').bind(userId, now, await sha256(secret)),
+    env.DB.prepare(`${inside} INSERT OR IGNORE INTO editors (tour_id,user_id,created_at) SELECT id,?2,?3 FROM inside`).bind(invite.tour_id, userId, now),
+    env.DB.prepare(`${inside} UPDATE tours SET preview=0 WHERE id IN (SELECT id FROM inside)`).bind(invite.tour_id),
+    env.DB.prepare('INSERT OR IGNORE INTO saves (user_id,tour_id,created_at) VALUES (?,?,?)').bind(userId, invite.tour_id, now),
+    touch(env, invite.tour_id),
+  ])
+  return { tour_id: invite.tour_id }
 }

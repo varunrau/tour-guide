@@ -76,6 +76,8 @@ struct API {
     }
     func tour(_ id: String) async throws -> Tour { try await call("GET", "v1/tours/\(id)") }
     func setAnyoneCanEdit(_ id: String, _ on: Bool) async throws -> Tour { try await call("PATCH", "v1/tours/\(id)", body: ["anyone_can_edit": on]) }
+    func invite(_ code: String) async throws -> Invite { try await call("GET", "v1/invites/\(code)") }
+    func accept(_ code: String) async throws { let _: Empty = try await call("POST", "v1/invites/\(code)") }
     func deleteTour(_ id: String) async throws { let _: Empty = try await call("DELETE", "v1/tours/\(id)") }
     func save(_ id: String) async throws { let _: Empty = try await call("PUT", "v1/saved/\(id)") }
     func unsave(_ id: String) async throws { let _: Empty = try await call("DELETE", "v1/saved/\(id)") }

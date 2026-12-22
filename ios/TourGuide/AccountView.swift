@@ -78,11 +78,7 @@ struct AccountView: View {
 }
 
 private struct SignInView: View {
-    @Environment(Store.self) private var store
-    @Environment(\.colorScheme) private var colorScheme
     @Binding var failure: String?
-    @State private var nonce = ""
-    @State private var working = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -92,19 +88,32 @@ private struct SignInView: View {
             Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
-            SignInWithAppleButton(.signIn) { request in
-                nonce = UUID().uuidString + UUID().uuidString
-                request.requestedScopes = [.fullName]
-                request.nonce = sha256(nonce)
-            } onCompletion: { finish($0) }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: 52)
-            .clipShape(.capsule)
-            .disabled(working)
-            .opacity(working ? 0.5 : 1)
+            AppleSignInButton(failure: $failure)
             DownloadSetting().padding(.top, 10)
         }
         .padding(24)
+    }
+}
+
+/// Sign in with Apple, wherever the app needs an account.
+struct AppleSignInButton: View {
+    @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
+    @Binding var failure: String?
+    @State private var nonce = ""
+    @State private var working = false
+
+    var body: some View {
+        SignInWithAppleButton(.signIn) { request in
+            nonce = UUID().uuidString + UUID().uuidString
+            request.requestedScopes = [.fullName]
+            request.nonce = sha256(nonce)
+        } onCompletion: { finish($0) }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        .frame(height: 52)
+        .clipShape(.capsule)
+        .disabled(working)
+        .opacity(working ? 0.5 : 1)
     }
 
     private func finish(_ result: Result<ASAuthorization, Error>) {

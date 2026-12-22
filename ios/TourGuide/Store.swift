@@ -221,10 +221,22 @@ final class Store {
     }
 
     func open(_ url: URL) -> Bool {
+        if let code = claimCode(from: url) { claiming = code; return true }
         guard let link = tourLink(from: url) else { return false }
         path = [link.tour]
         openingStop = link.stop.map { (link.tour, $0) }
         return true
+    }
+
+    /// An invitation to accept a tour made for the user's place, waiting for them to say yes.
+    var claiming: String?
+
+    /// Accepts an invitation: the tour becomes the user's to edit, and opens.
+    func accept(_ code: String, tour: String) async throws {
+        try await api.accept(code)
+        claiming = nil
+        try? await refresh()
+        path = [tour]
     }
 
     /// A stop a link asked for, opened once its tour has loaded.

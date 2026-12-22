@@ -149,6 +149,9 @@ struct TourView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(tour.title).font(.heading(.largeTitle))
             byline(tour).font(.subheadline).opacity(0.85)
+            if tour.preview == true {
+                Label("Private preview, until the place accepts it", systemImage: "lock.fill").font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 

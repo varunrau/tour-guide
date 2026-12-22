@@ -124,6 +124,8 @@ nonisolated struct Tour: Codable, Hashable, Identifiable, Sendable {
     let updatedAt: Double
     var isOwner: Bool
     var anyoneCanEdit: Bool
+    /// Made for a place that hasn't accepted it yet. Missing from older downloads.
+    var preview: Bool?
     let shareUrl: URL
     let coverMediaId: String?
     /// "#RRGGBB", chosen by whoever made the tour.
@@ -244,6 +246,26 @@ nonisolated extension String {
 
 /// Finds the tour id in a share link or the app's own link.
 func tourID(from url: URL) -> String? { tourLink(from: url)?.tour }
+
+/// The secret in an invitation for a place to accept a tour made for it: /claim/code.
+func claimCode(from url: URL) -> String? {
+    let parts: [String] = switch url.scheme?.lowercased() {
+    case "tourguide": [url.host() ?? ""] + url.pathComponents.filter { $0 != "/" }
+    case "https" where url.host()?.lowercased() == API.host: url.pathComponents.filter { $0 != "/" }
+    default: []
+    }
+    guard parts.count == 2, parts[0] == "claim", !parts[1].isEmpty, parts[1].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
+    return parts[1]
+}
+
+/// What an invitation offers.
+nonisolated struct Invite: Codable, Hashable, Sendable {
+    let tourId: String
+    let title: String
+    let place: String
+    let accepted: Bool
+}
+
 
 /// A tour's link, or a link to one of its stops: /t/tour or /t/tour/stop.
 func tourLink(from url: URL) -> (tour: String, stop: String?)? {

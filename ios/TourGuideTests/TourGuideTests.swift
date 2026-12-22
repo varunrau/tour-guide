@@ -53,6 +53,9 @@ struct TourGuideTests {
         let stop = tourLink(from: URL(string: "tourguide://t/abc123/s9")!)
         #expect(stop?.tour == "abc123" && stop?.stop == "s9")
         #expect(tourLink(from: URL(string: "https://tours.varunrau.com/t/abc/s/x")!) == nil)
+        #expect(claimCode(from: URL(string: "https://tours.varunrau.com/claim/Ab12")!) == "Ab12")
+        #expect(claimCode(from: URL(string: "tourguide://claim/Ab12")!) == "Ab12")
+        #expect(claimCode(from: URL(string: "https://tours.varunrau.com/t/Ab12")!) == nil)
     }
 
     @Test func decodesServerTour() throws {

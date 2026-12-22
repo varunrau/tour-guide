@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { INSTRUCTIONS } from './mcp'
-import { loadTour, ops, type Source } from './ops'
+import { findInvite, loadTour, ops, type Source } from './ops'
 import { type Env, HttpError, escapeHtml as h } from './util'
 
-const CSS = `
+const CSS = `.preview{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent,#888) 14%,transparent);font-weight:600}
+
 :root{--ink:#16302b;--soft:#5d716c;--line:#d5dfdb;--bg:#f4f7f5;--card:#fff;--accent:#008050;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--ink:#e7efec;--soft:#9db0aa;--line:#2b3d38;--bg:#0f1a17;--card:#172622;--accent:#2ddca8}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -169,12 +170,16 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
   const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id)
-  return page(t.title, `${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
+  return page(t.title, `${previewNote(t)}${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
     ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
 }
+
+/** Shown on a tour that was made for a place before anyone there accepted it. */
+const previewNote = (t: any) => t.preview
+  ? `<p class="preview">Private preview${t.place ? ` made for ${h(t.place)}` : ''}. It isn’t published or for sale, and only people with this link can see it.</p>` : ''
 
 const stopHtml = (s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
       ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div><div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
@@ -193,9 +198,22 @@ export async function stopPage(env: Env, id: string, stopId: string, lang: strin
   const plain = s.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim()
   const head = `<meta property="og:title" content="${h(s.title)}"><meta property="og:description" content="${h(plain.slice(0, 200))}">
     ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
-  return page(`${s.title} · ${t.title}`, `<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
+  return page(`${s.title} · ${t.title}`, `${previewNote(t)}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
     <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i)}
     <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t.accent_color, language ?? original.language ?? 'en')
+}
+
+/** Where an invitation leads: what the place is being offered, and how to accept it in the app. */
+export async function claimPage(env: Env, secret: string) {
+  const invite = await findInvite(env, secret)
+  if (!invite) return page('Invitation not found · Tour Guide', '<h1>This invitation isn’t valid</h1><p>Ask whoever sent it for a new link.</p>')
+  if (invite.claimed_by) return page('Already accepted · Tour Guide', `<h1>${h(invite.title)} has been accepted</h1><p>Open it in Tour Guide from the account that accepted it.</p><p><a href="/t/${invite.tour_id}">See the tour</a></p>`)
+  const where = invite.place || invite.title
+  return page(`${invite.title} · Tour Guide`, `<h1>An audio guide for ${h(where)}</h1>
+    <p>We made <a href="/t/${invite.tour_id}">${h(invite.title)}</a> for your visitors. It’s private: nobody else can find it until you accept it.</p>
+    <h2>To accept it</h2><ol><li>Get the Tour Guide app on your iPhone.</li><li>Open this link on that iPhone and tap Accept.</li></ol>
+    <p><a class="btn" href="tourguide://claim/${secret}">Accept in Tour Guide</a></p>
+    <p class="soft">Once it’s yours you can change anything in it, from the app or with an AI agent.</p>`, '<meta name="robots" content="noindex">')
 }
 
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>
