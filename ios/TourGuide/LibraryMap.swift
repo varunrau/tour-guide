@@ -7,6 +7,9 @@ struct LibraryMap: View {
     @State private var selection: Place?
     @State private var playing: Place?
     @State private var location = LocationPermission()
+    @State private var position: MapCameraPosition = .automatic
+    @State private var region: MKCoordinateRegion?
+    @State private var width: CGFloat = 390
     @Namespace private var pictures
 
     /// A stop and the tour it belongs to.
@@ -48,23 +51,61 @@ struct LibraryMap: View {
         }
     }
 
-    var body: some View {
-        let tours = tours
-        Map(initialPosition: .automatic, selection: $selection) {
-            if location.granted { UserAnnotation() }
-            ForEach(pins(tours)) { pin in
-                MapKit.Annotation(pin.title, coordinate: pin.coordinate) {
-                    StopBadge(number: pin.number, size: 30)
-                        .tint(pin.accent)
-                        .overlay { Circle().stroke(.white, lineWidth: 2) }
-                        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
-                        .scaleEffect(selection == pin.place ? 1.3 : 1)
-                        .animation(.snappy, value: selection == pin.place)
-                }
-                .annotationTitles(.hidden)
-                .tag(pin.place)
+    /// Stops close enough on screen to overlap, gathered into one marker.
+    private struct Cluster: Identifiable {
+        var pins: [Pin]
+        var x: Double, y: Double // where its first stop sits, in map units
+        var id: String { pins[0].id }
+        var coordinate: CLLocationCoordinate2D {
+            CLLocationCoordinate2D(latitude: pins.map(\.coordinate.latitude).reduce(0, +) / Double(pins.count),
+                                   longitude: pins.map(\.coordinate.longitude).reduce(0, +) / Double(pins.count))
+        }
+    }
+
+    /// Gathers stops that would sit within a marker's width of each other at the map's current zoom.
+    /// The selected stop always stands alone, so its card has a pin to point at.
+    private func clusters(_ pins: [Pin]) -> [Cluster] {
+        guard let region else { return pins.map { Cluster(pins: [$0], x: 0, y: 0) } }
+        let reach = MKMapSize.world.width * region.span.longitudeDelta / 360 / max(width, 1) * 40
+        var found: [Cluster] = []
+        for pin in pins {
+            let point = MKMapPoint(pin.coordinate)
+            if pin.place != selection,
+               let i = found.firstIndex(where: { $0.pins[0].place != selection && abs($0.x - point.x) < reach && abs($0.y - point.y) < reach }) {
+                found[i].pins.append(pin)
+            } else {
+                found.append(Cluster(pins: [pin], x: point.x, y: point.y))
             }
         }
+        return found
+    }
+
+    var body: some View {
+        let tours = tours
+        Map(position: $position, selection: $selection) {
+            if location.granted { UserAnnotation() }
+            ForEach(clusters(pins(tours))) { cluster in
+                if cluster.pins.count == 1, let pin = cluster.pins.first {
+                    MapKit.Annotation(pin.title, coordinate: pin.coordinate) {
+                        StopBadge(number: pin.number, size: 30)
+                            .tint(pin.accent)
+                            .overlay { Circle().stroke(.white, lineWidth: 2) }
+                            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                            .scaleEffect(selection == pin.place ? 1.3 : 1)
+                            .animation(.snappy, value: selection == pin.place)
+                    }
+                    .annotationTitles(.hidden)
+                    .tag(pin.place)
+                } else {
+                    MapKit.Annotation("\(cluster.pins.count) stops", coordinate: cluster.coordinate) {
+                        clusterMarker(cluster)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+        }
+        .onMapCameraChange { region = $0.region }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
         .mapControls { MapUserLocationButton(); MapCompass(); MapPitchToggle() }
         .onAppear { location.request() }
@@ -85,6 +126,30 @@ struct LibraryMap: View {
                     .navigationTransition(.zoom(sourceID: "library-card", in: pictures))
             }
         }
+    }
+
+    /// A disc showing how many stops are gathered; tapping it zooms in until they come apart.
+    private func clusterMarker(_ cluster: Cluster) -> some View {
+        let accents = Set(cluster.pins.map(\.place.tourID))
+        return Text(cluster.pins.count, format: .number)
+            .font(.subheadline.bold()).monospacedDigit()
+            .foregroundStyle(.white)
+            .frame(minWidth: 36, minHeight: 36)
+            .padding(.horizontal, cluster.pins.count > 99 ? 4 : 0)
+            .background(accents.count == 1 ? cluster.pins[0].accent : Color.gray, in: .capsule)
+            .overlay { Capsule().stroke(.white, lineWidth: 2) }
+            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+            .onTapGesture { zoom(into: cluster) }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Zooms in on these stops")
+    }
+
+    private func zoom(into cluster: Cluster) {
+        let rect = cluster.pins.map { MKMapRect(origin: MKMapPoint($0.coordinate), size: MKMapSize(width: 0, height: 0)) }
+            .reduce(MKMapRect.null) { $0.union($1) }
+        // Stops at the same spot never come apart, so open the first instead.
+        guard rect.width > 20 || rect.height > 20 else { selection = cluster.pins[0].place; return }
+        withAnimation { position = .rect(rect.insetBy(dx: -rect.width * 0.4 - 200, dy: -rect.height * 0.4 - 200)) }
     }
 
     private func card(tour: Tour, stop: Stop, number: Int) -> some View {

@@ -39,11 +39,11 @@ struct MapScreen: View {
                 // In the toolbar rather than on the map, so it sits with Close: beside it on most phones,
                 // and under it on an iPhone Duo, where the toolbar runs down the side.
                 if plan == nil {
-                    ToolbarItem(placement: .topBarTrailing) { locationButton }
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        locationButton
                         // As in Maps: tilts the map so buildings stand up.
-                        Button { withAnimation { pitched.toggle() } } label: { Text(pitched ? "2D" : "3D").font(.headline) }
-                            .accessibilityLabel(pitched ? "Show flat map" : "Show in 3D")
+                        Button(pitched ? "Show flat map" : "Show in 3D", systemImage: pitched ? "view.2d" : "view.3d") { withAnimation { pitched.toggle() } }
+                            .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 // A tour with its own map can still cover several streets, as at a palace and its gardens.

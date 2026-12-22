@@ -107,6 +107,7 @@ struct TourView: View {
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                offlineStatus
                 if let original = store.tours[id], original.languages.count > 1 {
                     Menu("Language", systemImage: "globe") {
                         Picker("Language", selection: Binding { store.language(for: original) } set: { code in withAnimation { store.choose(code, for: id) } }) {
@@ -156,16 +157,35 @@ struct TourView: View {
     }
 
     @ViewBuilder private func actions() -> some View {
-        if let progress = store.downloads[id] {
-            let percent = progress.formatted(.percent.precision(.fractionLength(0)))
-            Group { if store.downloaded[id] == nil { Text("Saving for offline, \(percent)") } else { Text("Updating, \(percent)") } }
-                .monospacedDigit().font(.footnote).foregroundStyle(.secondary)
-        } else if let progress = store.narrating[id] {
+        if store.downloads[id] == nil, let progress = store.narrating[id] {
             Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
                 .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    /// In the navigation bar: whether the tour is saved on this phone, or how far along saving it is.
+    @ViewBuilder private var offlineStatus: some View {
+        if let progress = store.downloads[id] {
+            let percent = progress.formatted(.percent.precision(.fractionLength(0)))
+            Menu {
+                if store.downloaded[id] == nil { Text("Saving for offline, \(percent)") } else { Text("Updating, \(percent)") }
+            } label: {
+                ZStack {
+                    Circle().stroke(.secondary.opacity(0.4), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: max(0.03, progress))
+                        .stroke(.primary, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear, value: progress)
+                    Image(systemName: "arrow.down").font(.system(size: 9, weight: .bold))
+                }
+                .frame(width: 20, height: 20)
+                .accessibilityElement()
+                .accessibilityLabel(store.downloaded[id] == nil ? "Saving for offline, \(percent)" : "Updating, \(percent)")
+            }
         } else if store.downloaded[id] != nil {
-            Label("Available offline", systemImage: "arrow.down.circle.fill")
-                .font(.footnote).foregroundStyle(.secondary)
+            Menu("Available offline", systemImage: "arrow.down.circle.fill") {
+                Text("Available offline")
+            }
         }
     }
 
