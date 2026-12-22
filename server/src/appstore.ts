@@ -7,6 +7,9 @@ export const PRICES = [499, 599, 699, 799, 999, 1299, 1499, 1999, 2499, 2999]
 export const APPLE_CUT = 0.15
 export const PARTNER_SHARE = 0.75
 
+/** Whether tours may be sold at all. While it's off, every tour is free. */
+export const sellingOn = (env: Env) => env.SELLING === 'on'
+
 export const sellingSetUp = (env: Env) => !!(env.ASC_KEY_ID && env.ASC_ISSUER_ID && env.ASC_PRIVATE_KEY && env.ASC_APP_ID)
 
 async function token(env: Env) {

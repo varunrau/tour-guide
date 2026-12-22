@@ -23,7 +23,7 @@ export const INSTRUCTIONS = `Build self-guided audio tours that people follow on
 13. Set language on the tour to the language it's written in. If the user wants it in other languages too, add each with set_translation, translating every stop, and give each stop a voice note in that language.
 14. Call get_tour to check the result, then give the user share_url.
 
-A tour made for a place, such as a museum, stays private until someone there accepts it: call invite_place for the link to send them. Once accepted, its owner or the place can sell it with set_price; visitors try the first stop free and buy the rest in the app.
+A tour made for a place, such as a museum, stays private until someone there accepts it: call invite_place for the link to send them. Selling is off for now: every tour is free.
 
 You can also edit tours other people made, unless the owner turned that off. The tour id is the last part of its share link.
 

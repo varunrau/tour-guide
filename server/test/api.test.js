@@ -467,7 +467,7 @@ describe('selling tours', () => {
   beforeAll(async () => {
     globalThis.fetch = fake
     const { privateKey } = await generateKeyPair('ES256', { extractable: true })
-    selling = { ...env, ASC_KEY_ID: 'k', ASC_ISSUER_ID: 'i', ASC_PRIVATE_KEY: await exportPKCS8(privateKey), ASC_APP_ID: 'app', STRIPE_SECRET_KEY: 'sk_test' }
+    selling = { ...env, SELLING: 'on', ASC_KEY_ID: 'k', ASC_ISSUER_ID: 'i', ASC_PRIVATE_KEY: await exportPKCS8(privateKey), ASC_APP_ID: 'app', STRIPE_SECRET_KEY: 'sk_test' }
     await env.DB.prepare("INSERT INTO users (id,apple_sub,name,created_at) VALUES ('dora','sub-dora','dora',0)").run()
     place = (await issueToken(env, 'dora', 'session')).secret
     const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Harbour', place: 'Harbour Museum', stops: [stop('Quay'), { ...stop('Crane'), text: 'Secret crane story' }] })
@@ -478,7 +478,9 @@ describe('selling tours', () => {
   afterAll(() => { globalThis.fetch = realFetch })
 
   it('lets the place set a price, from the minimum up, once selling is set up', async () => {
-    expect((await call('PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).status).toBe(503)
+    // Off until it's turned on: every tour is free.
+    expect((await call('PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).data.error).toBe('Tours are free for now')
+    expect((await as({ ...selling, ASC_KEY_ID: undefined }, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).status).toBe(503)
     expect((await (await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, bob, { price_usd: 4.99 })).json()).error).toMatch(/owner or the place/)
     expect((await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 1.99 })).status).toBe(400)
     const priced = await (await as(selling, 'PUT', `/v1/tours/${tour.id}/price`, place, { price_usd: 4.99 })).json()

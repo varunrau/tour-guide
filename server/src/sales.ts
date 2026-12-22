@@ -1,4 +1,4 @@
-import { APPLE_CUT, PARTNER_SHARE } from './appstore'
+import { APPLE_CUT, PARTNER_SHARE, sellingOn } from './appstore'
 import type { AppleTransaction } from './apple'
 import { payoutsReady, stripe } from './stripe'
 import { type Env, randomId } from './util'
@@ -76,6 +76,7 @@ export async function partnerSummary(env: Env, userId: string) {
   const account = user.results[0]?.stripe_account_id ?? null
   const mine = sales.results.filter((s: any) => s.real)
   return {
+    selling: sellingOn(env),
     payouts_ready: await payoutsReady(env, account).catch(() => false),
     payouts_started: !!account,
     earned_cents: mine.filter((s: any) => !s.refunded).reduce((n: number, s: any) => n + s.partner_cents, 0),

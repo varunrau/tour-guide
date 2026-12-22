@@ -13,7 +13,7 @@ Change these here when the business changes.
 
 - Sender: Florian, florian@varunrau.com
 - Postal address for the footer: ask the user the first time, then write it here.
-- Offer: the place sets the price, at least $4.99. They keep 75% of what's left after Apple's fee, paid monthly. Nothing to pay and nothing to set up.
+- Offer: the guide is free, for the place and for its visitors. Accepting it makes it theirs to change. Nothing to pay and nothing to set up. (Selling is off for now. Don't mention prices, sales or revenue.)
 
 ## 1. Check that the guide is needed
 
@@ -64,7 +64,7 @@ The email:
 
 - **Sounds like one person writing to another.** Keep it short and warm. Under 180 words, before the footer.
 - **Shows the gift first.** Name the place and one specific thing in the guide that shows you know the place, such as a story or a detail people walk past. Then the preview link.
-- **Gives the offer plainly.** They set the price, from $4.99. They keep 75% of what's left after Apple's fee, paid every month. There's nothing to pay and nothing to set up. All they do is let visitors know, for example with a sign at the entrance. Never promise anything beyond this.
+- **Gives the offer plainly.** The guide is free, for them and for their visitors. There's nothing to pay and nothing to set up. All they do is let visitors know, for example with a sign at the entrance. Never promise anything beyond this, and never mention prices or revenue.
 - **Says how to accept:** open the claim link on an iPhone with the Tour Guide app. Once accepted, the guide is theirs to change.
 - **Says how it was made.** Write it as: "researched and written with AI, and we'd love your corrections".
 - **Ends with a footer:** the sender's name, the postal address from Settings, and the line "If you'd rather not hear from us again, just reply and say so."

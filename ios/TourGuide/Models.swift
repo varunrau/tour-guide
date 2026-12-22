@@ -295,6 +295,8 @@ let tourPrices: [Double] = [4.99, 5.99, 6.99, 7.99, 9.99, 12.99, 14.99, 19.99, 2
 
 /// What a place sees about the tours it sells and the money they make.
 nonisolated struct PartnerSummary: Codable, Sendable {
+    /// Whether tours may be sold at all. Off for now: every tour is free.
+    let selling: Bool?
     let payoutsReady: Bool
     let payoutsStarted: Bool
     let earnedCents: Int

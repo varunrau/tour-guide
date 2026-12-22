@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { decodeBase64, fetchRemote, storeMedia } from './media'
 import { verifyTransaction } from './apple'
-import { PRICES, putProduct, sellingSetUp } from './appstore'
+import { PRICES, putProduct, sellingOn, sellingSetUp } from './appstore'
 import { type Ctx, type Env, HttpError, randomId, sha256, touch, wordCount } from './util'
 
 // Every operation is defined once here and exposed as both a REST route and an MCP tool.
@@ -386,6 +386,7 @@ export const ops: Op[] = [
         await ctx.env.DB.batch([ctx.env.DB.prepare('UPDATE tours SET price_cents=NULL WHERE id=?').bind(i.tour_id), touch(ctx.env, i.tour_id)])
         return loadTour(ctx.env, i.tour_id, ctx.userId)
       }
+      if (!sellingOn(ctx.env)) throw new HttpError(403, 'Tours are free for now')
       const cents = Math.round(i.price_usd * 100)
       if (!PRICES.includes(cents)) throw new HttpError(400, `price_usd must be one of ${PRICES.map(c => (c / 100).toFixed(2)).join(', ')}`)
       if (t.preview) throw new HttpError(409, 'This tour is still a private preview. It can be sold once the place accepts it.')

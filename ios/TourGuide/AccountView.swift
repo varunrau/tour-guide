@@ -56,7 +56,7 @@ struct AccountView: View {
             }
         }
         .task { await loadKeys() }
-        .task { sells = !((try? await store.api.partner())?.tours.isEmpty ?? true) }
+        .task { if let summary = try? await store.api.partner() { sells = summary.selling == true && !summary.tours.isEmpty } }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Account", role: .destructive) {
                 attempt { try await store.deleteAccount(); dismiss() }
