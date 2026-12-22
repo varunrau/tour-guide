@@ -27,7 +27,7 @@ nonisolated struct RGB: Equatable {
         var result = self
         for mix in stride(from: 0.0, through: 1, by: 0.04) {
             result.parts = parts.map { $0 + ((dark ? 1 : 0) - $0) * mix }
-            if dark ? (result.luminance + 0.05) / 0.05 >= 4.5 : 1.05 / (result.luminance + 0.05) >= 4.5 { break }
+            if dark ? (result.luminance + 0.05) / 0.05 >= 4.5 : 1.05 / (result.luminance + 0.05) >= 2.0 { break }
         }
         return result
     }

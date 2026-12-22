@@ -64,7 +64,7 @@ export function readable(hex: string, dark: boolean) {
   const luminance = (c: number[]) => c.map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
   for (let mix = 0; ; mix += 0.04) {
     const c = rgb.map(v => v + ((dark ? 1 : 0) - v) * Math.min(mix, 1)), l = luminance(c)
-    if (dark ? (l + 0.05) / 0.05 >= 4.5 : 1.05 / (l + 0.05) >= 4.5) return `#${c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`
+    if (dark ? (l + 0.05) / 0.05 >= 4.5 : 1.05 / (l + 0.05) >= 2.0) return `#${c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`
   }
 }
 
