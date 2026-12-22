@@ -8,7 +8,7 @@ const CSS = `
 @media(prefers-color-scheme:dark){:root{--ink:#e7efec;--soft:#9db0aa;--line:#2b3d38;--bg:#0f1a17;--card:#172622;--accent:#2ddca8}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:18px}a{color:var(--accent)}
-h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 8px}
+h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 14px}
 .soft{color:var(--soft);font-size:.92rem}audio{width:100%;margin:12px 0}
 .btn{display:inline-block;background:var(--accent);color:var(--bg);padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:700;margin:14px 0}
 .hero{position:relative;margin:-24px calc(50% - 50vw) 24px;height:min(74vh,620px);overflow:hidden;color:#fff}
@@ -32,7 +32,7 @@ figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:
 h1,h2,h3,.top strong{font-weight:700}.body p,.intro p,.extra p{font-family:Newsreader,Georgia,serif;font-weight:400}.n{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
 .inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
 .inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
-.extra{margin-top:48px}.extra h3{font-size:1.05rem;margin:22px 0 0}.extra h3+p{margin-top:4px}
+.extra{margin-top:48px}.extra h3{font-size:1.2rem;line-height:1.3;margin:36px 0 10px}.extra h3+p{margin-top:0}
 .plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--accent);color:var(--bg)}
 .languages{margin:0 0 8px}.languages a{margin:0}
 .top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
