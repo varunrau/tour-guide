@@ -53,6 +53,7 @@ struct StopPager: View {
         .onChange(of: current, initial: true) { old, new in
             audio.prepare(stop: stop, tour: tour, store: store)
             if old != new { moved(new) }
+            if path.isEmpty { takeSkips() }
         }
         .onChange(of: path.isEmpty) { _, isBack in
             guard isBack else { return }
@@ -103,7 +104,11 @@ struct StopPager: View {
         PlayerBar(index: index, count: tour.stops.count, inside: stop.detailTour, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
     }
 
-    private func takeSkips() { audio.onSkip = { step in go(step); audio.play() } }
+    /// AirPods' double tap, and next on the lock screen, go on to the next stop; triple tap goes back.
+    private func takeSkips() {
+        audio.onSkip = { step in go(step); audio.play() }
+        audio.allowSkips(next: index + 1 < tour.stops.count, previous: index > 0)
+    }
 
     private func goInside(_ detail: DetailTour, from door: String) {
         self.door = door

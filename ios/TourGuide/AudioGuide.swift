@@ -33,6 +33,12 @@ final class AudioGuide {
     /// Set by the stop screen so the lock screen's arrows can change stops.
     var onSkip: ((Int) -> Void)?
 
+    /// Greys out next and previous on the lock screen, and stops AirPods' double and triple tap, where there's no stop to go to.
+    func allowSkips(next: Bool, previous: Bool) {
+        MPRemoteCommandCenter.shared().nextTrackCommand.isEnabled = next
+        MPRemoteCommandCenter.shared().previousTrackCommand.isEnabled = previous
+    }
+
     private let player = AVPlayer()
     private var subtitle = ""
     private var text = SpokenText("")
