@@ -292,7 +292,6 @@ private struct PlayerBar: View {
                 }
             }
             if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").font(.footnote).foregroundStyle(.secondary) }
-            if audio.isPreparing, audio.isNarrated { Text("Recording the narration. The first one can take a minute.").font(.footnote).foregroundStyle(.secondary) }
             if audio.failed { Text("This voice note couldn’t be played.").font(.footnote).foregroundStyle(.red) }
             HStack(spacing: 10) {
                 Text(clock(dragging ?? audio.elapsed))

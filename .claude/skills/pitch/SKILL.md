@@ -35,7 +35,7 @@ Follow the server's instructions for writing a tour, and also:
 - **Use your own words.** Use the place's website and leaflets for facts, but never copy their text.
 - **Use only images you are allowed to use.** Take them from Wikimedia Commons or the public domain, with credit where the licence asks for it, or generate them. Never take photos or logos from the place's own website.
 - **Check facts against at least two sources.** Leave out anything you can't confirm. The people who run the place know it better than anyone and will check every fact.
-- **Make it the best tour you can.** Write the stories that make people love the place. Add tips, a map image for an indoor site, and tours inside stops where they earn the time. This guide is the whole pitch.
+- **Make it the best tour you can.** Write the stories that make people love the place. Add tips, a map of the inside for any building or site the visitor walks through (with every pin checked against the plan), and tours inside stops where they earn the time. This guide is the whole pitch.
 
 When the tour is done, call `get_tour` and read it through once, as the place's own staff would.
 
