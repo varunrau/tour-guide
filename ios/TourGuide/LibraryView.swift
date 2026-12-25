@@ -54,7 +54,10 @@ struct LibraryView: View {
                 Button("Delete Tour", role: .destructive) { remove(listing) }
             } message: { _ in Text("It will be deleted for everyone, and its link will stop working.") }
             .failureAlert("That didn’t work", message: $failure)
-            .task(id: store.isSignedIn) { try? await store.refresh() }
+            .task(id: store.isSignedIn) {
+                try? await store.refresh()
+                store.isLoaded = true
+            }
         }
     }
 

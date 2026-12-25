@@ -5,6 +5,9 @@ struct TourGuideApp: App {
     @State private var store: Store
     @State private var audio = AudioGuide()
     @Environment(\.scenePhase) private var phase
+    /// The icon's map stays over the library until it's ready, then plays out and lifts away.
+    @State private var splashing = true
+    @State private var revealed = false
 
     init() {
         #if DEBUG
@@ -16,15 +19,25 @@ struct TourGuideApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LibraryView()
-                .environment(store)
-                .environment(audio)
-                .onChange(of: phase) { if phase == .active { Task { await store.sync() } } }
-                .onOpenURL { _ = store.open($0) }
-                .task { await store.watchPurchases() }
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    if let url = activity.webpageURL { _ = store.open(url) }
+            ZStack {
+                LibraryView()
+                    .scaleEffect(revealed ? 1 : 0.94)
+                if splashing {
+                    LaunchSplash(loaded: store.isLoaded) {
+                        withAnimation(.smooth(duration: 0.6)) { revealed = true }
+                    } done: {
+                        splashing = false
+                    }
                 }
+            }
+            .environment(store)
+            .environment(audio)
+            .onChange(of: phase) { if phase == .active { Task { await store.sync() } } }
+            .onOpenURL { _ = store.open($0) }
+            .task { await store.watchPurchases() }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                if let url = activity.webpageURL { _ = store.open(url) }
+            }
         }
     }
 }

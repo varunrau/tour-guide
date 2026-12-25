@@ -50,6 +50,8 @@ final class Store {
     private var syncAgain = false
     private var lastCheck = Date.distantPast
     var path: [String] = []
+    /// The library has had its first refresh, so the launch animation can finish.
+    var isLoaded = false
 
     private(set) var api = API()
     /// Tours bought on this Apple ID: the App Store's signed record of each purchase, by product.

@@ -42,7 +42,7 @@ targets:
         CFBundleDisplayName: Tour Guide
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        UILaunchScreen: {UIColorName: LaunchBackground, UIImageName: LaunchIcon}
         UIAppFonts: [Newsreader.ttf]
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
