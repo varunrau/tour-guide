@@ -16,6 +16,12 @@ struct IconPose {
     /// How far down the river the glint has run, 0 to 1, and how bright it is.
     var glint = 0.0
     var glintOpacity = 0.0
+    /// A pin dropping onto the map: how high above it, 0 to 1 for showing, and its squash on landing.
+    var pinHeight = 0.0
+    var pinOpacity = 0.0
+    var pinSquash = 0.0
+    /// The ring the pin sends across the paper as it lands, 0 to 1.
+    var ripple = 0.0
 }
 
 /// The app icon's folded city map with its two pop-up landmarks, drawn in parts so each can move.
@@ -109,6 +115,36 @@ struct IconArt: View {
 
         landmark(in: &context, at: point(0.25, 0.87), lift: pose.domeLift, squash: pose.domeSquash, shadow: CGSize(width: 125, height: 26)) { domeHall(in: &$0) }
         landmark(in: &context, at: point(0.77, 0.32), lift: pose.towerLift, squash: pose.towerSquash, shadow: CGSize(width: 70, height: 16)) { clockTower(in: &$0) }
+        if pose.pinOpacity > 0 { pin(in: &context) }
+    }
+
+    // MARK: The pin
+
+    /// Where the pin lands, and the middle of the dot in its head, on the 1024-point square.
+    static var pinBase: CGPoint { IconArt().point(0.52, 0.68) }
+    static let pinSize = 1.75
+    static let pinHead = 64 * pinSize
+    static let pinDot = 12 * pinSize
+
+    private func pin(in context: inout GraphicsContext) {
+        let base = IconArt.pinBase
+        if pose.ripple > 0, pose.ripple < 1 {
+            let w = 40 + 260 * pose.ripple, h = w * 0.32
+            context.stroke(Path(ellipseIn: CGRect(x: base.x - w / 2, y: base.y - h / 2, width: w, height: h)), with: .color(hex(0xE23B2E, 0.8 * (1 - pose.ripple))), lineWidth: 9 * (1 - pose.ripple) + 2)
+        }
+        landmark(in: &context, at: base, lift: pose.pinHeight, squash: pose.pinSquash, shadow: CGSize(width: 80, height: 20)) { pin in
+            pin.opacity = pose.pinOpacity
+            pin.scaleBy(x: IconArt.pinSize, y: IconArt.pinSize)
+            let r = 31.0, c = CGPoint(x: 0, y: -64.0)
+            var drop = Path()
+            drop.move(to: .zero)
+            drop.addCurve(to: CGPoint(x: -r, y: c.y), control1: CGPoint(x: -7, y: -22), control2: CGPoint(x: -r, y: c.y + 24))
+            drop.addArc(center: c, radius: r, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+            drop.addCurve(to: .zero, control1: CGPoint(x: r, y: c.y + 24), control2: CGPoint(x: 7, y: -22))
+            drop.closeSubpath()
+            pin.fill(drop, with: .linearGradient(Gradient(colors: [hex(0xFF6B57), hex(0xE23B2E)]), startPoint: CGPoint(x: -r, y: c.y - r), endPoint: CGPoint(x: r, y: 0)))
+            pin.fill(Path(ellipseIn: CGRect(x: c.x - 12, y: c.y - 12, width: 24, height: 24)), with: .color(.white))
+        }
     }
 
     private func drawFace(in context: inout GraphicsContext) {
@@ -237,13 +273,121 @@ private func hex(_ value: UInt32, _ opacity: Double = 1) -> Color {
     Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255).opacity(opacity)
 }
 
+/// The launch animation's timing: seconds from when the library is ready to the pose of every part.
+enum LaunchMotion {
+    /// When the pin's dot starts to open onto the library, and when the opening fills the screen.
+    static let opens = 1.02
+    static let opened = 1.62
+
+    static func pose(_ t: Double) -> IconPose {
+        var pose = IconPose()
+        (pose.domeLift, pose.domeSquash) = hop(t)
+        (pose.towerLift, pose.towerSquash) = hop(t - 0.11)
+        let turn = smooth(progress(t, from: 0.08, to: 0.72))
+        pose.minuteHand += 2 * .pi * turn
+        pose.hourHand += .pi / 6 * turn
+        glint(&pose, progress(t, from: 0.05, to: 0.8))
+        // The pin falls from above the map, lands with a squash and settles.
+        let fall = progress(t, from: 0.42, to: 0.7)
+        pose.pinOpacity = smooth(progress(t, from: 0.42, to: 0.5))
+        pose.pinHeight = t < 0.7 ? 340 * (1 - fall * fall) : 0
+        if t >= 0.7 { pose.pinSquash = 0.2 * exp(-10 * (t - 0.7)) * cos(26 * (t - 0.7)) }
+        pose.ripple = progress(t, from: 0.7, to: 1.25)
+        return pose
+    }
+
+    /// While waiting, a glint runs down the river every so often.
+    static func waiting(_ waited: Double) -> IconPose {
+        var pose = IconPose()
+        let cycle = (waited - 0.9).truncatingRemainder(dividingBy: 1.8)
+        if waited > 0.9, cycle < 1.1 { glint(&pose, progress(cycle, from: 0, to: 1.1)) }
+        return pose
+    }
+
+    /// How far open the pin's dot is, 0 to 1.
+    static func opening(_ t: Double) -> Double {
+        let p = progress(t, from: opens, to: opened)
+        return p < 0.5 ? 4 * p * p * p : 1 - pow(-2 * p + 2, 3) / 2
+    }
+
+    private static func glint(_ pose: inout IconPose, _ p: Double) {
+        pose.glint = p
+        pose.glintOpacity = p > 0 && p < 1 ? sin(.pi * p) : 0
+    }
+
+    /// A little jump: crouch, leap, and land with a wobble. Lift in points, squash as a fraction.
+    private static func hop(_ t: Double) -> (Double, Double) {
+        switch t {
+        case ..<0: return (0, 0)
+        case ..<0.09: return (0, 0.1 * sin(t / 0.09 * .pi / 2))
+        case ..<0.4:
+            let p = (t - 0.09) / 0.31
+            return (52 * sin(.pi * p), 0.1 * pow(1 - p, 4) - 0.07 * sin(.pi * p))
+        default:
+            let p = t - 0.4
+            return (0, 0.13 * exp(-9 * p) * cos(30 * p))
+        }
+    }
+
+    static func progress(_ t: Double, from a: Double, to b: Double) -> Double { min(1, max(0, (t - a) / (b - a))) }
+    static func smooth(_ x: Double) -> Double { x * x * (3 - 2 * x) }
+}
+
+/// The screen over the library while it opens, with a hole the size of the pin's dot that grows to fill it.
+nonisolated struct LaunchCover: Shape {
+    var center: CGPoint
+    var radius: Double
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect.insetBy(dx: -10, dy: -10))
+        if radius > 0 { path.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)) }
+        return path
+    }
+}
+
+/// The icon's map, its landmarks playing and a pin dropping, with the library opening out of the pin's dot.
+struct LaunchFrame: View {
+    var pose: IconPose
+    var opening: Double
+    var size: CGSize
+
+    /// The launch screen's image is the same art, 1024 pixels at 3x.
+    static let side = 1024.0 / 3
+
+    var body: some View {
+        let push = 1 + 1.6 * pow(opening, 1.3)
+        // The camera moves in on the dot, so the dot stays put while everything round it grows.
+        let still = Self.side / 1024, scale = still * push
+        let dot = CGPoint(x: size.width / 2 + (IconArt.pinBase.x - 512) * still, y: size.height / 2 + (IconArt.pinBase.y - IconArt.pinHead - 512) * still)
+        let far = hypot(max(dot.x, size.width - dot.x), max(dot.y, size.height - dot.y))
+        let radius = opening > 0 ? IconArt.pinDot * scale + (far - IconArt.pinDot * scale) * opening : 0
+        ZStack {
+            Color("LaunchBackground")
+            IconArt(pose: pose)
+                .frame(width: Self.side, height: Self.side)
+                .scaleEffect(push, anchor: UnitPoint(x: (IconArt.pinBase.x) / 1024, y: (IconArt.pinBase.y - IconArt.pinHead) / 1024))
+                .position(x: size.width / 2, y: size.height / 2)
+        }
+        .frame(width: size.width, height: size.height)
+        .mask { LaunchCover(center: dot, radius: radius).fill(style: FillStyle(eoFill: true)) }
+        .overlay {
+            // A soft rim of light round the opening.
+            if opening > 0, opening < 1 {
+                Circle().stroke(.white.opacity(0.7 * (1 - opening)), lineWidth: 3 + 8 * opening)
+                    .frame(width: 2 * radius, height: 2 * radius)
+                    .position(dot)
+                    .blur(radius: 2 + 6 * opening)
+            }
+        }
+    }
+}
+
 /// What opens the app: the icon's map as the launch screen left it, until the library is ready.
-/// Then the landmarks hop, the clock goes round, a glint runs down the river, and the map opens out
-/// and lifts away to show the library.
+/// Then the landmarks hop, the clock goes round, a pin drops onto the map, and its dot opens onto the library.
 struct LaunchSplash: View {
     /// The library has had its first refresh.
     var loaded: Bool
-    /// Called as the map starts to lift away, and when it has gone.
+    /// Called as the pin starts to open, and when the library is fully showing.
     var reveal: () -> Void
     var done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
@@ -251,22 +395,21 @@ struct LaunchSplash: View {
     @State private var shownLongEnough = false
     @State private var began: Date?
 
-    /// The launch screen's image is the same art, 1024 pixels at 3x.
-    static let size = 1024.0 / 3
-
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let t = began.map { timeline.date.timeIntervalSince($0) }
-            let away = still ? progress(t ?? -1, from: 0, to: 0.35) : progress(t ?? -1, from: 0.72, to: 1.22)
-            ZStack {
-                Color("LaunchBackground").opacity(1 - smooth(away))
-                IconArt(pose: pose(t, waited: timeline.date.timeIntervalSince(shown)))
-                    .frame(width: Self.size, height: Self.size)
-                    .scaleEffect(still ? 1 : 1 + 1.7 * pow(away, 2.2))
-                    .opacity(1 - smooth(progress(away, from: 0.2, to: 1)))
+        GeometryReader { geometry in
+            TimelineView(.animation) { timeline in
+                let t = began.map { timeline.date.timeIntervalSince($0) }
+                if still {
+                    LaunchFrame(pose: IconPose(), opening: 0, size: geometry.size)
+                        .opacity(1 - LaunchMotion.progress(t ?? -1, from: 0, to: 0.35))
+                } else if let t {
+                    LaunchFrame(pose: LaunchMotion.pose(t), opening: LaunchMotion.opening(t), size: geometry.size)
+                } else {
+                    LaunchFrame(pose: LaunchMotion.waiting(timeline.date.timeIntervalSince(shown)), opening: 0, size: geometry.size)
+                }
             }
-            .ignoresSafeArea()
         }
+        .ignoresSafeArea()
         .allowsHitTesting(began == nil)
         .accessibilityHidden(true)
         .task {
@@ -284,50 +427,10 @@ struct LaunchSplash: View {
         guard began == nil else { return }
         began = .now
         Task {
-            try? await Task.sleep(for: .seconds(still ? 0.1 : 0.7))
+            try? await Task.sleep(for: .seconds(still ? 0 : LaunchMotion.opens))
             reveal()
-            try? await Task.sleep(for: .seconds(0.6))
+            try? await Task.sleep(for: .seconds(still ? 0.4 : LaunchMotion.opened - LaunchMotion.opens + 0.05))
             done()
         }
     }
-
-    private func pose(_ t: Double?, waited: Double) -> IconPose {
-        var pose = IconPose()
-        guard let t, !still else {
-            // While waiting, a glint runs down the river every so often.
-            let cycle = (waited - 0.9).truncatingRemainder(dividingBy: 1.8)
-            if waited > 0.9, cycle < 1.1, !still { glint(&pose, progress(cycle, from: 0, to: 1.1)) }
-            return pose
-        }
-        (pose.domeLift, pose.domeSquash) = hop(t)
-        (pose.towerLift, pose.towerSquash) = hop(t - 0.11)
-        let turn = smooth(progress(t, from: 0.08, to: 0.72))
-        pose.minuteHand += 2 * .pi * turn
-        pose.hourHand += .pi / 6 * turn
-        glint(&pose, progress(t, from: 0.05, to: 0.8))
-        pose.fold = 1 - smooth(progress(t, from: 0.7, to: 1.05))
-        return pose
-    }
-
-    private func glint(_ pose: inout IconPose, _ p: Double) {
-        pose.glint = p
-        pose.glintOpacity = p > 0 && p < 1 ? sin(.pi * p) : 0
-    }
-
-    /// A little jump: crouch, leap, and land with a wobble. Lift in points, squash as a fraction.
-    private func hop(_ t: Double) -> (Double, Double) {
-        switch t {
-        case ..<0: return (0, 0)
-        case ..<0.09: return (0, 0.1 * sin(t / 0.09 * .pi / 2))
-        case ..<0.4:
-            let p = (t - 0.09) / 0.31
-            return (52 * sin(.pi * p), 0.1 * pow(1 - p, 4) - 0.07 * sin(.pi * p))
-        default:
-            let p = t - 0.4
-            return (0, 0.13 * exp(-9 * p) * cos(30 * p))
-        }
-    }
-
-    private func progress(_ t: Double, from a: Double, to b: Double) -> Double { min(1, max(0, (t - a) / (b - a))) }
-    private func smooth(_ x: Double) -> Double { x * x * (3 - 2 * x) }
 }

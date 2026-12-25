@@ -21,10 +21,10 @@ struct TourGuideApp: App {
         WindowGroup {
             ZStack {
                 LibraryView()
-                    .scaleEffect(revealed ? 1 : 0.94)
+                    .scaleEffect(revealed ? 1 : 1.08)
                 if splashing {
                     LaunchSplash(loaded: store.isLoaded) {
-                        withAnimation(.smooth(duration: 0.6)) { revealed = true }
+                        withAnimation(.smooth(duration: 0.7)) { revealed = true }
                     } done: {
                         splashing = false
                     }
