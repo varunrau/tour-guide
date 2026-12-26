@@ -276,23 +276,17 @@ private func hex(_ value: UInt32, _ opacity: Double = 1) -> Color {
 /// The launch animation's timing: seconds from when the library is ready to the pose of every part.
 enum LaunchMotion {
     /// When the pin's dot starts to open onto the library, and when the opening fills the screen.
-    static let opens = 1.02
-    static let opened = 1.62
+    static let opens = 0.6
+    static let opened = 1.2
 
     static func pose(_ t: Double) -> IconPose {
         var pose = IconPose()
-        (pose.domeLift, pose.domeSquash) = hop(t)
-        (pose.towerLift, pose.towerSquash) = hop(t - 0.11)
-        let turn = smooth(progress(t, from: 0.08, to: 0.72))
-        pose.minuteHand += 2 * .pi * turn
-        pose.hourHand += .pi / 6 * turn
-        glint(&pose, progress(t, from: 0.05, to: 0.8))
         // The pin falls from above the map, lands with a squash and settles.
-        let fall = progress(t, from: 0.42, to: 0.7)
-        pose.pinOpacity = smooth(progress(t, from: 0.42, to: 0.5))
-        pose.pinHeight = t < 0.7 ? 340 * (1 - fall * fall) : 0
-        if t >= 0.7 { pose.pinSquash = 0.2 * exp(-10 * (t - 0.7)) * cos(26 * (t - 0.7)) }
-        pose.ripple = progress(t, from: 0.7, to: 1.25)
+        let fall = progress(t, from: 0, to: 0.28)
+        pose.pinOpacity = smooth(progress(t, from: 0, to: 0.08))
+        pose.pinHeight = t < 0.28 ? 340 * (1 - fall * fall) : 0
+        if t >= 0.28 { pose.pinSquash = 0.2 * exp(-10 * (t - 0.28)) * cos(26 * (t - 0.28)) }
+        pose.ripple = progress(t, from: 0.28, to: 0.83)
         return pose
     }
 
@@ -315,20 +309,6 @@ enum LaunchMotion {
         pose.glintOpacity = p > 0 && p < 1 ? sin(.pi * p) : 0
     }
 
-    /// A little jump: crouch, leap, and land with a wobble. Lift in points, squash as a fraction.
-    private static func hop(_ t: Double) -> (Double, Double) {
-        switch t {
-        case ..<0: return (0, 0)
-        case ..<0.09: return (0, 0.1 * sin(t / 0.09 * .pi / 2))
-        case ..<0.4:
-            let p = (t - 0.09) / 0.31
-            return (52 * sin(.pi * p), 0.1 * pow(1 - p, 4) - 0.07 * sin(.pi * p))
-        default:
-            let p = t - 0.4
-            return (0, 0.13 * exp(-9 * p) * cos(30 * p))
-        }
-    }
-
     static func progress(_ t: Double, from a: Double, to b: Double) -> Double { min(1, max(0, (t - a) / (b - a))) }
     static func smooth(_ x: Double) -> Double { x * x * (3 - 2 * x) }
 }
@@ -345,7 +325,7 @@ nonisolated struct LaunchCover: Shape {
     }
 }
 
-/// The icon's map, its landmarks playing and a pin dropping, with the library opening out of the pin's dot.
+/// The icon's map with a pin dropping onto it, and the library opening out of the pin's dot.
 struct LaunchFrame: View {
     var pose: IconPose
     var opening: Double
@@ -383,7 +363,7 @@ struct LaunchFrame: View {
 }
 
 /// What opens the app: the icon's map as the launch screen left it, until the library is ready.
-/// Then the landmarks hop, the clock goes round, a pin drops onto the map, and its dot opens onto the library.
+/// Then a pin drops onto the map, and its dot opens onto the library.
 struct LaunchSplash: View {
     /// The library has had its first refresh.
     var loaded: Bool
