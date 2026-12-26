@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where each moving part of the app icon is: how far the map is folded, how high each landmark has jumped,
-/// the clock's hands, and a glint running down the river.
+/// the clock's hands, and the pin dropping onto it.
 struct IconPose {
     /// 1 for the folded map in the icon, 0 for laid flat.
     var fold = 1.0
@@ -13,9 +13,6 @@ struct IconPose {
     /// Clockwise from twelve, in radians.
     var minuteHand = Double.pi / 3
     var hourHand = -Double.pi / 3
-    /// How far down the river the glint has run, 0 to 1, and how bright it is.
-    var glint = 0.0
-    var glintOpacity = 0.0
     /// A pin dropping onto the map: how high above it, 0 to 1 for showing, and its squash on landing.
     var pinHeight = 0.0
     var pinOpacity = 0.0
@@ -173,11 +170,6 @@ struct IconArt: View {
         context.stroke(water, with: .color(hex(0xFDF0DC)), style: StrokeStyle(lineWidth: 58, lineJoin: .round))
         context.stroke(water, with: .color(hex(0x3FD7D1)), style: StrokeStyle(lineWidth: 34, lineJoin: .round))
         context.stroke(riverPath(from: 0, to: 1).offsetBy(dx: 0, dy: -7), with: .color(hex(0x7BE6E0, 0.55)), style: StrokeStyle(lineWidth: 6, lineJoin: .round))
-        if pose.glintOpacity > 0 {
-            let head = pose.glint * 1.2
-            let glint = riverPath(from: max(0, head - 0.2), to: min(1, head))
-            context.stroke(glint, with: .color(.white.opacity(0.85 * pose.glintOpacity)), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
-        }
 
         // Light on the panels that face up, shade on the ones that face away, so the folds read.
         for i in 0..<4 {
@@ -290,23 +282,10 @@ enum LaunchMotion {
         return pose
     }
 
-    /// While waiting, a glint runs down the river every so often.
-    static func waiting(_ waited: Double) -> IconPose {
-        var pose = IconPose()
-        let cycle = (waited - 0.9).truncatingRemainder(dividingBy: 1.8)
-        if waited > 0.9, cycle < 1.1 { glint(&pose, progress(cycle, from: 0, to: 1.1)) }
-        return pose
-    }
-
     /// How far open the pin's dot is, 0 to 1.
     static func opening(_ t: Double) -> Double {
         let p = progress(t, from: opens, to: opened)
         return p < 0.5 ? 4 * p * p * p : 1 - pow(-2 * p + 2, 3) / 2
-    }
-
-    private static func glint(_ pose: inout IconPose, _ p: Double) {
-        pose.glint = p
-        pose.glintOpacity = p > 0 && p < 1 ? sin(.pi * p) : 0
     }
 
     static func progress(_ t: Double, from a: Double, to b: Double) -> Double { min(1, max(0, (t - a) / (b - a))) }
@@ -371,7 +350,6 @@ struct LaunchSplash: View {
     var reveal: () -> Void
     var done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var shown = Date.now
     @State private var shownLongEnough = false
     @State private var began: Date?
 
@@ -385,7 +363,7 @@ struct LaunchSplash: View {
                 } else if let t {
                     LaunchFrame(pose: LaunchMotion.pose(t), opening: LaunchMotion.opening(t), size: geometry.size)
                 } else {
-                    LaunchFrame(pose: LaunchMotion.waiting(timeline.date.timeIntervalSince(shown)), opening: 0, size: geometry.size)
+                    LaunchFrame(pose: IconPose(), opening: 0, size: geometry.size)
                 }
             }
         }
