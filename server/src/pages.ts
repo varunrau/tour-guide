@@ -259,7 +259,7 @@ ${INSTRUCTIONS}
 
 Add \`${env.ORIGIN}/mcp\` as an MCP server (Streamable HTTP). Clients that support MCP's OAuth sign in on their own: a page opens, and the user types in the code that Tour Guide on their phone shows under Account > Connect an Agent.
 
-In Claude, this link opens the add-connector box with Tour Guide filled in: https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Tour%20Guide&connectorUrl=${encodeURIComponent(env.ORIGIN + '/mcp')}
+In Claude, this link opens the add-connector box with Tour Guide filled in: https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Tours&connectorUrl=${encodeURIComponent(env.ORIGIN + '/mcp')}
 
 Without OAuth you need an agent key. The user makes one in the app under Account > Connect an Agent > Another agent.
 

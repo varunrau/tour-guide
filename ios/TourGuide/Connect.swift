@@ -66,7 +66,7 @@ enum Agent: String, CaseIterable, Identifiable {
         switch self {
         case .claude:
             var url = URLComponents(string: "https://claude.ai/customize/connectors")!
-            url.queryItems = [.init(name: "modal", value: "add-custom-connector"), .init(name: "connectorName", value: "Tour Guide"), .init(name: "connectorUrl", value: Self.address)]
+            url.queryItems = [.init(name: "modal", value: "add-custom-connector"), .init(name: "connectorName", value: "Tours"), .init(name: "connectorUrl", value: Self.address)]
             return url.url
         case .chatGPT: return URL(string: "https://chatgpt.com/plugins")
         default: return nil
