@@ -550,6 +550,39 @@ describe('connecting an agent with a code from the phone', () => {
     code_challenge: await challenge(), code_challenge_method: 'S256', state: 'xyz',
   })
 
+  it('lets the Tour Guide GPT sign in without PKCE, but only back to a GPT', async () => {
+    const callback = 'https://chatgpt.com/aip/g-abc123/oauth/callback'
+    const params = { response_type: 'code', client_id: 'chatgpt', redirect_uri: callback, state: 's', scope: 'tours' }
+    const page = await raw('GET', `/oauth/authorize?${new URLSearchParams(params)}`)
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('Let ChatGPT make tours for you')
+    const elsewhere = await raw('GET', `/oauth/authorize?${new URLSearchParams({ ...params, redirect_uri: 'https://evil.example/aip/g-abc123/oauth/callback' })}`)
+    expect(elsewhere.status).toBe(400)
+
+    const pairing = await call('POST', '/v1/connect', aliceSession)
+    const ok = await raw('POST', '/oauth/authorize', form({ ...params, code: pairing.data.code }))
+    expect(ok.status).toBe(302)
+    const back = new URL(ok.headers.get('location'))
+    expect(back.origin + back.pathname).toBe(callback)
+    const tokenRes = await raw('POST', '/oauth/token', {
+      body: new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: callback }).toString(),
+      headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Basic ${btoa('chatgpt:anything')}` },
+    })
+    expect(tokenRes.status).toBe(200)
+    const token = await tokenRes.json()
+    const tours = await call('GET', '/v1/tours', token.access_token)
+    expect(tours.status).toBe(200)
+    expect((await call('GET', `/v1/connect/${pairing.data.id}`, aliceSession)).data).toEqual({ status: 'connected', agent: 'ChatGPT' })
+
+    const spec = await (await raw('GET', '/gpt/openapi.json')).json()
+    for (const methods of Object.values(spec.paths)) for (const o of Object.values(methods)) expect(o.summary.length).toBeLessThanOrEqual(300)
+    const ids = Object.values(spec.paths).flatMap(m => Object.values(m).map(o => o.operationId))
+    expect(ids).toContain('create_tour')
+    expect(ids).not.toContain('create_upload')
+    expect(ids.length).toBeLessThanOrEqual(30)
+    expect(spec.components.securitySchemes.oauth.flows.authorizationCode.tokenUrl).toBe('https://tours.varunrau.com/oauth/token')
+  })
+
   it('tells an unconnected agent where to sign in', async () => {
     const res = await raw('POST', '/mcp', { body: '{}' })
     expect(res.status).toBe(401)

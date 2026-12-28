@@ -50,6 +50,10 @@ enum Agent: String, CaseIterable, Identifiable {
 
     static let address = "\(API.origin.absoluteString)/mcp"
 
+    /// The Tour Guide GPT, once there is one: ChatGPT then needs no setup at all, just a sign-in.
+    static var gpt: URL?
+    var viaGPT: Bool { self == .chatGPT && Self.gpt != nil }
+
     /// What to copy first: the address, or a command that adds it.
     var setup: String {
         switch self {
@@ -68,27 +72,30 @@ enum Agent: String, CaseIterable, Identifiable {
             var url = URLComponents(string: "https://claude.ai/customize/connectors")!
             url.queryItems = [.init(name: "modal", value: "add-custom-connector"), .init(name: "connectorName", value: "Tour Guide"), .init(name: "connectorUrl", value: Self.address)]
             return url.url
-        case .chatGPT: return URL(string: "https://chatgpt.com/plugins")
+        case .chatGPT: return Self.gpt.flatMap { chatGPT($0, String(localized: "Connect to my Tour Guide account and list my tours.")) } ?? URL(string: "https://chatgpt.com/plugins")
         default: return nil
         }
     }
 
     /// A new chat with this already typed in, where the agent offers one.
     func chat(_ text: String) -> URL? {
-        let base: String
         switch self {
-        case .claude: base = "https://claude.ai/new"
-        case .chatGPT: base = "https://chatgpt.com/"
-        default: return nil
+        case .claude: chatGPT(URL(string: "https://claude.ai/new")!, text)
+        case .chatGPT: chatGPT(Self.gpt ?? URL(string: "https://chatgpt.com/")!, text)
+        default: nil
         }
-        var url = URLComponents(string: base)!
-        url.queryItems = [.init(name: "q", value: text)]
+    }
+
+    private func chatGPT(_ base: URL, _ text: String) -> URL? {
+        var url = URLComponents(url: base, resolvingAgainstBaseURL: false)!
+        url.queryItems = (url.queryItems ?? []) + [.init(name: "q", value: text)]
         return url.url
     }
 
     /// Where the address or command goes, and how to start signing in.
     var instructions: LocalizedStringKey {
-        switch self {
+        if viaGPT { return "ChatGPT asks to sign in to Tour Guide the first time. Allow it, and a Tour Guide page opens." }
+        return switch self {
         case .claude: "Claude opens with Tour Guide already filled in. Choose **Add**, then **Connect**."
         case .chatGPT: "The address is already copied. In ChatGPT, choose **+**, then **Add custom MCP server**. Name it Tour Guide, paste the address and pick **OAuth**."
         case .claudeCode: "Run it in a terminal. Then, in Claude Code, type **/mcp**, pick tour-guide and choose **Authenticate**."
@@ -101,6 +108,7 @@ enum Agent: String, CaseIterable, Identifiable {
 /// Connecting an agent: pick yours, follow its steps, then type the code this phone shows into the page it opens.
 struct ConnectFlow: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(Store.self) private var store
     @State private var path: [Agent] = []
 
     var body: some View {
@@ -144,6 +152,7 @@ struct ConnectFlow: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
             .navigationDestination(for: Agent.self) { AgentSteps(agent: $0) { dismiss() } }
+            .task { if Agent.gpt == nil { Agent.gpt = try? await store.api.agents().chatgpt } }
         }
     }
 }
@@ -268,11 +277,11 @@ private struct AgentSteps: View {
                 if let link = agent.link {
                     Step(number: 1, done: copied, title: agent == .claude ? "Open Claude" : "Open ChatGPT") {
                         Button {
-                            if agent != .claude { UIPasteboard.general.string = agent.setup }
+                            if agent == .chatGPT && !agent.viaGPT { UIPasteboard.general.string = agent.setup }
                             withAnimation(.snappy) { copied = true }
                             openURL(link)
                         } label: {
-                            Label(agent == .claude ? "Add to Claude" : "Copy Address and Open ChatGPT", systemImage: "arrow.up.forward.app.fill")
+                            Label(agent == .claude ? "Add to Claude" : agent.viaGPT ? "Open Tour Guide in ChatGPT" : "Copy Address and Open ChatGPT", systemImage: "arrow.up.forward.app.fill")
                                 .font(.headline)
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
@@ -311,7 +320,7 @@ private struct AgentSteps: View {
                         }
                     }
                 }
-                Step(number: 2, done: false, title: agent.isCommand ? "Run it and sign in" : agent == .claude ? "Choose Add, then Connect" : "Paste it into \(agent.called)") {
+                Step(number: 2, done: false, title: agent.isCommand ? "Run it and sign in" : agent == .claude ? "Choose Add, then Connect" : agent.viaGPT ? "Sign in when ChatGPT asks" : "Paste it into \(agent.called)") {
                     Text(agent.instructions).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
                 Step(number: 3, done: false, title: "Type this code on the page that opens", last: true) {

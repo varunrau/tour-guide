@@ -16,6 +16,11 @@ interface Client { client_id: string; client_name: string; redirect_uris: string
 interface Pairing { id: string; userId: string; agent?: string }
 interface Grant { clientId: string; redirectUri: string; challenge: string; secret: string }
 
+/** The Tour Guide GPT's actions. ChatGPT can't register itself or use PKCE, so it gets a client of its own that only sends answers back to a GPT's sign-in address. The code from the phone is what lets it in. */
+const GPT: Client = { client_id: 'chatgpt', client_name: 'ChatGPT', redirect_uris: [] }
+const gptRedirect = /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/aip\/g-[A-Za-z0-9]+\/oauth\/callback$/
+const allowed = (client: Client, uri: string) => client === GPT ? gptRedirect.test(uri) : client.redirect_uris.includes(uri)
+
 const kv = {
   get: async <T>(env: Env, key: string) => (await env.MEDIA.get(`oauth/${key}`, 'json')) as T | null,
   put: (env: Env, key: string, value: unknown, seconds: number) => env.MEDIA.put(`oauth/${key}`, JSON.stringify(value), { expirationTtl: seconds }),
@@ -104,10 +109,10 @@ async function authorize(req: Request, env: Env) {
   const params = req.method === 'POST' ? new URLSearchParams(await req.text()) : new URL(req.url).searchParams
   const clientId = params.get('client_id') ?? ''
   const redirectUri = params.get('redirect_uri') ?? ''
-  const client = clientId ? await kv.get<Client>(env, `client/${clientId}`) : null
+  const client = clientId === GPT.client_id ? GPT : clientId ? await kv.get<Client>(env, `client/${clientId}`) : null
   // Without a known client and one of its own addresses there's nowhere safe to send an answer.
   if (!client) return errorPage('This connection request isn’t valid', 'Ask your agent to connect to Tour Guide again.')
-  if (!client.redirect_uris.includes(redirectUri)) return errorPage('This connection request isn’t valid', 'The agent asked to be sent somewhere it didn’t register.')
+  if (!allowed(client, redirectUri)) return errorPage('This connection request isn’t valid', 'The agent asked to be sent somewhere it didn’t register.')
   const back = (query: Record<string, string>) => {
     const url = new URL(redirectUri)
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v)
@@ -116,7 +121,7 @@ async function authorize(req: Request, env: Env) {
   }
   if (params.get('response_type') !== 'code') return back({ error: 'unsupported_response_type' })
   const challenge = params.get('code_challenge') ?? ''
-  if (params.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge)) {
+  if (client !== GPT && (params.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge))) {
     return back({ error: 'invalid_request', error_description: 'PKCE with S256 is required' })
   }
   const name = agentName(client)
@@ -140,6 +145,9 @@ async function token(req: Request, env: Env) {
   const text = await req.text()
   const params = type.includes('json') ? new URLSearchParams(Object.entries(JSON.parse(text || '{}')).map(([k, v]) => [k, String(v)])) : new URLSearchParams(text)
   const fail = (error: string, description: string) => json({ error, error_description: description }, 400, cors)
+  // ChatGPT may send its client id in a Basic header instead of the body.
+  const basic = req.headers.get('authorization')?.match(/^Basic (.+)$/i)?.[1]
+  if (basic && !params.get('client_id')) try { params.set('client_id', decodeURIComponent(atob(basic).split(':')[0])) } catch {}
   if (params.get('grant_type') !== 'authorization_code') return fail('unsupported_grant_type', 'Only authorization_code is supported')
   const code = params.get('code') ?? ''
   const grant = code ? await kv.get<Grant>(env, `grant/${code}`) : null
@@ -147,6 +155,7 @@ async function token(req: Request, env: Env) {
   await kv.delete(env, `grant/${code}`) // once only, even if what follows fails
   if (params.get('client_id') && params.get('client_id') !== grant.clientId) return fail('invalid_grant', 'The code was issued to another client')
   if (params.get('redirect_uri') && params.get('redirect_uri') !== grant.redirectUri) return fail('invalid_grant', 'redirect_uri does not match')
+  if (grant.clientId === GPT.client_id && !grant.challenge) return json({ access_token: grant.secret, token_type: 'Bearer', scope: 'tours' }, 200, cors)
   const verifier = params.get('code_verifier') ?? ''
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
   const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

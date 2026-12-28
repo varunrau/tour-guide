@@ -5,7 +5,7 @@ import { oauth, pairingStatus, resourceMetadata, startPairing } from './oauth'
 import { receiveUpload, serveMedia } from './media'
 import { claimInvite, findInvite, loadTour, ops, runOp } from './ops'
 import { verifyApple, verifyTransaction } from './apple'
-import { claimPage, docs, homePage, openapi, payoutsPage, privacyPage, stopPage, tourPage } from './pages'
+import { claimPage, docs, gptInstructions, gptOpenapi, homePage, openapi, payoutsPage, privacyPage, stopPage, tourPage } from './pages'
 import { countOpen, partnerSummary, payOut, recordRefund, recordSale } from './sales'
 import { onboardingLink } from './stripe'
 import { type Env, HttpError, json } from './util'
@@ -31,6 +31,9 @@ async function route(req: Request, env: Env, exec?: ExecutionContext): Promise<R
     if (path === '/privacy') return privacyPage()
     if (path === '/docs' || path === '/llms.txt') return docs(env)
     if (path === '/openapi.json') return json(openapi(env))
+    if (path === '/gpt/openapi.json') return json(gptOpenapi(env))
+    if (path === '/gpt/instructions') return gptInstructions()
+    if (path === '/v1/agents') return json({ chatgpt: env.CHATGPT_GPT || null })
     if (path === '/.well-known/apple-app-site-association') {
       return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }, { '/': '/t/*/*' }, { '/': '/claim/*' }] }] } })
     }

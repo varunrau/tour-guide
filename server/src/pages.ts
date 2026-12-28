@@ -285,6 +285,33 @@ To upload a file from disk, call create_upload, then \`curl -T narration.m4a "UP
 ${routes}`, { headers: { 'content-type': 'text/markdown; charset=utf-8' } })
 }
 
+/** For a GPT: ChatGPT's actions take a short description per operation and can't send files from disk. */
+export function gptOpenapi(env: Env) {
+  const spec = openapi(env) as any
+  delete spec.paths['/v1/uploads/{token}']
+  for (const [path, methods] of Object.entries<any>(spec.paths)) for (const [m, o] of Object.entries<any>(methods)) {
+    if (o.operationId === 'create_upload') { delete methods[m]; if (!Object.keys(methods).length) delete spec.paths[path]; continue }
+    if (o.summary.length > 300) o.summary = o.summary.slice(0, 297).replace(/\s+\S*$/, '') + '…'
+  }
+  spec.info.description = 'Make and edit self-guided audio tours in the Tour Guide app.'
+  spec.components.securitySchemes = { oauth: { type: 'oauth2', flows: { authorizationCode: { authorizationUrl: `${env.ORIGIN}/oauth/authorize`, tokenUrl: `${env.ORIGIN}/oauth/token`, scopes: { tours: 'Make and edit your tours' } } } } }
+  spec.security = [{ oauth: ['tours'] }]
+  return spec
+}
+
+/** What the Tour Guide GPT is told, to paste into its Instructions. */
+export function gptInstructions() {
+  return new Response(`You are Tour Guide. You make self-guided audio tours that people follow on their iPhone in the Tour Guide app, and you edit the tours they already have.
+
+${INSTRUCTIONS}
+
+Working in ChatGPT:
+- Use your actions for everything. The first time, ChatGPT asks the person to sign in to Tour Guide: they type the code that the Tour Guide app shows under Account > Connect an Agent.
+- Research with web search before you write. Get coordinates right.
+- You can't upload files, so attach images with add_media using public https image URLs you found. Skip voice notes: the app reads English text aloud by itself.
+- When a tour is made, give its share_url and say it is already in their library in the app.`, { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+}
+
 export function openapi(env: Env) {
   const paths: any = {}
   for (const o of ops) {
