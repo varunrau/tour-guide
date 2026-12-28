@@ -159,27 +159,47 @@ async function token(req: Request, env: Env) {
 }
 
 const FORM_CSS = `<style>
-form{display:flex;flex-direction:column;gap:14px;margin-top:20px}
-.code{font:700 32px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:14px;border-radius:16px;border:2px solid #c7c7cc;background:transparent;color:inherit;width:100%;box-sizing:border-box}
-.code:focus{outline:none;border-color:#12a6f7}
-button{font:600 17px system-ui,sans-serif;padding:15px;border-radius:999px;border:0;cursor:pointer}
-.go{background:#0a74b0;color:#fff}.no{background:transparent;color:inherit;opacity:.7;padding:6px}
-.error{color:#c0392b;font-weight:600}.steps{padding-left:20px;line-height:1.6}
+main{max-width:520px;padding-top:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:32px 28px;box-shadow:0 18px 50px rgb(0 0 0/.07)}
+.pair{display:flex;align-items:center;gap:0;margin-bottom:22px}
+.tile{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;font:700 24px system-ui,sans-serif;box-shadow:0 6px 16px rgb(0 0 0/.12)}
+.agent{background:var(--ink);color:var(--bg)}.us{background:var(--accent)}
+.dots{width:64px;height:3px;margin:0 6px;background:radial-gradient(circle,var(--line) 1.5px,transparent 2px) 0 0/10px 3px repeat-x}
+h1{margin:0 0 10px;font-size:1.85rem}
+.can{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:8px;font-size:.97rem}
+.can li{display:flex;gap:10px;align-items:flex-start}.can b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;color:#fff;background:var(--accent);margin-top:2px}
+.can .no b{background:var(--soft)}
+.steps{counter-reset:s;list-style:none;padding:16px 18px;margin:0 0 20px;border-radius:18px;background:var(--bg);display:grid;gap:8px;font-size:.95rem}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:center}.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.8rem;background:var(--card);border:1px solid var(--line)}
+form{display:flex;flex-direction:column;gap:12px}
+label{font-weight:600;font-size:.95rem}
+.code{font:700 34px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;text-align:center;padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:var(--bg);color:inherit;width:100%}
+.code::placeholder{color:var(--line);letter-spacing:.32em}
+.code:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+button{font:600 17px system-ui,sans-serif;padding:16px;border-radius:999px;border:0;cursor:pointer}
+.go{background:var(--accent);color:var(--bg);margin-top:4px}.go:hover{filter:brightness(1.05)}
+.no-btn{background:transparent;color:var(--soft);padding:8px}
+.error{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#d93025 12%,transparent);color:#c5221f;font-weight:600;font-size:.95rem}
+.foot{text-align:center;margin-top:18px}
 </style>`
 
 function codePage(params: URLSearchParams, agent: string, error = '') {
   const keep = ['response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource']
     .filter(k => params.get(k) !== null).map(k => `<input type="hidden" name="${k}" value="${h(params.get(k)!)}">`).join('')
-  const res = page(`Connect ${agent} · Tour Guide`, `<h1>Let ${h(agent)} make tours for you</h1>
-<p>${h(agent)} will be able to create, edit and delete your tours. It can’t see your location or anything else on your phone.</p>
-<ol class="steps"><li>Open Tour Guide on your iPhone.</li><li>Tap your account, then <strong>Connect an Agent</strong>.</li><li>Type the code it shows here.</li></ol>
+  const pin = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`
+  const res = page(`Connect ${agent} · Tour Guide`, `<div class="card">
+<div class="pair" aria-hidden="true"><div class="tile agent">${h(agent.slice(0, 1).toUpperCase())}</div><div class="dots"></div><div class="tile us">${pin}</div></div>
+<h1>Let ${h(agent)} make tours for you</h1>
+<ul class="can"><li><b>✓</b><span>Create, edit and delete your tours</span></li><li class="no"><b>✕</b><span>It can’t see your location or anything else on your phone</span></li></ul>
+<ol class="steps"><li><span>Open Tour Guide on your iPhone</span></li><li><span>Tap your account, then <strong>Connect an Agent</strong></span></li><li><span>Type the code it shows below</span></li></ol>
 <form method="post" action="/oauth/authorize">${keep}
 ${error ? `<p class="error" role="alert">${h(error)}</p>` : ''}
-<label for="code" class="soft">Code from your phone</label>
-<input id="code" class="code" name="code" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC 123" autofocus>
-<button class="go" name="action" value="connect">Connect</button>
-<button class="no" name="action" value="cancel" formnovalidate>Cancel</button>
-</form>`, FORM_CSS)
+<label for="code">Code from your phone</label>
+<input id="code" class="code" name="code" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="••••••" autofocus>
+<button class="go" name="action" value="connect">Connect ${h(agent)}</button>
+<button class="no-btn" name="action" value="cancel" formnovalidate>Cancel</button>
+</form></div>
+<p class="soft foot">You can turn ${h(agent)} off any time in the app, under Account.</p>`, FORM_CSS)
   const headers = new Headers(res.headers)
   // Nobody else's page may frame this one and trick a click.
   headers.set('content-security-policy', `${headers.get('content-security-policy')}; frame-ancestors 'none'`)

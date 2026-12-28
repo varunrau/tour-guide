@@ -26,11 +26,27 @@ enum Agent: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .claude, .chatGPT: "bubble.left.and.text.bubble.right"
-        case .claudeCode, .codex: "terminal"
-        case .other: "sparkles"
+        case .claude: "sparkle"
+        case .chatGPT: "bubble.left.and.bubble.right.fill"
+        case .claudeCode: "chevron.left.forwardslash.chevron.right"
+        case .codex: "terminal.fill"
+        case .other: "puzzlepiece.extension.fill"
         }
     }
+
+    /// A colour of its own for each, so the cards tell apart at a glance.
+    var tint: Color {
+        switch self {
+        case .claude: Color(red: 0.85, green: 0.47, blue: 0.34)
+        case .chatGPT: Color(red: 0.06, green: 0.55, blue: 0.45)
+        case .claudeCode: Color(red: 0.55, green: 0.36, blue: 0.80)
+        case .codex: Color(red: 0.20, green: 0.40, blue: 0.85)
+        case .other: .accentColor
+        }
+    }
+
+    /// Who to wait for, in a sentence.
+    var called: String { self == .other ? String(localized: "your agent") : name }
 
     static let address = "\(API.origin.absoluteString)/mcp"
 
@@ -64,40 +80,129 @@ struct ConnectFlow: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                Section {
-                    ForEach(Agent.allCases) { agent in
-                        NavigationLink(value: agent) {
-                            HStack(spacing: 14) {
-                                Image(systemName: agent.symbol)
-                                    .font(.title3)
-                                    .foregroundStyle(.tint)
-                                    .frame(width: 40, height: 40)
-                                    .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 10))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(agent.name).font(.body.weight(.semibold))
-                                    Text(agent.detail).font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }
-                            .padding(.vertical, 4)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Handshake(tint: .accentColor)
+                        Text("Which AI do you use?").font(.heading(.largeTitle))
+                        Text("Your AI writes the tours, and Tour Guide plays them. Pick yours to link the two. There’s no key to copy.")
+                            .font(.body).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        ForEach(Agent.allCases.filter { $0 != .other }) { agent in
+                            NavigationLink(value: agent) { AgentCard(agent: agent) }
+                                .buttonStyle(PressStyle())
                         }
                     }
-                } header: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Which AI do you use?").font(.heading(.largeTitle)).foregroundStyle(.primary)
-                        Text("Your AI writes the tours. Pick it to see how to give it access. There’s no key to copy.")
-                            .font(.body).foregroundStyle(.secondary)
+                    NavigationLink(value: Agent.other) {
+                        HStack(spacing: 14) {
+                            AgentBadge(agent: .other, size: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Agent.other.name).font(.headline)
+                                Text(Agent.other.detail).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
                     }
-                    .textCase(nil)
-                    .padding(.bottom, 12)
-                } footer: {
-                    Text("You approve each agent with a code from this phone, and you can turn any of them off in Account.")
+                    .buttonStyle(PressStyle())
+                    Label("You approve each agent with a code from this phone, and you can turn any of them off in Account.", systemImage: "lock.fill")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
             .navigationDestination(for: Agent.self) { AgentSteps(agent: $0) { dismiss() } }
         }
+    }
+}
+
+/// Two tiles, the agent and Tour Guide, with a dotted line running between them.
+private struct Handshake: View {
+    let tint: Color
+    var agent: Agent?
+    var connected = false
+    @State private var phase = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let agent { AgentBadge(agent: agent, size: 64).shadow(color: .black.opacity(0.12), radius: 8, y: 4) } else { tile(Image(systemName: "sparkles"), Color(.label)) }
+            ZStack {
+                Line().stroke(tint.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: connected ? [] : [1, 9], dashPhase: phase))
+                    .frame(height: 3)
+                if connected {
+                    Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(.white)
+                        .frame(width: 28, height: 28).background(tint, in: .circle)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .frame(width: 72)
+            tile(Image(systemName: "mappin.and.ellipse"), connected ? .accentColor : tint)
+        }
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { phase = -10 }
+        }
+    }
+
+    private func tile(_ image: Image, _ color: Color) -> some View {
+        image.font(.system(size: 26, weight: .semibold)).foregroundStyle(color == Color(.label) ? Color(.systemBackground) : .white)
+            .frame(width: 64, height: 64)
+            .background(color, in: .rect(cornerRadius: 18))
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+    }
+
+    private struct Line: Shape {
+        nonisolated func path(in rect: CGRect) -> Path { Path { $0.move(to: CGPoint(x: 6, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX - 6, y: rect.midY)) } }
+    }
+}
+
+private struct AgentBadge: View {
+    let agent: Agent
+    var size: CGFloat = 52
+    var body: some View {
+        Image(systemName: agent.symbol)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(agent.tint.gradient, in: .rect(cornerRadius: size * 0.3))
+    }
+}
+
+private struct AgentCard: View {
+    let agent: Agent
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            AgentBadge(agent: agent)
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(agent.name).font(.headline).foregroundStyle(.primary)
+                Text(agent.detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "arrow.up.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary).padding(16)
+        }
+    }
+}
+
+/// Shrinks a little under the finger.
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.2), value: configuration.isPressed)
     }
 }
 
@@ -114,77 +219,82 @@ private struct AgentSteps: View {
 
     var body: some View {
         Group {
-            if let connected { Connected(agent: connected, done: done) } else { steps }
+            if let connected { Connected(agent: agent, name: connected, done: done).transition(.opacity) } else { steps.transition(.opacity) }
         }
-        .animation(.smooth, value: connected)
+        .animation(.smooth(duration: 0.5), value: connected)
+        .background(Color(.systemGroupedBackground))
         .task { await watch() }
         .sensoryFeedback(.success, trigger: connected)
         .sheet(item: $newKey) { ConnectView(key: $0) }
     }
 
     private var steps: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Add Tour Guide to \(agent == .other ? String(localized: "your agent") : agent.name)").font(.heading(.title))
-                    Text("You only do this once. Then ask for a tour of anywhere, and it appears in your library.").foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 14) {
+                    AgentBadge(agent: agent, size: 56)
+                    Text("Add Tour Guide to \(agent.called)").font(.heading(.title)).fixedSize(horizontal: false, vertical: true)
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-            Section {
-                step(1, agent.isCommand ? "Copy this command" : "Copy the address")
-                Text(agent.setup).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-                Button {
-                    UIPasteboard.general.string = agent.setup
-                    withAnimation { copied = true }
-                } label: { Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") }
-            } footer: {
-                if !agent.isCommand { Text("It’s the same for everyone, so it’s fine to share. The code below is what gives your agent access.") }
-            }
-            Section {
-                step(2, agent.isCommand ? "Run it and sign in" : "Paste it into \(agent == .other ? String(localized: "your agent") : agent.name)")
-                Text(agent.instructions)
-            }
-            Section {
-                step(3, "Type this code on the page that opens")
-                HStack {
-                    Spacer()
-                    if let pairing {
-                        Text(pairing.code)
-                            .font(.system(size: 40, weight: .bold, design: .monospaced))
-                            .tracking(6)
+                Text("You only do this once. Then ask for a tour of anywhere, and it appears in your library.")
+                    .foregroundStyle(.secondary).padding(.top, 12).padding(.bottom, 24)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Step(number: 1, done: copied, title: agent.isCommand ? "Copy this command" : "Copy the address") {
+                    (agent.isCommand ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
+                        Text(agent.isCommand ? agent.setup : agent.setup.replacingOccurrences(of: "https://", with: ""))
+                            .font(.system(agent.isCommand ? .subheadline : .body, design: .monospaced).weight(.medium))
+                            .lineLimit(agent.isCommand ? nil : 1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.enabled)
-                            .contentTransition(.numericText())
-                            .accessibilityLabel(pairing.code.map(String.init).joined(separator: " "))
-                    } else { ProgressView().frame(height: 48) }
-                    Spacer()
+                        Button {
+                            UIPasteboard.general.string = agent.setup
+                            withAnimation(.snappy) { copied = true }
+                        } label: {
+                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 9)
+                                .background(copied ? Color.green : Color.accentColor, in: .capsule)
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                    .padding(14)
+                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                    if !agent.isCommand {
+                        Text("It’s the same for everyone, so it’s fine to share. The code below is what gives your agent access.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
-                .padding(.vertical, 8)
-                Label("Waiting for \(agent == .other ? String(localized: "your agent") : agent.name)…", systemImage: "hourglass")
+                Step(number: 2, done: false, title: agent.isCommand ? "Run it and sign in" : "Paste it into \(agent.called)") {
+                    Text(agent.instructions).font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                Step(number: 3, done: false, title: "Type this code on the page that opens", last: true) {
+                    CodeTiles(code: pairing?.code)
+                    HStack(spacing: 10) {
+                        Pulse(color: agent.tint)
+                        Text("Waiting for \(agent.called)…").font(.subheadline.weight(.medium))
+                    }
                     .foregroundStyle(.secondary)
-                    .symbolEffect(.pulse, options: .repeating)
-            } footer: {
-                if let failure { Text(failure).foregroundStyle(.red) } else { Text("The code changes every 10 minutes and works once.") }
+                    Text(failure ?? String(localized: "The code changes every 10 minutes and works once."))
+                        .font(.footnote).foregroundStyle(failure == nil ? .secondary : Color.red)
+                }
+                if agent == .other {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button("My Agent Needs a Key Instead", systemImage: "key.fill") { makeKey() }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                        Text("For agents that can’t sign in to MCP servers. You’ll get a key to paste into it.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 20)
+                }
             }
-            if agent == .other {
-                Section {
-                    Button("My Agent Needs a Key Instead") { makeKey() }
-                } footer: { Text("For agents that can’t sign in to MCP servers. You’ll get a key to paste into it.") }
-            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func step(_ number: Int, _ title: LocalizedStringKey) -> some View {
-        HStack(spacing: 12) {
-            Text(verbatim: "\(number)")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 28)
-                .background(Color.accentColor, in: .circle)
-            Text(title).font(.headline)
-        }
     }
 
     /// Shows a code, swaps it for a fresh one before it runs out, and stops once an agent has used it.
@@ -193,7 +303,7 @@ private struct AgentSteps: View {
             do {
                 if pairing == nil || Date.now.timeIntervalSince1970 * 1000 > pairing!.expiresAt - 15_000 {
                     let fresh = try await store.api.startPairing()
-                    withAnimation { pairing = fresh }
+                    withAnimation(.snappy) { pairing = fresh }
                 }
                 failure = nil
                 if let pairing {
@@ -216,30 +326,124 @@ private struct AgentSteps: View {
     }
 }
 
-/// Once the agent has signed in: what to ask it.
-private struct Connected: View {
-    let agent: String
-    let done: () -> Void
+/// A numbered step on a line that runs down to the next one.
+private struct Step<Content: View>: View {
+    let number: Int
+    let done: Bool
+    let title: LocalizedStringKey
+    var last = false
+    @ViewBuilder let content: Content
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green)
-                        .symbolEffect(.bounce, value: agent)
-                    Text("\(agent) is connected").font(.heading(.largeTitle))
-                    Text("Ask it for a tour of anywhere. It appears in your library once it’s written.").foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle().fill(done ? Color.green : Color.accentColor)
+                    if done { Image(systemName: "checkmark").font(.footnote.weight(.heavy)) } else { Text(verbatim: "\(number)").font(.subheadline.weight(.bold)) }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .animation(.snappy, value: done)
+                if !last { Rectangle().fill(Color(.separator)).frame(width: 2).frame(maxHeight: .infinity).padding(.vertical, 6) }
             }
-            Section("Try asking") {
-                Text("“Make me a Tour Guide tour of the Brooklyn Botanic Garden.”")
-                Text("“Add a stop to my food tour for the best bagel nearby.”")
-                Text("“Translate my newest tour into Spanish.”")
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.headline).padding(.top, 4)
+                content
             }
+            .padding(.bottom, last ? 0 : 28)
+        }
+    }
+}
+
+/// The code as six tiles, three and three, the way the page asks for it.
+private struct CodeTiles: View {
+    let code: String?
+    private var characters: [String] { (code ?? "").filter { !$0.isWhitespace }.map(String.init) }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<6, id: \.self) { i in
+                Group {
+                    if characters.indices.contains(i) { Text(characters[i]).contentTransition(.numericText()) } else { Text(verbatim: " ") }
+                }
+                .font(.system(size: 30, weight: .bold, design: .monospaced))
+                .frame(maxWidth: 46).frame(height: 58)
+                .frame(maxWidth: .infinity)
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12))
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1.5) }
+                .redacted(reason: code == nil ? .placeholder : [])
+                if i == 2 { Spacer().frame(width: 10) }
+            }
+        }
+        .textSelection(.enabled)
+        .accessibilityElement()
+        .accessibilityLabel(code.map { String(localized: "Code: ") + $0.filter { !$0.isWhitespace }.map(String.init).joined(separator: " ") } ?? String(localized: "Getting a code"))
+    }
+}
+
+/// A dot with a ring that keeps growing out of it, for waiting.
+private struct Pulse: View {
+    let color: Color
+    @State private var on = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(color, lineWidth: 2).scaleEffect(on ? 2.2 : 1).opacity(on ? 0 : 0.8)
+            Circle().fill(color)
+        }
+        .frame(width: 10, height: 10)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { on = true }
+        }
+    }
+}
+
+/// Once the agent has signed in: what to ask it.
+private struct Connected: View {
+    let agent: Agent
+    let name: String
+    let done: () -> Void
+    @State private var shown = false
+    @State private var copied: String?
+
+    private let asks: [LocalizedStringKey] = [
+        "“Make me a Tour Guide tour of the Brooklyn Botanic Garden.”",
+        "“Add a stop to my food tour for the best bagel nearby.”",
+        "“Translate my newest tour into Spanish.”",
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Handshake(tint: .green, agent: agent, connected: shown)
+                    .padding(.top, 12)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(name) is connected").font(.heading(.largeTitle))
+                    Text("Ask it for a tour of anywhere. It appears in your library once it’s written.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Try asking").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+                    ForEach(Array(asks.enumerated()), id: \.offset) { i, ask in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: "text.bubble.fill").foregroundStyle(agent.tint)
+                            Text(ask).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                        .opacity(shown ? 1 : 0)
+                        .offset(y: shown ? 0 : 12)
+                        .animation(.smooth.delay(0.15 + Double(i) * 0.08), value: shown)
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
         .navigationBarBackButtonHidden()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done", action: done).fontWeight(.semibold) } }
+        .onAppear { withAnimation(.bouncy) { shown = true } }
     }
 }

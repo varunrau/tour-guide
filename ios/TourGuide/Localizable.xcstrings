@@ -2382,6 +2382,64 @@
         }
       }
     },
+    "Code: " : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code: "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código: "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code : "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice: "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード："
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드: "
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código: "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代碼："
+          }
+        }
+      }
+    },
     "Comparison of %@ and %@" : {
       "localizations" : {
         "de" : {
@@ -4060,6 +4118,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自%1$@，第 %2$lld 站"
+          }
+        }
+      }
+    },
+    "Getting a code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code wird abgerufen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obteniendo un código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtention d’un code"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recupero del codice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを取得中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드를 받는 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtendo um código"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取代码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取得代碼"
           }
         }
       }
@@ -10717,60 +10833,60 @@
         }
       }
     },
-    "Your AI writes the tours. Pick it to see how to give it access. There’s no key to copy." : {
+    "Your AI writes the tours, and Tour Guide plays them. Pick yours to link the two. There’s no key to copy." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine KI schreibt die Touren. Wähle sie aus, um zu sehen, wie du ihr Zugriff gibst. Du musst keinen Schlüssel kopieren."
+            "value" : "Deine KI schreibt die Touren, Tour Guide spielt sie ab. Wähle deine KI, um beide zu verbinden. Du musst keinen Schlüssel kopieren."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu IA escribe los tours. Elígela para ver cómo darle acceso. No hay que copiar ninguna clave."
+            "value" : "Tu IA escribe los tours y Tour Guide los reproduce. Elige la tuya para unirlos. No hay que copiar ninguna clave."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre IA écrit les visites. Choisissez-la pour voir comment lui donner accès. Aucune clé à copier."
+            "value" : "Votre IA écrit les visites, Tour Guide les fait écouter. Choisissez la vôtre pour relier les deux. Aucune clé à copier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua IA scrive i tour. Sceglila per vedere come darle accesso. Nessuna chiave da copiare."
+            "value" : "La tua IA scrive i tour e Tour Guide li riproduce. Scegli la tua per collegarli. Nessuna chiave da copiare."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ツアーは AI が書きます。選ぶとアクセスの許可方法が表示されます。キーをコピーする必要はありません。"
+            "value" : "ツアーは AI が書き、Tour Guide が再生します。使っている AI を選んでつなげましょう。キーをコピーする必要はありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI가 투어를 작성합니다. 선택하면 접근 권한을 주는 방법이 표시됩니다. 키를 복사할 필요가 없습니다."
+            "value" : "AI가 투어를 쓰고 Tour Guide가 재생합니다. 사용하는 AI를 골라 연결하세요. 키를 복사할 필요가 없습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua IA escreve os tours. Escolha-a para ver como dar acesso. Não há chave para copiar."
+            "value" : "Sua IA escreve os tours e o Tour Guide os reproduz. Escolha a sua para ligar os dois. Não há chave para copiar."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导览由你的 AI 撰写。选择它即可查看如何授予访问权限，无需复制任何密钥。"
+            "value" : "你的 AI 撰写导览，Tour Guide 负责播放。选择你的 AI 将两者连接起来，无需复制任何密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "導覽由你的 AI 撰寫。選擇它即可查看如何授予存取權限，無需拷貝任何金鑰。"
+            "value" : "你的 AI 撰寫導覽，Tour Guide 負責播放。選擇你的 AI 將兩者連接起來，無需拷貝任何金鑰。"
           }
         }
       }
