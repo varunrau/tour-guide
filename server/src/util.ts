@@ -6,8 +6,6 @@ export interface Env {
   APPLE_TEAM_ID: string
   /** "on" to let tours be sold. Off for now: every tour is free. */
   SELLING?: string
-  /** The Tour Guide GPT's link, once it's made, so the app can open it. */
-  CHATGPT_GPT?: string
   /** Only tests set this, to sign purchases with a root of their own. */
   APPLE_ROOT_CA?: string
   ASC_KEY_ID?: string

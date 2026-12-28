@@ -2324,64 +2324,6 @@
         }
       }
     },
-    "ChatGPT asks to sign in to Tour Guide the first time. Allow it, and a Tour Guide page opens." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim ersten Mal fragt ChatGPT, ob es sich bei Tour Guide anmelden darf. Erlaube es, dann öffnet sich eine Tour-Guide-Seite."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La primera vez, ChatGPT pide iniciar sesión en Tour Guide. Permítelo y se abrirá una página de Tour Guide."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La première fois, ChatGPT demande à se connecter à Tour Guide. Autorisez-le et une page Tour Guide s’ouvre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La prima volta ChatGPT chiede di accedere a Tour Guide. Consentilo e si apre una pagina di Tour Guide."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "初回は ChatGPT が Tour Guide へのサインインを求めます。許可すると Tour Guide のページが開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "처음에는 ChatGPT가 Tour Guide 로그인을 요청합니다. 허용하면 Tour Guide 페이지가 열립니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na primeira vez, o ChatGPT pede para entrar no Tour Guide. Permita e uma página do Tour Guide se abre."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次使用时，ChatGPT 会请求登录 Tour Guide。允许后会打开 Tour Guide 页面。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次使用時，ChatGPT 會要求登入 Tour Guide。允許後會開啟 Tour Guide 頁面。"
-          }
-        }
-      }
-    },
     "chatgpt.com" : {
       "localizations" : {
         "de" : {
@@ -2842,64 +2784,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連接代理"
-          }
-        }
-      }
-    },
-    "Connect to my Tour Guide account and list my tours." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbinde dich mit meinem Tour-Guide-Konto und liste meine Touren auf."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conéctate a mi cuenta de Tour Guide y muestra mis tours."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecte-toi à mon compte Tour Guide et liste mes visites."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collegati al mio account Tour Guide ed elenca i miei tour."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "私の Tour Guide アカウントに接続して、ツアーの一覧を見せて。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "내 Tour Guide 계정에 연결하고 내 투어 목록을 보여 줘."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecte-se à minha conta do Tour Guide e liste meus tours."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接我的 Tour Guide 账户，并列出我的导览。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連接我的 Tour Guide 帳號，並列出我的導覽。"
           }
         }
       }
@@ -6482,64 +6366,6 @@
         }
       }
     },
-    "Open Tour Guide in ChatGPT" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tour Guide in ChatGPT öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Tour Guide en ChatGPT"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir Tour Guide dans ChatGPT"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri Tour Guide in ChatGPT"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ChatGPT で Tour Guide を開く"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ChatGPT에서 Tour Guide 열기"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir o Tour Guide no ChatGPT"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 ChatGPT 中打开 Tour Guide"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 ChatGPT 中開啟 Tour Guide"
-          }
-        }
-      }
-    },
     "Opened, last 30 days" : {
       "localizations" : {
         "de" : {
@@ -8857,64 +8683,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在地圖上顯示"
-          }
-        }
-      }
-    },
-    "Sign in when ChatGPT asks" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmelden, wenn ChatGPT fragt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión cuando ChatGPT lo pida"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez-vous quand ChatGPT le demande"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi quando ChatGPT lo chiede"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ChatGPT に求められたらサインイン"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ChatGPT가 요청하면 로그인"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entre quando o ChatGPT pedir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 ChatGPT 请求时登录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 ChatGPT 要求時登入"
           }
         }
       }
