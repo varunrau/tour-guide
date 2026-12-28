@@ -69,7 +69,7 @@ export function readable(hex: string, dark: boolean) {
   }
 }
 
-const page = (title: string, body: string, head = '', accent: string | null = null, lang = 'en') => new Response(
+export const page = (title: string, body: string, head = '', accent: string | null = null, lang = 'en') => new Response(
   `<!doctype html><html lang="${h(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}${accent ? `:root{--accent:${readable(accent, false)}}@media(prefers-color-scheme:dark){:root{--accent:${readable(accent, true)}}}` : ''}</style><main>${body}</main></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'", 'referrer-policy': 'no-referrer' } })
 
@@ -257,9 +257,11 @@ ${INSTRUCTIONS}
 
 ## Connect
 
-You need an agent key. The user creates one in the app under Account > Connect an agent.
+Add \`${env.ORIGIN}/mcp\` as an MCP server (Streamable HTTP). Clients that support MCP's OAuth sign in on their own: a page opens, and the user types in the code that Tour Guide on their phone shows under Account > Connect an Agent.
 
-- MCP (Streamable HTTP): \`${env.ORIGIN}/mcp\` with header \`Authorization: Bearer KEY\`
+Without OAuth you need an agent key. The user makes one in the app under Account > Connect an Agent > Another agent.
+
+- MCP: \`${env.ORIGIN}/mcp\` with header \`Authorization: Bearer KEY\`
 - MCP clients that can't send headers: \`${env.ORIGIN}/mcp/KEY\`. Treat that whole address as a secret.
 - REST: \`${env.ORIGIN}/v1/...\` with the same header. OpenAPI: \`${env.ORIGIN}/openapi.json\`
 

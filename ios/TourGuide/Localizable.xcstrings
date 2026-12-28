@@ -7,6 +7,64 @@
     "%@ " : {
       "shouldTranslate" : false
     },
+    "%@ is connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist verbunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è collegato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ が接続されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 연결됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está conectado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已連接"
+          }
+        }
+      }
+    },
     "%@ · %lld stops" : {
       "localizations" : {
         "de" : {
@@ -874,6 +932,122 @@
         }
       }
     },
+    "Add it to your agent as an MCP server. When it asks you to sign in, a Tour Guide page opens." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge sie deinem Agenten als MCP-Server hinzu. Wenn er dich zur Anmeldung auffordert, öffnet sich eine Tour-Guide-Seite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añádela a tu agente como servidor MCP. Cuando te pida iniciar sesión, se abrirá una página de Tour Guide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez-la à votre agent comme serveur MCP. Quand il vous demande de vous connecter, une page Tour Guide s’ouvre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungilo al tuo agente come server MCP. Quando ti chiede di accedere, si apre una pagina di Tour Guide."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントに MCP サーバーとして追加します。サインインを求められると、Tour Guide のページが開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트에 MCP 서버로 추가하세요. 로그인을 요청하면 Tour Guide 페이지가 열립니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione-o ao seu agente como servidor MCP. Quando ele pedir para entrar, uma página do Tour Guide será aberta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把它作为 MCP 服务器添加到你的代理。要求登录时，会打开一个 Tour Guide 页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把它作為 MCP 伺服器加入你的代理。要求登入時，會開啟一個 Tour Guide 頁面。"
+          }
+        }
+      }
+    },
+    "Add Tour Guide to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour Guide zu %@ hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir Tour Guide a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter Tour Guide à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi Tour Guide a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に Tour Guide を追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 Tour Guide 추가"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar o Tour Guide ao %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Tour Guide 添加到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將 Tour Guide 加入 %@"
+          }
+        }
+      }
+    },
     "AI agents" : {
       "localizations" : {
         "de" : {
@@ -1280,6 +1454,64 @@
         }
       }
     },
+    "Another agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderer Agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro agente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のエージェント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 에이전트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro agente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他代理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他代理"
+          }
+        }
+      }
+    },
     "Anyone can edit" : {
       "localizations" : {
         "de" : {
@@ -1334,6 +1566,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任何人皆可編輯"
+          }
+        }
+      }
+    },
+    "Anything that uses MCP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles, was MCP nutzt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquiera que use MCP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout ce qui utilise MCP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi cosa usi MCP"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP を使うもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP를 사용하는 모든 것"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer um que use MCP"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何使用 MCP 的代理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何使用 MCP 的代理"
+          }
+        }
+      }
+    },
+    "App or claude.ai" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App oder claude.ai"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App o claude.ai"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ou claude.ai"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App o claude.ai"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリまたは claude.ai"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 또는 claude.ai"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ou claude.ai"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 或 claude.ai"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 或 claude.ai"
           }
         }
       }
@@ -1450,6 +1798,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只需要網址的 App"
+          }
+        }
+      }
+    },
+    "Ask it for a tour of anywhere. It appears in your library once it’s written." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte ihn um eine Tour von überall. Sie erscheint in deiner Bibliothek, sobald sie geschrieben ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele un tour de cualquier lugar. Aparecerá en tu biblioteca cuando esté escrito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-lui une visite de n’importe où. Elle apparaît dans votre bibliothèque une fois écrite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedigli un tour di qualsiasi luogo. Comparirà nella tua libreria appena scritto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どこでもツアーを頼んでください。書き上がるとライブラリに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어디든 투어를 요청해 보세요. 작성이 끝나면 보관함에 나타납니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peça um tour de qualquer lugar. Ele aparece na sua biblioteca quando estiver pronto."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让它为任何地方制作导览。写好后就会出现在你的资料库中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓它為任何地方製作導覽。寫好後就會出現在你的資料庫中。"
           }
         }
       }
@@ -1802,6 +2208,64 @@
         }
       }
     },
+    "chatgpt.com" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "de" : {
@@ -2150,6 +2614,64 @@
         }
       }
     },
+    "Copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝"
+          }
+        }
+      }
+    },
     "Copy Instructions" : {
       "localizations" : {
         "de" : {
@@ -2320,6 +2842,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷貝 MCP 位址"
+          }
+        }
+      }
+    },
+    "Copy the address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia la dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez l’adresse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia l’indirizzo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスをコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소 복사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o endereço"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制地址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝位址"
+          }
+        }
+      }
+    },
+    "Copy this command" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Befehl kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia este comando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez cette commande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia questo comando"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコマンドをコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 명령 복사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie este comando"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制这条命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝這個指令"
           }
         }
       }
@@ -3252,6 +3890,64 @@
         }
       }
     },
+    "For agents that can’t sign in to MCP servers. You’ll get a key to paste into it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Agenten, die sich nicht bei MCP-Servern anmelden können. Du bekommst einen Schlüssel zum Einfügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para agentes que no pueden iniciar sesión en servidores MCP. Recibirás una clave para pegarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les agents qui ne peuvent pas se connecter aux serveurs MCP. Vous recevrez une clé à y coller."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per gli agenti che non possono accedere ai server MCP. Riceverai una chiave da incollare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP サーバーにサインインできないエージェント向けです。貼り付けるキーが発行されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 서버에 로그인할 수 없는 에이전트용입니다. 붙여 넣을 키를 받게 됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para agentes que não conseguem entrar em servidores MCP. Você receberá uma chave para colar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于无法登录 MCP 服务器的代理。你会得到一个密钥，粘贴给它即可。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於無法登入 MCP 伺服器的代理。你會得到一個金鑰，貼給它即可。"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "de" : {
@@ -3756,6 +4452,64 @@
         }
       }
     },
+    "In Claude, open **Settings › Connectors**, choose **Add custom connector**, name it Tour Guide, paste the address and choose **Connect**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in Claude **Settings › Connectors**, wähle **Add custom connector**, nenne ihn Tour Guide, füge die Adresse ein und wähle **Connect**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Claude, abre **Settings › Connectors**, elige **Add custom connector**, llámalo Tour Guide, pega la dirección y elige **Connect**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Claude, ouvrez **Settings › Connectors**, choisissez **Add custom connector**, nommez-le Tour Guide, collez l’adresse et choisissez **Connect**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Claude, apri **Settings › Connectors**, scegli **Add custom connector**, chiamalo Tour Guide, incolla l’indirizzo e scegli **Connect**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude で **Settings › Connectors** を開き、**Add custom connector** を選んで名前を Tour Guide にし、アドレスを貼り付けて **Connect** を選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude에서 **Settings › Connectors**를 열고 **Add custom connector**를 선택한 다음, 이름을 Tour Guide로 하고 주소를 붙여 넣은 뒤 **Connect**를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Claude, abra **Settings › Connectors**, escolha **Add custom connector**, dê o nome Tour Guide, cole o endereço e escolha **Connect**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Claude 中打开 **Settings › Connectors**，选择 **Add custom connector**，命名为 Tour Guide，粘贴地址，然后选择 **Connect**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Claude 中開啟 **Settings › Connectors**，選擇 **Add custom connector**，命名為 Tour Guide，貼上位址，然後選擇 **Connect**。"
+          }
+        }
+      }
+    },
     "In the full tour" : {
       "localizations" : {
         "de" : {
@@ -3868,6 +4622,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它將對所有人刪除，其連結也將失效。"
+          }
+        }
+      }
+    },
+    "It’s the same for everyone, so it’s fine to share. The code below is what gives your agent access." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ist für alle gleich, du kannst sie also weitergeben. Zugriff gibt deinem Agenten erst der Code unten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es la misma para todos, así que puedes compartirla. Lo que da acceso a tu agente es el código de abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle est la même pour tout le monde, vous pouvez donc la partager. C’est le code ci-dessous qui donne accès à votre agent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È uguale per tutti, quindi puoi condividerlo. È il codice qui sotto a dare accesso al tuo agente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスは全員共通なので共有しても大丈夫です。エージェントにアクセスを与えるのは下のコードです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소는 모두에게 같으므로 공유해도 됩니다. 에이전트에게 접근 권한을 주는 것은 아래 코드입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É o mesmo para todos, então pode compartilhar. O que dá acesso ao seu agente é o código abaixo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个地址人人相同，可以放心分享。真正授予代理访问权限的是下面的代码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個位址人人相同，可以放心分享。真正授予代理存取權限的是下面的代碼。"
           }
         }
       }
@@ -4278,6 +5090,64 @@
         }
       }
     },
+    "My Agent Needs a Key Instead" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Agent braucht einen Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi agente necesita una clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon agent a besoin d’une clé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio agente ha bisogno di una chiave"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントにキーが必要"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트에 키가 필요해요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meu agente precisa de uma chave"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的代理需要密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的代理需要金鑰"
+          }
+        }
+      }
+    },
     "Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference." : {
       "localizations" : {
         "de" : {
@@ -4622,6 +5492,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "On chatgpt.com, open **Settings › Apps & Connectors**. Under **Advanced**, turn on developer mode. Then choose **Create**, name it Tour Guide, paste the address and pick **OAuth**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne auf chatgpt.com **Settings › Apps & Connectors**. Schalte unter **Advanced** den Entwicklermodus ein. Wähle dann **Create**, nenne ihn Tour Guide, füge die Adresse ein und wähle **OAuth**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En chatgpt.com, abre **Settings › Apps & Connectors**. En **Advanced**, activa el modo de desarrollador. Luego elige **Create**, llámalo Tour Guide, pega la dirección y elige **OAuth**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur chatgpt.com, ouvrez **Settings › Apps & Connectors**. Sous **Advanced**, activez le mode développeur. Choisissez ensuite **Create**, nommez-le Tour Guide, collez l’adresse et choisissez **OAuth**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su chatgpt.com, apri **Settings › Apps & Connectors**. In **Advanced**, attiva la modalità sviluppatore. Poi scegli **Create**, chiamalo Tour Guide, incolla l’indirizzo e scegli **OAuth**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com で **Settings › Apps & Connectors** を開き、**Advanced** で開発者モードをオンにします。次に **Create** を選び、名前を Tour Guide にしてアドレスを貼り付け、**OAuth** を選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chatgpt.com에서 **Settings › Apps & Connectors**를 열고 **Advanced**에서 개발자 모드를 켜세요. 그런 다음 **Create**를 선택하고 이름을 Tour Guide로 한 뒤 주소를 붙여 넣고 **OAuth**를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No chatgpt.com, abra **Settings › Apps & Connectors**. Em **Advanced**, ative o modo de desenvolvedor. Depois escolha **Create**, dê o nome Tour Guide, cole o endereço e escolha **OAuth**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 chatgpt.com 上打开 **Settings › Apps & Connectors**，在 **Advanced** 中开启开发者模式。然后选择 **Create**，命名为 Tour Guide，粘贴地址并选择 **OAuth**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 chatgpt.com 上開啟 **Settings › Apps & Connectors**，在 **Advanced** 中開啟開發者模式。然後選擇 **Create**，命名為 Tour Guide，貼上位址並選擇 **OAuth**。"
+          }
+        }
+      }
+    },
+    "On your computer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem Computer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu ordenador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur votre ordinateur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sul tuo computer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パソコンで"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터에서"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No seu computador"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的电脑上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的電腦上"
           }
         }
       }
@@ -5202,6 +6188,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已支付給你"
+          }
+        }
+      }
+    },
+    "Paste it into %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ einfügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pégala en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez-la dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incollalo in %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に貼り付け"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 붙여 넣기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole no %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼到 %@"
           }
         }
       }
@@ -6537,6 +7581,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "撤銷"
+          }
+        }
+      }
+    },
+    "Run it and sign in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausführen und anmelden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecútalo e inicia sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez-la et connectez-vous"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eseguilo e accedi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行してサインイン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행하고 로그인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute e entre"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行并登录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執行並登入"
+          }
+        }
+      }
+    },
+    "Run it in a terminal, then run **codex mcp login tour-guide**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führe ihn im Terminal aus und danach **codex mcp login tour-guide**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecútalo en una terminal y luego ejecuta **codex mcp login tour-guide**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez-la dans un terminal, puis lancez **codex mcp login tour-guide**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eseguilo in un terminale, poi esegui **codex mcp login tour-guide**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルで実行し、続けて **codex mcp login tour-guide** を実行します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터미널에서 실행한 다음 **codex mcp login tour-guide**를 실행하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute em um terminal e depois execute **codex mcp login tour-guide**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中运行，然后运行 **codex mcp login tour-guide**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在終端機中執行，然後執行 **codex mcp login tour-guide**。"
+          }
+        }
+      }
+    },
+    "Run it in a terminal. Then, in Claude Code, type **/mcp**, pick tour-guide and choose **Authenticate**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führe ihn im Terminal aus. Tippe dann in Claude Code **/mcp**, wähle tour-guide und dann **Authenticate**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecútalo en una terminal. Luego, en Claude Code, escribe **/mcp**, elige tour-guide y selecciona **Authenticate**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez-la dans un terminal. Puis, dans Claude Code, tapez **/mcp**, choisissez tour-guide et sélectionnez **Authenticate**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eseguilo in un terminale. Poi, in Claude Code, digita **/mcp**, scegli tour-guide e seleziona **Authenticate**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルで実行します。次に Claude Code で **/mcp** と入力し、tour-guide を選んで **Authenticate** を選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터미널에서 실행하세요. 그런 다음 Claude Code에서 **/mcp**를 입력하고 tour-guide를 고른 뒤 **Authenticate**를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute em um terminal. Depois, no Claude Code, digite **/mcp**, escolha tour-guide e selecione **Authenticate**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中运行。然后在 Claude Code 中输入 **/mcp**，选择 tour-guide，再选择 **Authenticate**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在終端機中執行。然後在 Claude Code 中輸入 **/mcp**，選擇 tour-guide，再選擇 **Authenticate**。"
           }
         }
       }
@@ -8107,6 +9325,64 @@
         }
       }
     },
+    "The code changes every 10 minutes and works once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code ändert sich alle 10 Minuten und gilt nur einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código cambia cada 10 minutos y solo sirve una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code change toutes les 10 minutes et ne sert qu’une fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il codice cambia ogni 10 minuti e vale una sola volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードは 10 分ごとに変わり、1 回だけ使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드는 10분마다 바뀌며 한 번만 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O código muda a cada 10 minutos e funciona uma vez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码每 10 分钟更换一次，只能使用一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代碼每 10 分鐘更換一次，只能使用一次。"
+          }
+        }
+      }
+    },
     "The guide’s voice isn’t available." : {
       "localizations" : {
         "de" : {
@@ -8803,6 +10079,64 @@
         }
       }
     },
+    "Try asking" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag zum Beispiel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba a pedir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez de demander"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova a chiedere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頼んでみましょう"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이렇게 요청해 보세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimente pedir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试着这样问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試著這樣問"
+          }
+        }
+      }
+    },
     "Try the First Stop" : {
       "localizations" : {
         "de" : {
@@ -8857,6 +10191,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "試聽第一站"
+          }
+        }
+      }
+    },
+    "Type this code on the page that opens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib diesen Code auf der Seite ein, die sich öffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe este código en la página que se abre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapez ce code sur la page qui s’ouvre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita questo codice nella pagina che si apre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いたページにこのコードを入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열리는 페이지에 이 코드를 입력하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite este código na página que abrir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在打开的页面中输入此代码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在開啟的頁面中輸入此代碼"
           }
         }
       }
@@ -8977,6 +10369,180 @@
         }
       }
     },
+    "Waiting for %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf %@ …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を待っています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 기다리는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 %@…"
+          }
+        }
+      }
+    },
+    "Which AI do you use?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche KI nutzt du?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué IA usas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle IA utilisez-vous ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quale IA usi?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どの AI を使っていますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어떤 AI를 사용하나요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qual IA você usa?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你用哪个 AI？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你用哪個 AI？"
+          }
+        }
+      }
+    },
+    "You approve each agent with a code from this phone, and you can turn any of them off in Account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bestätigst jeden Agenten mit einem Code von diesem iPhone und kannst jeden im Account wieder ausschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apruebas cada agente con un código de este teléfono y puedes desactivar cualquiera en Cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous approuvez chaque agent avec un code de ce téléphone, et vous pouvez désactiver n’importe lequel dans Compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approvi ogni agente con un codice di questo telefono e puoi disattivarli in Account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントはこの iPhone のコードで承認します。アカウントからいつでもオフにできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 에이전트는 이 휴대폰의 코드로 승인하며, 계정에서 언제든 끌 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você aprova cada agente com um código deste celular e pode desativar qualquer um em Conta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个代理都需用这部手机上的代码批准，你可以随时在账户中关闭它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個代理都需用這支手機上的代碼核准，你可以隨時在帳號中關閉它們。"
+          }
+        }
+      }
+    },
     "You keep 75% of each sale after Apple’s 15% fee. Your share is paid each month, about six weeks after the month ends, once it reaches $25. Stripe pays it, and handles your tax forms." : {
       "localizations" : {
         "de" : {
@@ -9031,6 +10597,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扣除 Apple 15% 的費用後，每筆銷售你可得 75%。你的分成每月支付一次，約在月底後六週，滿 25 美元即付。由 Stripe 支付並處理你的稅表。"
+          }
+        }
+      }
+    },
+    "You only do this once. Then ask for a tour of anywhere, and it appears in your library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das machst du nur einmal. Danach bittest du um eine Tour von überall, und sie erscheint in deiner Bibliothek."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se hace una vez. Después pide un tour de cualquier lugar y aparecerá en tu biblioteca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À faire une seule fois. Ensuite, demandez une visite de n’importe où, et elle apparaît dans votre bibliothèque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo fai una sola volta. Poi chiedi un tour di qualsiasi luogo e comparirà nella tua libreria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは一度だけです。あとはどこでもツアーを頼めば、ライブラリに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 번만 하면 됩니다. 그다음에는 어디든 투어를 요청하면 보관함에 나타납니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você só faz isso uma vez. Depois, peça um tour de qualquer lugar e ele aparecerá na sua biblioteca."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需设置一次。之后让它为任何地方制作导览，导览就会出现在你的资料库中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需設定一次。之後讓它為任何地方製作導覽，導覽就會出現在你的資料庫中。"
+          }
+        }
+      }
+    },
+    "your agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deinem Agenten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tu agente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "votre agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il tuo agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seu agente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的代理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的代理"
+          }
+        }
+      }
+    },
+    "Your AI writes the tours. Pick it to see how to give it access. There’s no key to copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine KI schreibt die Touren. Wähle sie aus, um zu sehen, wie du ihr Zugriff gibst. Du musst keinen Schlüssel kopieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu IA escribe los tours. Elígela para ver cómo darle acceso. No hay que copiar ninguna clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre IA écrit les visites. Choisissez-la pour voir comment lui donner accès. Aucune clé à copier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua IA scrive i tour. Sceglila per vedere come darle accesso. Nessuna chiave da copiare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ツアーは AI が書きます。選ぶとアクセスの許可方法が表示されます。キーをコピーする必要はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI가 투어를 작성합니다. 선택하면 접근 권한을 주는 방법이 표시됩니다. 키를 복사할 필요가 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua IA escreve os tours. Escolha-a para ver como dar acesso. Não há chave para copiar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导览由你的 AI 撰写。选择它即可查看如何授予访问权限，无需复制任何密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導覽由你的 AI 撰寫。選擇它即可查看如何授予存取權限，無需拷貝任何金鑰。"
           }
         }
       }
@@ -9379,6 +11119,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」是為你的訪客製作的。在你接受之前它是私密的。接受後，你可以在這裡或用 AI 助理修改其中任何內容。"
+          }
+        }
+      }
+    },
+    "“Add a stop to my food tour for the best bagel nearby.”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Füge meiner Food-Tour eine Station für den besten Bagel in der Nähe hinzu.“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Añade a mi tour gastronómico una parada con el mejor bagel de la zona.»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Ajoute à ma visite gourmande une étape pour le meilleur bagel du coin. »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Aggiungi al mio tour gastronomico una tappa per il miglior bagel della zona.»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「グルメツアーに近くで一番のベーグル店を追加して」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“내 음식 투어에 근처 최고의 베이글 가게를 추가해 줘.”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Adicione ao meu tour gastronômico uma parada no melhor bagel da região.”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“在我的美食导览里加一站附近最好吃的贝果。”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「在我的美食導覽裡加一站附近最好吃的貝果。」"
+          }
+        }
+      }
+    },
+    "“Make me a Tour Guide tour of the Brooklyn Botanic Garden.”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Mach mir eine Tour-Guide-Tour durch den Brooklyn Botanic Garden.“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Hazme un tour de Tour Guide por el Jardín Botánico de Brooklyn.»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Fais-moi une visite Tour Guide du jardin botanique de Brooklyn. »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Creami un tour di Tour Guide del Brooklyn Botanic Garden.»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「ブルックリン植物園の Tour Guide ツアーを作って」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“브루클린 식물원 Tour Guide 투어를 만들어 줘.”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Faça um tour do Tour Guide pelo Jardim Botânico do Brooklyn.”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“为我制作一个布鲁克林植物园的 Tour Guide 导览。”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「為我製作一個布魯克林植物園的 Tour Guide 導覽。」"
+          }
+        }
+      }
+    },
+    "“Translate my newest tour into Spanish.”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Übersetze meine neueste Tour ins Spanische.“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Traduce mi tour más reciente al español.»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Traduis ma dernière visite en espagnol. »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Traduci in spagnolo il mio tour più recente.»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「最新のツアーをスペイン語に翻訳して」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“내 최신 투어를 스페인어로 번역해 줘.”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Traduza meu tour mais recente para o espanhol.”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“把我最新的导览翻译成西班牙语。”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「把我最新的導覽翻譯成西班牙語。」"
           }
         }
       }

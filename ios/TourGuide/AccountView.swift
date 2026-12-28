@@ -5,7 +5,7 @@ struct AccountView: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var keys: [AgentKey] = []
-    @State private var newKey: NewAgentKey?
+    @State private var connecting = false
     @State private var working = false
     @State private var confirmingDelete = false
     @State private var failure: String?
@@ -19,7 +19,7 @@ struct AccountView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
                 .failureAlert("That didn’t work", message: $failure)
-                .sheet(item: $newKey, onDismiss: { Task { await loadKeys() } }) { ConnectView(key: $0) }
+                .sheet(isPresented: $connecting, onDismiss: { Task { await loadKeys() } }) { ConnectFlow() }
         }
     }
 
@@ -30,10 +30,7 @@ struct AccountView: View {
                 Section { NavigationLink { EarningsView() } label: { Label("Sales and Payouts", systemImage: "dollarsign.circle") } }
             }
             Section {
-                Button { connect() } label: {
-                    HStack { Label("Connect an Agent", systemImage: "sparkles"); Spacer(); if working { ProgressView() } }
-                }
-                .disabled(working)
+                Button("Connect an Agent", systemImage: "sparkles") { connecting = true }
                 ForEach(keys) { key in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(key.label)
@@ -73,10 +70,6 @@ struct AccountView: View {
     }
 
     private func loadKeys() async { if let k = try? await store.api.agentKeys() { keys = k } }
-
-    private func connect() {
-        attempt { newKey = try await store.api.createAgentKey(label: String(localized: "Agent added \(Date.now.formatted(date: .abbreviated, time: .shortened))")) }
-    }
 
     private func revoke(_ key: AgentKey) {
         attempt { try await store.api.revokeAgentKey(key.id); await loadKeys() }

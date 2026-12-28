@@ -3,6 +3,7 @@ import SwiftUI
 struct LibraryView: View {
     @Environment(Store.self) private var store
     @State private var showAccount = false
+    @State private var connecting = false
     @State private var enteringLink = false
     @State private var link = ""
     @State private var deleting: Listing?
@@ -37,10 +38,11 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Add a tour", systemImage: "plus") {
                         Button("Open a shared link", systemImage: "link") { enteringLink = true }
-                        Button("Create with an AI agent", systemImage: "sparkles") { showAccount = true }
+                        Button("Create with an AI agent", systemImage: "sparkles") { connect() }
                     }
                 }
             }
+            .sheet(isPresented: $connecting) { ConnectFlow() }
             .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
             .sheet(item: Binding { store.claiming.map(Claim.init) } set: { store.claiming = $0?.id }) { ClaimView(code: $0.id) }
             .alert("Open a shared link", isPresented: $enteringLink) {
@@ -98,7 +100,7 @@ struct LibraryView: View {
         } description: {
             Text("Ask your AI agent to make a tour of anywhere, or open a link someone shared with you.")
         } actions: {
-            Button("Connect an Agent") { showAccount = true }.buttonStyle(.borderedProminent).controlSize(.large)
+            Button("Connect an Agent") { connect() }.buttonStyle(.borderedProminent).controlSize(.large)
             Button("Try a Sample Tour") { store.path = [API.sampleTourID] }.controlSize(.large)
         }
     }
@@ -106,6 +108,9 @@ struct LibraryView: View {
     private func placeName(_ place: Place) -> String {
         (UserDefaults.standard.dictionary(forKey: "placeNames") as? [String: String])?[place.id] ?? place.main.place.components(separatedBy: ",").first ?? place.main.title
     }
+
+    /// Signing in comes first, in Account.
+    private func connect() { if store.isSignedIn { connecting = true } else { showAccount = true } }
 
     private func remove(_ listing: Listing) {
         Task { do { try await store.remove(listing) } catch { failure = error.localizedDescription } }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { authenticate, bearer, issueToken, signInWithApple } from './auth'
 import { mcp } from './mcp'
+import { oauth, pairingStatus, resourceMetadata, startPairing } from './oauth'
 import { receiveUpload, serveMedia } from './media'
 import { claimInvite, findInvite, loadTour, ops, runOp } from './ops'
 import { verifyApple, verifyTransaction } from './apple'
@@ -23,6 +24,8 @@ async function route(req: Request, env: Env, exec?: ExecutionContext): Promise<R
   let m: RegExpMatchArray | null
 
   // ---- public ----
+  const signIn = await oauth(req, env, path)
+  if (signIn) return signIn
   if (get) {
     if (path === '/') return homePage()
     if (path === '/privacy') return privacyPage()
@@ -123,6 +126,9 @@ async function route(req: Request, env: Env, exec?: ExecutionContext): Promise<R
       return json({ id, label, key: secret })
     }
   }
+  // Connecting an agent: a code for the phone to show, and whether an agent has used it yet.
+  if (req.method === 'POST' && path === '/v1/connect') return json(await startPairing(env, who.userId))
+  if (get && (m = path.match(/^\/v1\/connect\/(\w+)$/))) return json(await pairingStatus(env, who.userId, m[1]))
   if (req.method === 'DELETE' && (m = path.match(/^\/v1\/agent-keys\/(\w+)$/))) {
     await env.DB.prepare("DELETE FROM tokens WHERE id=? AND user_id=? AND kind='agent'").bind(m[1], who.userId).run()
     return json({ deleted: true })
@@ -150,7 +156,8 @@ export default {
       return await route(req, env, ctx)
     } catch (e) {
       if (e instanceof HttpError) {
-        return json({ error: e.message }, e.status, e.status === 401 ? { 'www-authenticate': 'Bearer' } : {})
+        // An agent that isn't connected yet learns from this where to sign in.
+        return json({ error: e.message }, e.status, e.status === 401 ? { 'www-authenticate': `Bearer resource_metadata="${resourceMetadata(env)}"` } : {})
       }
       console.error(e)
       return json({ error: 'Something went wrong' }, 500)

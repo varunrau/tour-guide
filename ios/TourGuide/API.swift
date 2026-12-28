@@ -23,6 +23,10 @@ struct NewAgentKey: Decodable, Identifiable {
 
 struct User: Codable { let id: String; let name: String? }
 
+/// A code the phone shows while an agent signs in, and whether one has.
+struct Pairing: Decodable { let id: String; let code: String; let expiresAt: Double }
+struct PairingStatus: Decodable { let status: String; let agent: String? }
+
 struct API {
     nonisolated static let host = "tours.varunrau.com"
     static let origin: URL = {
@@ -100,6 +104,8 @@ struct API {
         return reply.keys
     }
     func createAgentKey(label: String) async throws -> NewAgentKey { try await call("POST", "v1/agent-keys", body: ["label": label]) }
+    func startPairing() async throws -> Pairing { try await call("POST", "v1/connect") }
+    func pairingStatus(_ id: String) async throws -> PairingStatus { try await call("GET", "v1/connect/\(id)") }
     func revokeAgentKey(_ id: String) async throws { let _: Empty = try await call("DELETE", "v1/agent-keys/\(id)") }
     func signOut() async throws { let _: Empty = try await call("DELETE", "v1/session") }
     func deleteAccount() async throws { let _: Empty = try await call("DELETE", "v1/me") }

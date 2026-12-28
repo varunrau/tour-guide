@@ -536,3 +536,107 @@ describe('selling tours', () => {
     expect((await (await as(selling, 'GET', '/v1/partner', place)).json()).paid_cents).toBe(636 * 5)
   })
 })
+
+describe('connecting an agent with a code from the phone', () => {
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const verifier = 'a-verifier-that-is-long-enough-to-satisfy-pkce-rules-0123456789'
+  const challenge = async () => b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+  const form = fields => ({ body: new URLSearchParams(fields).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } })
+  const register = async (name = 'Claude') => (await raw('POST', '/oauth/register', {
+    body: JSON.stringify({ client_name: name, redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }), headers: { 'content-type': 'application/json' },
+  })).json()
+  const authParams = async client => ({
+    response_type: 'code', client_id: client.client_id, redirect_uri: client.redirect_uris[0],
+    code_challenge: await challenge(), code_challenge_method: 'S256', state: 'xyz',
+  })
+
+  it('tells an unconnected agent where to sign in', async () => {
+    const res = await raw('POST', '/mcp', { body: '{}' })
+    expect(res.status).toBe(401)
+    expect(res.headers.get('www-authenticate')).toContain('resource_metadata="https://tours.varunrau.com/.well-known/oauth-protected-resource"')
+    const resource = await (await raw('GET', '/.well-known/oauth-protected-resource')).json()
+    expect(resource.authorization_servers).toEqual(['https://tours.varunrau.com'])
+    const server = await (await raw('GET', '/.well-known/oauth-authorization-server')).json()
+    expect(server.code_challenge_methods_supported).toEqual(['S256'])
+    expect(server.registration_endpoint).toBe('https://tours.varunrau.com/oauth/register')
+  })
+
+  it('connects with the code the phone shows, and names the key after the agent', async () => {
+    const client = await register('Claude')
+    expect(client.client_id).toMatch(/^tgc_/)
+    const params = await authParams(client)
+    const page = await raw('GET', `/oauth/authorize?${new URLSearchParams(params)}`)
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('Let Claude make tours for you')
+
+    const pairing = await call('POST', '/v1/connect', aliceSession)
+    expect(pairing.data.code).toMatch(/^[A-Z0-9]{3} [A-Z0-9]{3}$/)
+    expect((await call('GET', `/v1/connect/${pairing.data.id}`, aliceSession)).data).toEqual({ status: 'waiting' })
+
+    const wrong = await raw('POST', '/oauth/authorize', form({ ...params, code: 'ZZZ 999' }))
+    expect(wrong.status).toBe(400)
+    expect(await wrong.text()).toContain('didn’t work')
+
+    const ok = await raw('POST', '/oauth/authorize', form({ ...params, code: pairing.data.code.toLowerCase() }))
+    expect(ok.status).toBe(302)
+    const back = new URL(ok.headers.get('location'))
+    expect(back.origin + back.pathname).toBe('https://claude.ai/api/mcp/auth_callback')
+    expect(back.searchParams.get('state')).toBe('xyz')
+    expect((await call('GET', `/v1/connect/${pairing.data.id}`, aliceSession)).data).toEqual({ status: 'connected', agent: 'Claude' })
+
+    const tokenRes = await raw('POST', '/oauth/token', form({
+      grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: verifier,
+      client_id: client.client_id, redirect_uri: client.redirect_uris[0],
+    }))
+    const token = await tokenRes.json()
+    expect(tokenRes.status).toBe(200)
+    expect(token.access_token).toMatch(/^tg_agent_/)
+    const { result } = await rpc('tools/call', { name: 'list_tours', arguments: {} }, '/mcp', token.access_token)
+    expect(result.isError).toBeFalsy()
+    const keys = await call('GET', '/v1/agent-keys', aliceSession)
+    expect(keys.data.keys.some(k => k.label === 'Claude')).toBe(true)
+
+    // A code works once, and so does the grant.
+    expect((await raw('POST', '/oauth/authorize', form({ ...params, code: pairing.data.code }))).status).toBe(400)
+    const again = await raw('POST', '/oauth/token', form({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: verifier }))
+    expect(again.status).toBe(400)
+  })
+
+  it('refuses a grant without the right verifier, and throws its key away', async () => {
+    const client = await register('Some Agent')
+    const params = await authParams(client)
+    const pairing = await call('POST', '/v1/connect', aliceSession)
+    const ok = await raw('POST', '/oauth/authorize', form({ ...params, code: pairing.data.code }))
+    const code = new URL(ok.headers.get('location')).searchParams.get('code')
+    const before = (await call('GET', '/v1/agent-keys', aliceSession)).data.keys.length
+    const res = await raw('POST', '/oauth/token', form({ grant_type: 'authorization_code', code, code_verifier: 'wrong-verifier-wrong-verifier-wrong-verifier-123' }))
+    expect(res.status).toBe(400)
+    expect((await call('GET', '/v1/agent-keys', aliceSession)).data.keys.length).toBe(before - 1)
+  })
+
+  it('won’t send an answer anywhere the agent didn’t register', async () => {
+    const client = await register()
+    const params = { ...await authParams(client), redirect_uri: 'https://evil.example/callback' }
+    const res = await raw('GET', `/oauth/authorize?${new URLSearchParams(params)}`)
+    expect(res.status).toBe(400)
+    expect(res.headers.get('location')).toBeNull()
+    const bad = await raw('POST', '/oauth/register', { body: JSON.stringify({ redirect_uris: ['http://evil.example/cb'] }), headers: { 'content-type': 'application/json' } })
+    expect(bad.status).toBe(400)
+  })
+
+  it('asks for PKCE', async () => {
+    const client = await register()
+    const params = { ...await authParams(client) }
+    delete params.code_challenge
+    const res = await raw('GET', `/oauth/authorize?${new URLSearchParams(params)}`)
+    expect(res.status).toBe(302)
+    expect(new URL(res.headers.get('location')).searchParams.get('error')).toBe('invalid_request')
+  })
+
+  it('keeps pairing codes to the app, and to their own account', async () => {
+    expect((await call('POST', '/v1/connect', alice)).status).toBe(404)
+    const pairing = await call('POST', '/v1/connect', aliceSession)
+    const bobSession = (await issueToken(env, 'bob', 'session')).secret
+    expect((await call('GET', `/v1/connect/${pairing.data.id}`, bobSession)).data).toEqual({ status: 'expired' })
+  })
+})
