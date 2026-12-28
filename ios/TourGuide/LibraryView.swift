@@ -4,6 +4,12 @@ struct LibraryView: View {
     @Environment(Store.self) private var store
     @State private var showAccount = false
     @State private var connecting = false
+    /// The agents this account has connected, so + can ask one of them for a tour.
+    @State private var agents: [Agent] = []
+    @State private var asking: Agent?
+    @AppStorage("agentCalloutDismissed") private var calloutDismissed = false
+    /// Only once the agent keys have been looked up, so the card doesn't flash for someone with an agent.
+    @State private var agentsChecked = false
     @State private var enteringLink = false
     @State private var link = ""
     @State private var deleting: Listing?
@@ -38,11 +44,22 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Add a tour", systemImage: "plus") {
                         Button("Open a shared link", systemImage: "link") { enteringLink = true }
-                        Button("Create with an AI agent", systemImage: "sparkles") { connect() }
+                        if agents.isEmpty {
+                            Button("Create with an AI agent", systemImage: "sparkles") { connect() }
+                        } else {
+                            Section("Make a tour with") {
+                                ForEach(agents) { agent in
+                                    Button(agent == .other ? String(localized: "Your agent") : agent.name, systemImage: agent.symbol) { asking = agent }
+                                }
+                            }
+                            Button("Connect Another Agent", systemImage: "plus.circle") { connect() }
+                        }
                     }
                 }
             }
-            .sheet(isPresented: $connecting) { ConnectFlow() }
+            .sheet(isPresented: $connecting, onDismiss: { Task { await loadAgents() } }) { ConnectFlow() }
+            .sheet(item: $asking) { AskAgent(agent: $0) }
+            .task(id: store.isSignedIn) { await loadAgents() }
             .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
             .sheet(item: Binding { store.claiming.map(Claim.init) } set: { store.claiming = $0?.id }) { ClaimView(code: $0.id) }
             .alert("Open a shared link", isPresented: $enteringLink) {
@@ -67,6 +84,11 @@ struct LibraryView: View {
 
     private var list: some View {
         ScrollView {
+            if agentsChecked && agents.isEmpty && !calloutDismissed {
+                AgentCallout(setUp: connect) { withAnimation { calloutDismissed = true } }
+                    .padding(.horizontal, 20).padding(.top, 8)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
             Today(place: $place).padding(.top, 8)
             Text("All tours").font(.heading(.title2))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,13 +122,22 @@ struct LibraryView: View {
         } description: {
             Text("Ask your AI agent to make a tour of anywhere, or open a link someone shared with you.")
         } actions: {
-            Button("Connect an Agent") { connect() }.buttonStyle(.borderedProminent).controlSize(.large)
+            if let agent = agents.first {
+                Button("Ask \(agent.called) for a Tour") { asking = agent }.buttonStyle(.borderedProminent).controlSize(.large)
+            } else {
+                Button("Connect an Agent") { connect() }.buttonStyle(.borderedProminent).controlSize(.large)
+            }
             Button("Try a Sample Tour") { store.path = [API.sampleTourID] }.controlSize(.large)
         }
     }
 
     private func placeName(_ place: Place) -> String {
         (UserDefaults.standard.dictionary(forKey: "placeNames") as? [String: String])?[place.id] ?? place.main.place.components(separatedBy: ",").first ?? place.main.title
+    }
+
+    private func loadAgents() async {
+        guard store.isSignedIn else { agents = []; agentsChecked = true; return }
+        if let keys = try? await store.api.agentKeys() { agents = Agent.connected(keys); agentsChecked = true }
     }
 
     /// Signing in comes first, in Account.
