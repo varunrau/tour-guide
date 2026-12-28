@@ -1,67 +1,67 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "CFBundleDisplayName": {
-      "shouldTranslate": false
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "shouldTranslate" : false
     },
-    "NSLocationWhenInUseUsageDescription": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeigt, wo du auf der Tourkarte bist. Dein Standort bleibt auf deinem iPhone."
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt, wo du auf der Karte bist und welche Touren und Orte in der Nähe sind. Tour Guide sendet deinen Standort nie an eigene Server."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra dónde estás en el mapa del tour. Tu ubicación no sale de tu teléfono."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra dónde estás en el mapa y los tours y lugares cercanos. Tour Guide nunca envía tu ubicación a sus propios servidores."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiche votre position sur la carte de la visite. Votre position reste sur votre téléphone."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche votre position sur la carte, ainsi que les visites et les lieux à proximité. Tour Guide n’envoie jamais votre position à ses propres serveurs."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra dove ti trovi sulla mappa del tour. La tua posizione resta sul tuo telefono."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra dove ti trovi sulla mappa e i tour e i luoghi vicini. Tour Guide non invia mai la tua posizione ai propri server."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ツアーマップに現在地を表示します。位置情報はお使いの iPhone から外に出ません。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地図上に現在地を表示し、近くのツアーや場所を見つけます。Tour Guide が位置情報を自社のサーバーに送ることはありません。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "투어 지도에 현재 위치를 표시합니다. 위치 정보는 휴대폰에만 남습니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도에 현재 위치를 표시하고 근처의 투어와 장소를 보여 줍니다. Tour Guide는 위치 정보를 자체 서버로 보내지 않습니다."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra onde você está no mapa do tour. Sua localização fica no seu celular."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra onde você está no mapa e os tours e lugares por perto. O Tour Guide nunca envia sua localização para os próprios servidores."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在导览地图上显示你的位置。你的位置信息只保存在你的手机上。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在地图上显示你的位置，以及附近的导览和地点。Tour Guide 绝不会把你的位置发送到自己的服务器。"
           }
         },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在導覽地圖上顯示你的位置。你的位置資訊只會保存在你的手機上。"
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在地圖上顯示你的位置，以及附近的導覽和地點。Tour Guide 絕不會把你的位置傳送到自己的伺服器。"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

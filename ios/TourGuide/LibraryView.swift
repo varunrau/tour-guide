@@ -10,6 +10,7 @@ struct LibraryView: View {
     /// The library as a map of every stop rather than a grid of tours. Remembered between launches.
     @AppStorage("libraryShowsMap") private var showsMap = false
     @Namespace private var pictures
+    @State private var place: Place?
 
     var body: some View {
         @Bindable var store = store
@@ -19,6 +20,7 @@ struct LibraryView: View {
             }
             .navigationTitle("Tours")
             .navigationDestination(for: String.self) { TourView(id: $0).navigationTransition(.zoom(sourceID: $0, in: pictures)) }
+            .navigationDestination(item: $place) { PlaceView(place: $0, name: placeName($0)) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Account", systemImage: "person.crop.circle") { showAccount = true }
@@ -63,6 +65,11 @@ struct LibraryView: View {
 
     private var list: some View {
         ScrollView {
+            Today(place: $place).padding(.top, 8)
+            Text("All tours").font(.heading(.title2))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 32)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 20)], spacing: 20) {
                 ForEach(store.shelf) { listing in
                     NavigationLink(value: listing.id) { TourCard(listing: listing).opens(listing.id, in: pictures, corner: 28) }
@@ -94,6 +101,10 @@ struct LibraryView: View {
             Button("Connect an Agent") { showAccount = true }.buttonStyle(.borderedProminent).controlSize(.large)
             Button("Try a Sample Tour") { store.path = [API.sampleTourID] }.controlSize(.large)
         }
+    }
+
+    private func placeName(_ place: Place) -> String {
+        (UserDefaults.standard.dictionary(forKey: "placeNames") as? [String: String])?[place.id] ?? place.main.place.components(separatedBy: ",").first ?? place.main.title
     }
 
     private func remove(_ listing: Listing) {

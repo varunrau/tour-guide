@@ -52,6 +52,7 @@ struct StopPager: View {
         .interactiveDismissDisabled(audio.isPlaying) // pulling down by accident would stop the voice
         .onChange(of: current, initial: true) { old, new in
             audio.prepare(stop: stop, tour: tour, store: store)
+            store.heard(new, in: tour.id)
             if old != new { moved(new) }
             if path.isEmpty { takeSkips() }
         }

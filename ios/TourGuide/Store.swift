@@ -170,6 +170,17 @@ final class Store {
         return Basemap.tiles(for: tour.stops).allSatisfy { FileManager.default.fileExists(atPath: folderURL(id).appending(path: $0.fileName).path) }
     }
 
+    // MARK: Listening
+
+    /// The stop last open in a tour, and when, for carrying on from it.
+    nonisolated struct LeftOff: Codable, Sendable { let stop: String; let at: Date }
+    private(set) var leftOff: [String: LeftOff] = UserDefaults.standard.data(forKey: "leftOff").flatMap { try? JSONDecoder().decode([String: LeftOff].self, from: $0) } ?? [:]
+
+    func heard(_ stop: String, in tour: String) {
+        leftOff[tour] = LeftOff(stop: stop, at: .now)
+        UserDefaults.standard.set(try? JSONEncoder().encode(leftOff), forKey: "leftOff")
+    }
+
     // MARK: Library
 
     /// The library without tours that are already inside another one here.
