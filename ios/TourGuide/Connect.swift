@@ -61,11 +61,36 @@ enum Agent: String, CaseIterable, Identifiable {
 
     var isCommand: Bool { self == .claudeCode || self == .codex }
 
+    /// A page that opens the agent ready to add Tour Guide. Claude fills in its add-connector box from the link; ChatGPT can't, so it gets its plugins page and the address on the clipboard.
+    var link: URL? {
+        switch self {
+        case .claude:
+            var url = URLComponents(string: "https://claude.ai/customize/connectors")!
+            url.queryItems = [.init(name: "modal", value: "add-custom-connector"), .init(name: "connectorName", value: "Tour Guide"), .init(name: "connectorUrl", value: Self.address)]
+            return url.url
+        case .chatGPT: return URL(string: "https://chatgpt.com/plugins")
+        default: return nil
+        }
+    }
+
+    /// A new chat with this already typed in, where the agent offers one.
+    func chat(_ text: String) -> URL? {
+        let base: String
+        switch self {
+        case .claude: base = "https://claude.ai/new"
+        case .chatGPT: base = "https://chatgpt.com/"
+        default: return nil
+        }
+        var url = URLComponents(string: base)!
+        url.queryItems = [.init(name: "q", value: text)]
+        return url.url
+    }
+
     /// Where the address or command goes, and how to start signing in.
     var instructions: LocalizedStringKey {
         switch self {
-        case .claude: "In Claude, open **Settings › Connectors**, choose **Add custom connector**, name it Tour Guide, paste the address and choose **Connect**."
-        case .chatGPT: "On chatgpt.com, open **Settings › Apps & Connectors**. Under **Advanced**, turn on developer mode. Then choose **Create**, name it Tour Guide, paste the address and pick **OAuth**."
+        case .claude: "Claude opens with Tour Guide already filled in. Choose **Add**, then **Connect**."
+        case .chatGPT: "The address is already copied. In ChatGPT, choose **+**, then **Add custom MCP server**. Name it Tour Guide, paste the address and pick **OAuth**."
         case .claudeCode: "Run it in a terminal. Then, in Claude Code, type **/mcp**, pick tour-guide and choose **Authenticate**."
         case .codex: "Run it in a terminal, then run **codex mcp login tour-guide**."
         case .other: "Add it to your agent as an MCP server. When it asks you to sign in, a Tour Guide page opens."
@@ -216,6 +241,7 @@ private struct AgentSteps: View {
     @State private var failure: String?
     @State private var copied = false
     @State private var newKey: NewAgentKey?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Group {
@@ -239,35 +265,53 @@ private struct AgentSteps: View {
                     .foregroundStyle(.secondary).padding(.top, 12).padding(.bottom, 24)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Step(number: 1, done: copied, title: agent.isCommand ? "Copy this command" : "Copy the address") {
-                    (agent.isCommand ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
-                        Text(agent.isCommand ? agent.setup : agent.setup.replacingOccurrences(of: "https://", with: ""))
-                            .font(.system(agent.isCommand ? .subheadline : .body, design: .monospaced).weight(.medium))
-                            .lineLimit(agent.isCommand ? nil : 1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
+                if let link = agent.link {
+                    Step(number: 1, done: copied, title: agent == .claude ? "Open Claude" : "Open ChatGPT") {
                         Button {
-                            UIPasteboard.general.string = agent.setup
+                            if agent != .claude { UIPasteboard.general.string = agent.setup }
                             withAnimation(.snappy) { copied = true }
+                            openURL(link)
                         } label: {
-                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                                .font(.subheadline.weight(.semibold))
+                            Label(agent == .claude ? "Add to Claude" : "Copy Address and Open ChatGPT", systemImage: "arrow.up.forward.app.fill")
+                                .font(.headline)
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 14).padding(.vertical, 9)
-                                .background(copied ? Color.green : Color.accentColor, in: .capsule)
-                                .contentTransition(.symbolEffect(.replace))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(agent.tint.gradient, in: .capsule)
                         }
                         .buttonStyle(PressStyle())
                     }
-                    .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
-                    if !agent.isCommand {
-                        Text("It’s the same for everyone, so it’s fine to share. The code below is what gives your agent access.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                Step(number: 1, done: copied, title: agent.isCommand ? "Copy this command" : "Copy the address") {
+                        (agent.isCommand ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
+                            Text(agent.isCommand ? agent.setup : agent.setup.replacingOccurrences(of: "https://", with: ""))
+                                .font(.system(agent.isCommand ? .subheadline : .body, design: .monospaced).weight(.medium))
+                                .lineLimit(agent.isCommand ? nil : 1)
+                                .minimumScaleFactor(0.7)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                            Button {
+                                UIPasteboard.general.string = agent.setup
+                                withAnimation(.snappy) { copied = true }
+                            } label: {
+                                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14).padding(.vertical, 9)
+                                    .background(copied ? Color.green : Color.accentColor, in: .capsule)
+                                    .contentTransition(.symbolEffect(.replace))
+                            }
+                            .buttonStyle(PressStyle())
+                        }
+                        .padding(14)
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                        if !agent.isCommand {
+                            Text("It’s the same for everyone, so it’s fine to share. The code below is what gives your agent access.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                Step(number: 2, done: false, title: agent.isCommand ? "Run it and sign in" : "Paste it into \(agent.called)") {
+                Step(number: 2, done: false, title: agent.isCommand ? "Run it and sign in" : agent == .claude ? "Choose Add, then Connect" : "Paste it into \(agent.called)") {
                     Text(agent.instructions).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
                 Step(number: 3, done: false, title: "Type this code on the page that opens", last: true) {
@@ -407,11 +451,12 @@ private struct Connected: View {
     let done: () -> Void
     @State private var shown = false
     @State private var copied: String?
+    @Environment(\.openURL) private var openURL
 
-    private let asks: [LocalizedStringKey] = [
-        "“Make me a Tour Guide tour of the Brooklyn Botanic Garden.”",
-        "“Add a stop to my food tour for the best bagel nearby.”",
-        "“Translate my newest tour into Spanish.”",
+    private let asks = [
+        String(localized: "Make me a Tour Guide tour of the Brooklyn Botanic Garden."),
+        String(localized: "Add a stop to my food tour for the best bagel nearby."),
+        String(localized: "Translate my newest tour into Spanish."),
     ]
 
     var body: some View {
@@ -425,14 +470,24 @@ private struct Connected: View {
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Try asking").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+                    Text(agent.chat("") == nil ? "Tap one to copy it" : "Tap one to ask \(name)").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
                     ForEach(Array(asks.enumerated()), id: \.offset) { i, ask in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: "text.bubble.fill").foregroundStyle(agent.tint)
-                            Text(ask).frame(maxWidth: .infinity, alignment: .leading)
+                        Button {
+                            if let url = agent.chat(ask) { openURL(url) } else {
+                                UIPasteboard.general.string = ask
+                                withAnimation(.snappy) { copied = ask }
+                            }
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: "text.bubble.fill").foregroundStyle(agent.tint)
+                                Text(verbatim: "“\(ask)”").foregroundStyle(.primary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                                Image(systemName: copied == ask ? "checkmark" : agent.chat("") == nil ? "doc.on.doc" : "arrow.up.forward")
+                                    .font(.footnote.weight(.bold)).foregroundStyle(copied == ask ? Color.green : Color(.tertiaryLabel))
+                            }
+                            .padding(16)
+                            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
                         }
-                        .padding(16)
-                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                        .buttonStyle(PressStyle())
                         .opacity(shown ? 1 : 0)
                         .offset(y: shown ? 0 : 12)
                         .animation(.smooth.delay(0.15 + Double(i) * 0.08), value: shown)

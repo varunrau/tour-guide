@@ -932,6 +932,64 @@
         }
       }
     },
+    "Add a stop to my food tour for the best bagel nearby." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge meiner Food-Tour einen Stopp für den besten Bagel in der Nähe hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade a mi tour gastronómico una parada en el mejor bagel de la zona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute à ma visite gourmande une étape pour le meilleur bagel du coin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi al mio tour gastronomico una tappa per il miglior bagel nei dintorni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フードツアーに、近くで一番おいしいベーグルの店を追加して。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 음식 투어에 근처 최고의 베이글 가게를 추가해 줘."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione ao meu tour gastronômico uma parada no melhor bagel por perto."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在我的美食导览里加一站附近最好吃的贝果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在我的美食導覽裡加一站附近最好吃的貝果。"
+          }
+        }
+      }
+    },
     "Add it to your agent as an MCP server. When it asks you to sign in, a Tour Guide page opens." : {
       "localizations" : {
         "de" : {
@@ -986,6 +1044,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把它作為 MCP 伺服器加入你的代理。要求登入時，會開啟一個 Tour Guide 頁面。"
+          }
+        }
+      }
+    },
+    "Add to Claude" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Claude hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a Claude"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi a Claude"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude에 추가"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao Claude"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到 Claude"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Claude"
           }
         }
       }
@@ -2266,6 +2382,122 @@
         }
       }
     },
+    "Choose Add, then Connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle „Hinzufügen“, dann „Verbinden“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Añadir y luego Conectar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Ajouter, puis Connecter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli Aggiungi, poi Connetti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「追加」、続いて「接続」を選ぶ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가를 선택한 다음 연결 선택"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha Adicionar e depois Conectar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“添加”，然后选择“连接”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「加入」，然後選擇「連接」"
+          }
+        }
+      }
+    },
+    "Claude opens with Tour Guide already filled in. Choose **Add**, then **Connect**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude öffnet sich mit Tour Guide bereits eingetragen. Wähle **Hinzufügen** und dann **Verbinden**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude se abre con Tour Guide ya rellenado. Elige **Añadir** y luego **Conectar**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude s’ouvre avec Tour Guide déjà rempli. Choisissez **Ajouter**, puis **Connecter**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude si apre con Tour Guide già compilato. Scegli **Aggiungi**, poi **Connetti**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour Guide が入力された状態で Claude が開きます。**追加**、続いて**接続**を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour Guide가 입력된 상태로 Claude가 열립니다. **추가**를 선택한 다음 **연결**을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Claude abre com o Tour Guide já preenchido. Escolha **Adicionar** e depois **Conectar**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 打开时已填好 Tour Guide。选择**添加**，然后选择**连接**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 開啟時已填好 Tour Guide。選擇**加入**，然後選擇**連接**。"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "de" : {
@@ -2726,6 +2958,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷貝"
+          }
+        }
+      }
+    },
+    "Copy Address and Open ChatGPT" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse kopieren und ChatGPT öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar dirección y abrir ChatGPT"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier l’adresse et ouvrir ChatGPT"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia l’indirizzo e apri ChatGPT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスをコピーして ChatGPT を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소 복사 후 ChatGPT 열기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar endereço e abrir o ChatGPT"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝地址并打开 ChatGPT"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝地址並開啟 ChatGPT"
           }
         }
       }
@@ -4568,64 +4858,6 @@
         }
       }
     },
-    "In Claude, open **Settings › Connectors**, choose **Add custom connector**, name it Tour Guide, paste the address and choose **Connect**." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffne in Claude **Settings › Connectors**, wähle **Add custom connector**, nenne ihn Tour Guide, füge die Adresse ein und wähle **Connect**."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Claude, abre **Settings › Connectors**, elige **Add custom connector**, llámalo Tour Guide, pega la dirección y elige **Connect**."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Claude, ouvrez **Settings › Connectors**, choisissez **Add custom connector**, nommez-le Tour Guide, collez l’adresse et choisissez **Connect**."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Claude, apri **Settings › Connectors**, scegli **Add custom connector**, chiamalo Tour Guide, incolla l’indirizzo e scegli **Connect**."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude で **Settings › Connectors** を開き、**Add custom connector** を選んで名前を Tour Guide にし、アドレスを貼り付けて **Connect** を選びます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude에서 **Settings › Connectors**를 열고 **Add custom connector**를 선택한 다음, 이름을 Tour Guide로 하고 주소를 붙여 넣은 뒤 **Connect**를 선택하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Claude, abra **Settings › Connectors**, escolha **Add custom connector**, dê o nome Tour Guide, cole o endereço e escolha **Connect**."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Claude 中打开 **Settings › Connectors**，选择 **Add custom connector**，命名为 Tour Guide，粘贴地址，然后选择 **Connect**。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Claude 中開啟 **Settings › Connectors**，選擇 **Add custom connector**，命名為 Tour Guide，貼上位址，然後選擇 **Connect**。"
-          }
-        }
-      }
-    },
     "In the full tour" : {
       "localizations" : {
         "de" : {
@@ -4912,6 +5144,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次使用：%@"
+          }
+        }
+      }
+    },
+    "Make me a Tour Guide tour of the Brooklyn Botanic Garden." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach mir eine Tour-Guide-Tour durch den Brooklyn Botanic Garden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazme un tour de Tour Guide por el Brooklyn Botanic Garden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fais-moi une visite Tour Guide du Brooklyn Botanic Garden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi un tour di Tour Guide del Brooklyn Botanic Garden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブルックリン植物園の Tour Guide ツアーを作って。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브루클린 식물원 Tour Guide 투어를 만들어 줘."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faça um tour do Tour Guide pelo Brooklyn Botanic Garden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "给我做一个布鲁克林植物园的 Tour Guide 导览。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幫我做一個布魯克林植物園的 Tour Guide 導覽。"
           }
         }
       }
@@ -5612,64 +5902,6 @@
         }
       }
     },
-    "On chatgpt.com, open **Settings › Apps & Connectors**. Under **Advanced**, turn on developer mode. Then choose **Create**, name it Tour Guide, paste the address and pick **OAuth**." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffne auf chatgpt.com **Settings › Apps & Connectors**. Schalte unter **Advanced** den Entwicklermodus ein. Wähle dann **Create**, nenne ihn Tour Guide, füge die Adresse ein und wähle **OAuth**."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En chatgpt.com, abre **Settings › Apps & Connectors**. En **Advanced**, activa el modo de desarrollador. Luego elige **Create**, llámalo Tour Guide, pega la dirección y elige **OAuth**."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur chatgpt.com, ouvrez **Settings › Apps & Connectors**. Sous **Advanced**, activez le mode développeur. Choisissez ensuite **Create**, nommez-le Tour Guide, collez l’adresse et choisissez **OAuth**."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su chatgpt.com, apri **Settings › Apps & Connectors**. In **Advanced**, attiva la modalità sviluppatore. Poi scegli **Create**, chiamalo Tour Guide, incolla l’indirizzo e scegli **OAuth**."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "chatgpt.com で **Settings › Apps & Connectors** を開き、**Advanced** で開発者モードをオンにします。次に **Create** を選び、名前を Tour Guide にしてアドレスを貼り付け、**OAuth** を選びます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "chatgpt.com에서 **Settings › Apps & Connectors**를 열고 **Advanced**에서 개발자 모드를 켜세요. 그런 다음 **Create**를 선택하고 이름을 Tour Guide로 한 뒤 주소를 붙여 넣고 **OAuth**를 선택하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No chatgpt.com, abra **Settings › Apps & Connectors**. Em **Advanced**, ative o modo de desenvolvedor. Depois escolha **Create**, dê o nome Tour Guide, cole o endereço e escolha **OAuth**."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 chatgpt.com 上打开 **Settings › Apps & Connectors**，在 **Advanced** 中开启开发者模式。然后选择 **Create**，命名为 Tour Guide，粘贴地址并选择 **OAuth**。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 chatgpt.com 上開啟 **Settings › Apps & Connectors**，在 **Advanced** 中開啟開發者模式。然後選擇 **Create**，命名為 Tour Guide，貼上位址並選擇 **OAuth**。"
-          }
-        }
-      }
-    },
     "On your computer" : {
       "localizations" : {
         "de" : {
@@ -5782,6 +6014,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開"
+          }
+        }
+      }
+    },
+    "Open ChatGPT" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ChatGPT"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ChatGPT"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ChatGPT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT 열기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o ChatGPT"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 ChatGPT"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 ChatGPT"
+          }
+        }
+      }
+    },
+    "Open Claude" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Claude"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Claude"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 열기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o Claude"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Claude"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Claude"
           }
         }
       }
@@ -9267,6 +9615,122 @@
         }
       }
     },
+    "Tap one to ask %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antippen, um %@ zu fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una para preguntar a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez-en une pour demander à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toccane una per chiedere a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップして %@ に聞く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 %@에게 물어보기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em uma para perguntar ao %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点一项即可问 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下即可問 %@"
+          }
+        }
+      }
+    },
+    "Tap one to copy it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Kopieren antippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una para copiarla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez-en une pour la copier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toccane una per copiarla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップしてコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 복사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em uma para copiar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点一项即可拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下即可拷貝"
+          }
+        }
+      }
+    },
     "Test purchases" : {
       "localizations" : {
         "de" : {
@@ -9437,6 +9901,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這不是導覽連結。它應該類似 https://%@/t/…"
+          }
+        }
+      }
+    },
+    "The address is already copied. In ChatGPT, choose **+**, then **Add custom MCP server**. Name it Tour Guide, paste the address and pick **OAuth**." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Adresse ist schon kopiert. Wähle in ChatGPT **+** und dann **Add custom MCP server**. Nenne ihn Tour Guide, füge die Adresse ein und wähle **OAuth**."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dirección ya está copiada. En ChatGPT, elige **+** y luego **Add custom MCP server**. Llámalo Tour Guide, pega la dirección y elige **OAuth**."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse est déjà copiée. Dans ChatGPT, choisissez **+**, puis **Add custom MCP server**. Nommez-le Tour Guide, collez l’adresse et choisissez **OAuth**."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’indirizzo è già copiato. In ChatGPT scegli **+**, poi **Add custom MCP server**. Chiamalo Tour Guide, incolla l’indirizzo e scegli **OAuth**."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスはコピー済みです。ChatGPT で **+**、続いて **Add custom MCP server** を選び、名前を Tour Guide にしてアドレスを貼り付け、**OAuth** を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소가 이미 복사되었습니다. ChatGPT에서 **+**를 선택한 다음 **Add custom MCP server**를 선택하세요. 이름을 Tour Guide로 하고 주소를 붙여넣은 뒤 **OAuth**를 고르세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O endereço já foi copiado. No ChatGPT, escolha **+** e depois **Add custom MCP server**. Dê o nome Tour Guide, cole o endereço e escolha **OAuth**."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址已复制。在 ChatGPT 中选择 **+**，然后选择 **Add custom MCP server**。命名为 Tour Guide，粘贴地址并选择 **OAuth**。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址已拷貝。在 ChatGPT 中選擇 **+**，然後選擇 **Add custom MCP server**。命名為 Tour Guide，貼上地址並選擇 **OAuth**。"
           }
         }
       }
@@ -10079,6 +10601,64 @@
         }
       }
     },
+    "Translate my newest tour into Spanish." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersetze meine neueste Tour ins Spanische."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduce mi tour más reciente al español."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduis ma visite la plus récente en espagnol."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduci il mio tour più recente in spagnolo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いちばん新しいツアーをスペイン語に翻訳して。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가장 최근 투어를 스페인어로 번역해 줘."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduza meu tour mais recente para o espanhol."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把我最新的导览翻译成西班牙语。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把我最新的導覽翻譯成西班牙語。"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "de" : {
@@ -10191,64 +10771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "試試範例導覽"
-          }
-        }
-      }
-    },
-    "Try asking" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frag zum Beispiel"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prueba a pedir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Essayez de demander"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prova a chiedere"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "頼んでみましょう"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이렇게 요청해 보세요"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimente pedir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "试着这样问"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試著這樣問"
           }
         }
       }
@@ -11235,180 +11757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」是為你的訪客製作的。在你接受之前它是私密的。接受後，你可以在這裡或用 AI 助理修改其中任何內容。"
-          }
-        }
-      }
-    },
-    "“Add a stop to my food tour for the best bagel nearby.”" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Füge meiner Food-Tour eine Station für den besten Bagel in der Nähe hinzu.“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Añade a mi tour gastronómico una parada con el mejor bagel de la zona.»"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Ajoute à ma visite gourmande une étape pour le meilleur bagel du coin. »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Aggiungi al mio tour gastronomico una tappa per il miglior bagel della zona.»"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「グルメツアーに近くで一番のベーグル店を追加して」"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“내 음식 투어에 근처 최고의 베이글 가게를 추가해 줘.”"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Adicione ao meu tour gastronômico uma parada no melhor bagel da região.”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“在我的美食导览里加一站附近最好吃的贝果。”"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「在我的美食導覽裡加一站附近最好吃的貝果。」"
-          }
-        }
-      }
-    },
-    "“Make me a Tour Guide tour of the Brooklyn Botanic Garden.”" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Mach mir eine Tour-Guide-Tour durch den Brooklyn Botanic Garden.“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Hazme un tour de Tour Guide por el Jardín Botánico de Brooklyn.»"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Fais-moi une visite Tour Guide du jardin botanique de Brooklyn. »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Creami un tour di Tour Guide del Brooklyn Botanic Garden.»"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ブルックリン植物園の Tour Guide ツアーを作って」"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“브루클린 식물원 Tour Guide 투어를 만들어 줘.”"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Faça um tour do Tour Guide pelo Jardim Botânico do Brooklyn.”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“为我制作一个布鲁克林植物园的 Tour Guide 导览。”"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「為我製作一個布魯克林植物園的 Tour Guide 導覽。」"
-          }
-        }
-      }
-    },
-    "“Translate my newest tour into Spanish.”" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Übersetze meine neueste Tour ins Spanische.“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Traduce mi tour más reciente al español.»"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Traduis ma dernière visite en espagnol. »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Traduci in spagnolo il mio tour più recente.»"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「最新のツアーをスペイン語に翻訳して」"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“내 최신 투어를 스페인어로 번역해 줘.”"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Traduza meu tour mais recente para o espanhol.”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“把我最新的导览翻译成西班牙语。”"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「把我最新的導覽翻譯成西班牙語。」"
           }
         }
       }
