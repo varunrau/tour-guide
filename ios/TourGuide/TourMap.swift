@@ -22,10 +22,11 @@ struct MapScreen: View {
             Group {
                 if let plan {
                     ZoomablePhoto(url: store.url(for: plan, in: tour.id), label: String(localized: "Map of \(tour.title)"), zoomed: .constant(false)) { _ in
-                        PlanPins(stops: tour.stops, selection: selection) { id in withAnimation { selection = id } }
+                        PlanPins(stops: tour.stops, color: tour.ticket, selection: selection) { id in withAnimation { selection = id } }
                     }
                 } else {
-                    TourMap(stops: tour.stops, basemap: basemap, offline: !store.isOnline, interactive: true, accent: tour.accent, showsUser: location.granted, tracking: $tracking, pitched: $pitched, selection: $selection)
+                    StreetMap(stops: tour.stops, basemap: store.isOnline ? nil : basemap, color: tour.ticket, showsUser: location.granted, tracking: $tracking, pitched: $pitched, selection: $selection)
+                        .id(store.isOnline) // the saved streets reach less far, so the map starts again
                         .ignoresSafeArea()
                         .onAppear { location.request() } // a map image can't show where you are
                 }
@@ -116,9 +117,10 @@ private struct StopCards: View {
     }
 }
 
-/// Numbered pins for the stops on a tour's own map image, which fills the space this is given.
+/// Numbered pins for the stops on a tour's own map image, which fills the space this is given. The one chosen is white.
 struct PlanPins: View {
     let stops: [Stop]
+    let color: TicketColor
     let selection: String?
     var size = 30.0
     var select: ((String) -> Void)?
@@ -128,8 +130,13 @@ struct PlanPins: View {
             ForEach(Array(stops.enumerated()), id: \.element.id) { i, stop in
                 if let point = stop.mapPoint {
                     let chosen = stop.id == selection
-                    let badge = StopBadge(number: i + 1, size: size)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: size > 24 ? 2 : 1.5) }
+                    let badge = Text(i + 1, format: .number)
+                        .font(.system(size: size * 0.47, weight: .heavy))
+                        .foregroundStyle((chosen ? color.numeral : color.line).color)
+                        .frame(width: size, height: size)
+                        .background(chosen ? .white : color.paper.color, in: .circle)
+                        .overlay { Circle().strokeBorder(color.line.color, lineWidth: size > 24 ? 2.5 : 1.5) }
+                        .accessibilityHidden(true)
                         .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                         .scaleEffect(chosen ? 1.3 : 1)
                     Group {
@@ -162,136 +169,5 @@ final class LocationPermission: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let ok = [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus)
         Task { @MainActor in granted = ok }
-    }
-}
-
-/// Apple's map with a connection. Without one, the tour's saved streets, drawn in the same manner.
-struct TourMap: View {
-    let stops: [Stop]
-    let basemap: Basemap?
-    let offline: Bool
-    let interactive: Bool
-    let accent: UIColor
-    var showsUser = false
-    var tracking: Binding<MKUserTrackingMode> = .constant(.none)
-    /// Tilted to show buildings in 3D, set by the 3D button in the toolbar.
-    var pitched: Binding<Bool> = .constant(false)
-    @Binding var selection: String?
-
-    var body: some View {
-        if offline, let basemap {
-            OfflineMap(stops: stops, basemap: basemap, interactive: interactive, accent: accent, showsUser: showsUser, tracking: tracking, pitched: pitched, selection: $selection)
-        } else {
-            AppleMap(stops: stops, interactive: interactive, accent: accent, showsUser: showsUser, tracking: tracking, pitched: pitched, selection: $selection)
-        }
-    }
-}
-
-private struct AppleMap: UIViewRepresentable {
-    let stops: [Stop]
-    let interactive: Bool
-    let accent: UIColor
-    var showsUser: Bool
-    var tracking: Binding<MKUserTrackingMode>
-    var pitched: Binding<Bool>
-    @Binding var selection: String?
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeUIView(context: Context) -> MKMapView {
-        let map = MKMapView()
-        map.delegate = context.coordinator
-        // Realistic elevation brings Apple's 3D buildings and landmarks when the map is tilted.
-        map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: interactive ? .realistic : .flat, emphasisStyle: .muted)
-        map.isPitchEnabled = interactive
-        map.showsCompass = interactive
-        if !interactive { map.accessibilityElementsHidden = true }
-        return map
-    }
-
-    func updateUIView(_ map: MKMapView, context: Context) {
-        let c = context.coordinator
-        c.parent = self
-        if c.stops != stops { c.show(stops, on: map) }
-        if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
-        if map.userTrackingMode != tracking.wrappedValue { map.setUserTrackingMode(tracking.wrappedValue, animated: true) }
-        if (map.camera.pitch > 5) != pitched.wrappedValue, let camera = map.camera.copy() as? MKMapCamera {
-            camera.pitch = pitched.wrappedValue ? 60 : 0
-            map.setCamera(camera, animated: true)
-        }
-        // A stop chosen by swiping the cards rather than by tapping its pin.
-        let picked = map.selectedAnnotations.compactMap { $0 as? StopPin }.first
-        if picked?.id != selection {
-            if let pin = map.annotations.compactMap({ $0 as? StopPin }).first(where: { $0.id == selection }) {
-                map.selectAnnotation(pin, animated: true)
-                map.setCenter(pin.coordinate, animated: true)
-            } else if let picked { map.deselectAnnotation(picked, animated: true) }
-        }
-    }
-
-    final class Coordinator: NSObject, MKMapViewDelegate {
-        var parent: AppleMap
-        private(set) var stops: [Stop] = []
-
-        init(_ parent: AppleMap) { self.parent = parent }
-
-        /// Dragging the map stops it following, so the button has to hear about it.
-        func mapView(_ map: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
-            let tracking = parent.tracking
-            if tracking.wrappedValue != mode { Task { @MainActor in tracking.wrappedValue = mode } }
-        }
-
-        /// Tilting with two fingers turns the 3D button on, as in Maps.
-        func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
-            let pitched = parent.pitched, tilted = map.camera.pitch > 5
-            if pitched.wrappedValue != tilted { Task { @MainActor in pitched.wrappedValue = tilted } }
-        }
-
-        func show(_ stops: [Stop], on map: MKMapView) {
-            self.stops = stops
-            map.removeAnnotations(map.annotations.filter { $0 is StopPin })
-            let pins = stops.enumerated().map { StopPin(stop: $1, number: $0 + 1) }
-            map.addAnnotations(pins)
-            // Frame the stops, but never closer than about 300 m across.
-            var rect = pins.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1.coordinate), size: .init(width: 1, height: 1))) }
-            guard !rect.isNull else { return }
-            let least = 300 * MKMapPointsPerMeterAtLatitude(pins[0].coordinate.latitude)
-            rect = rect.insetBy(dx: min(0, (rect.width - least) / 2), dy: min(0, (rect.height - least) / 2))
-            let edge: CGFloat = parent.interactive ? 60 : 36
-            map.setVisibleMapRect(rect, edgePadding: .init(top: edge + 10, left: edge, bottom: edge, right: edge), animated: false)
-        }
-
-        func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
-            guard let pin = annotation as? StopPin else { return nil }
-            let view = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
-            view.glyphText = "\(pin.number)"
-            view.markerTintColor = parent.accent
-            view.glyphTintColor = .systemBackground
-            view.displayPriority = .required
-            view.zPriority = .max
-            view.titleVisibility = parent.interactive ? .adaptive : .hidden
-            return view
-        }
-
-        func mapView(_ map: MKMapView, didSelect annotation: MKAnnotation) {
-            if let pin = annotation as? StopPin { parent.selection = pin.id }
-        }
-
-        func mapView(_ map: MKMapView, didDeselect annotation: MKAnnotation) {
-            if let pin = annotation as? StopPin, parent.selection == pin.id { parent.selection = nil }
-        }
-    }
-}
-
-private final class StopPin: NSObject, MKAnnotation {
-    let id: String
-    let number: Int
-    let coordinate: CLLocationCoordinate2D
-    let title: String?
-    init(stop: Stop, number: Int) {
-        id = stop.id
-        self.number = number
-        coordinate = stop.coordinate
-        title = stop.title
     }
 }

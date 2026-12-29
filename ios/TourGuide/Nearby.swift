@@ -8,6 +8,11 @@ struct Place: Identifiable, Hashable {
     var main: Tour { tours.max { $0.stops.count < $1.stops.count }! }
     var id: String { main.id }
 
+    /// Roughly where it is.
+    var center: CLLocation {
+        CLLocation(latitude: main.stops.map(\.lat).reduce(0, +) / Double(main.stops.count), longitude: main.stops.map(\.lng).reduce(0, +) / Double(main.stops.count))
+    }
+
     /// The stop the others are closest to, which is in the town and not between two.
     var middle: CLLocation {
         let points = tours.flatMap(\.stops).map { CLLocation(latitude: $0.lat, longitude: $0.lng) }

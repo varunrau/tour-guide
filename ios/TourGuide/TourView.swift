@@ -9,8 +9,6 @@ struct TourView: View {
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
-    @State private var insets = EdgeInsets()
-    @State private var width = 402.0
     @State private var stub = 0.0
     /// Whether the toolbar is over the ticket, rather than over the page below it.
     @State private var isOverTicket = true
@@ -34,7 +32,7 @@ struct TourView: View {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
                 } description: { Text(failure) } actions: { Button("Try Again") { Task { await load() } } }
-            } else if let preview = store.preview(of: id) { opening(preview) } else { ProgressView() }
+            } else if let preview = store.preview(of: id) { GeometryReader { opening(preview, in: $0) } } else { ProgressView() }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: id) { await load() }
@@ -58,8 +56,8 @@ struct TourView: View {
     }
 
     /// The ticket alone, for a tour that's still being fetched.
-    private func opening(_ preview: Store.Preview) -> some View {
-        let color = TicketColor.of(id, accent: nil)
+    private func opening(_ preview: Store.Preview, in page: GeometryProxy) -> some View {
+        let insets = page.safeAreaInsets, color = TicketColor.of(id, accent: nil)
         return VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Spacer()
@@ -76,13 +74,13 @@ struct TourView: View {
             Spacer(minLength: 0)
         }
         .background(color.page, ignoresSafeAreaEdges: .all)
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
     }
 
     /// The top of the page is the tour's ticket, as wide as the screen: its streets, then its name below the tear.
-    private func ticket(_ tour: Tour) -> some View {
-        let color = tour.ticket, width = self.width + insets.leading + insets.trailing
-        let art = min(max(width * 0.82, 300), 440) + insets.top, hasStreets = tour.mapImage == nil && !tour.isInOnePlace && !tour.stops.isEmpty
+    private func ticket(_ tour: Tour, in page: GeometryProxy) -> some View {
+        let insets = page.safeAreaInsets, color = tour.ticket, width = page.size.width + insets.leading + insets.trailing
+        // Leaves the name in view below it on a short, wide screen.
+        let art = min(max(width * 0.82, 300), 440, max(180, page.size.height * 0.5)) + insets.top, hasStreets = tour.mapImage == nil && !tour.isInOnePlace && !tour.stops.isEmpty
         let picture = TicketArt(tour: tour, color: color, progress: store.progress(in: id), size: CGSize(width: width, height: art), insets: EdgeInsets(top: insets.top, leading: 0, bottom: 0, trailing: 0))
         return VStack(spacing: 0) {
             if hasStreets {
@@ -105,7 +103,7 @@ struct TourView: View {
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
         }
         .frame(width: width)
-        .overlay(alignment: .bottom) { Perforation(dot: 2.5).padding(.horizontal, 26).padding(.bottom, max(0, stub - 1.25)) }
+        .overlay(alignment: .bottom) { Perforation(dot: 2.5).foregroundStyle(color.line.color).padding(.horizontal, 26).padding(.bottom, max(0, stub - 1.25)) }
         .foregroundStyle(color.ink.color)
         .background(color.paper.color)
         .clipShape(TicketShape(corner: 0, notch: 13, stub: stub))
@@ -115,11 +113,11 @@ struct TourView: View {
     }
 
     /// The whole page scrolls as one, on any screen: the cover across the top, then the words in a readable column.
-    private func scroll(_ tour: Tour) -> some View {
-        ScrollViewReader { page in
+    private func scroll(_ tour: Tour, in page: GeometryProxy) -> some View {
+        ScrollViewReader { reader in
             ScrollView {
                 VStack(spacing: 24) {
-                    ticket(tour)
+                    ticket(tour, in: page)
                     VStack(alignment: .leading, spacing: 26) {
                         actions()
                         if let cover = tour.cover {
@@ -157,15 +155,14 @@ struct TourView: View {
                 }
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
-            .onChange(of: door) { if playing != nil, door != "cover" { page.scrollTo(door, anchor: .center) } }
+            .onChange(of: door) { if playing != nil, door != "cover" { reader.scrollTo(door, anchor: .center) } }
         }
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
-        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
         .background(tour.ticket.page, ignoresSafeAreaEdges: .all)
     }
 
     private func content(_ tour: Tour) -> some View {
-        scroll(tour)
+        // Measured from outside, as a scroll view grows to fit anything too wide inside it, and would never shrink back.
+        GeometryReader { scroll(tour, in: $0) }
         .tint(Color(tour.accent)) // not the toolbar
         // The clock has to stay readable over the ticket.
         .toolbarColorScheme(isOverTicket ? (tour.ticket.inkIsLight ? .dark : .light) : nil, for: .navigationBar)
@@ -273,7 +270,7 @@ struct TourView: View {
     private func map(_ tour: Tour, plan: Media) -> some View {
         Button { showMap = true } label: {
             MediaImage(url: store.url(for: plan, in: id), shape: .natural)
-                .overlay { PlanPins(stops: tour.stops, selection: nil, size: 22) }
+                .overlay { PlanPins(stops: tour.stops, color: tour.ticket, selection: nil, size: 22) }
                 .frame(maxWidth: .infinity, maxHeight: 360)
                 .background(tour.ticket.panel)
                 .allowsHitTesting(false)

@@ -27,7 +27,7 @@ struct TicketRow: View {
 
     var body: some View {
         GeometryReader { g in
-            let size = ticketSize(in: g.size)
+            let size = Self.ticketSize(in: g.size, isAlone: listings.isEmpty)
             VStack(spacing: 0) {
                 Spacer(minLength: 8)
                 tickets(size, margin: max(0, (g.size.width - size.width) / 2))
@@ -57,9 +57,12 @@ struct TicketRow: View {
     }
 
     /// As tall as there's room for, in a ticket's proportions, with the next one peeking in at the side.
-    private func ticketSize(in room: CGSize) -> CGSize {
-        let width = min(room.width - 80, 390)
-        return CGSize(width: max(200, width), height: max(240, min(room.height - (listings.isEmpty ? 40 : 134), width * 588 / 322)))
+    /// Lying down where a standing one would be squat, as on an iPhone Duo.
+    static func ticketSize(in room: CGSize, isAlone: Bool) -> CGSize {
+        let width = max(200, min(room.width - 80, 390)), height = max(240, room.height - (isAlone ? 40 : 134))
+        if height >= width * 1.25 || room.width < 440 { return CGSize(width: width, height: min(height, width * 588 / 322)) }
+        let low = min(height, 440)
+        return CGSize(width: min(room.width - 80, low * 1.75), height: low)
     }
 
     private func tickets(_ size: CGSize, margin: Double) -> some View {
@@ -183,7 +186,8 @@ private struct NextTicket: View {
     @State private var top = 0.0
 
     var body: some View {
-        VStack(spacing: 0) {
+        let lying = size.width > size.height
+        (lying ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
             Group {
                 if ideas.isEmpty || isFirst { AgentStrip(grid: .paper).background(Color.ink) } else { places }
             }
@@ -212,15 +216,15 @@ private struct NextTicket: View {
             }
             .buttonStyle(.plain)
             .padding(EdgeInsets(top: 20, leading: 24, bottom: isFirst ? 12 : 22, trailing: 24))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay(alignment: .top) { Perforation().padding(.horizontal, 24).offset(y: -1) }
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { top = $0 }
+            .frame(maxWidth: lying ? size.width * 0.48 : .infinity, maxHeight: lying ? .infinity : nil, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: !lying)
+            .overlay(alignment: lying ? .leading : .top) { Perforation(down: lying).padding(lying ? .vertical : .horizontal, 24).offset(x: lying ? -1 : 0, y: lying ? 0 : -1) }
+            .onGeometryChange(for: Double.self) { lying ? $0.size.width : $0.size.height } action: { top = $0 }
         }
         .foregroundStyle(Color.paper)
         .frame(width: size.width, height: size.height)
         .background(Color.ink)
-        .clipShape(TicketShape(stub: top))
+        .clipShape(TicketShape(stub: top, lying: lying))
         .sensoryFeedback(.success, trigger: copied)
     }
 
@@ -266,33 +270,21 @@ struct TicketMenu: View {
     }
 }
 
-/// Every tour at once, gathered by place when there's more than one, then the tours inside those you've started.
+/// Every tour by city, as stamps with the nearest one largest, then the tours inside those you've started.
 struct AllTours: View {
     @Environment(Store.self) private var store
     let listings: [Listing]
+    /// Whether the listings are nearest first, rather than in the order they were added.
+    let isNearestFirst: Bool
     let pictures: Namespace.ID
     let menu: (Listing) -> TicketMenu
     @State private var names = PlaceNames()
 
+    /// This page's place in the navigation path, which otherwise holds tours and cities.
+    static let path = "all:"
+
     /// Tickets opened from here grow out of here, not out of the row underneath.
     static func door(_ id: String) -> String { "all-\(id)" }
-
-    private struct Group: Identifiable { let id: String; let name: String?; let listings: [Listing] }
-
-    private var places: [Place] {
-        Place.gather(listings.compactMap { store.shown($0.id) }.sorted { $0.id < $1.id }).filter { $0.tours.count > 1 }
-    }
-
-    /// Places with several tours by name, then the rest together.
-    private func groups(_ places: [Place]) -> [Group] {
-        let gathered = places.map { place in
-            let ids = Set(place.tours.map(\.id))
-            return Group(id: place.id, name: names[place], listings: listings.filter { ids.contains($0.id) })
-        }
-        let seen = Set(gathered.flatMap(\.listings).map(\.id)), rest = listings.filter { !seen.contains($0.id) }
-        if gathered.isEmpty || (gathered.count == 1 && rest.isEmpty) { return [Group(id: "all", name: nil, listings: listings)] }
-        return gathered + (rest.isEmpty ? [] : [Group(id: "rest", name: String(localized: "Elsewhere"), listings: rest)])
-    }
 
     /// Tours that open from the stops of tours you've started, and that you haven't started yourself.
     private var deeper: [(detail: DetailTour, from: Tour, stop: Int)] {
@@ -308,20 +300,26 @@ struct AllTours: View {
     }
 
     var body: some View {
-        let places = places, deeper = deeper
+        let (cities, rest) = CityTours.sort(listings, tours: store.shown), deeper = deeper
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 30) {
-                ForEach(groups(places)) { group in
+                if let first = cities.first {
                     VStack(alignment: .leading, spacing: 12) {
-                        if let name = group.name { Text(name).font(.ticket(24, like: .title2)).tracking(-0.6).accessibilityAddTraits(.isHeader) }
-                        grid {
-                            ForEach(group.listings) { listing in
-                                NavigationLink(value: listing.id) { SmallTicket(id: listing.id, title: listing.title, listing: listing) }
-                                    .buttonStyle(PressStyle())
-                                    .opens(AllTours.door(listing.id), in: pictures, corner: 13)
-                                    .contextMenu { menu(listing) }
-                            }
+                        if cities.count == 1, rest.isEmpty {
+                            // One city needs no page of its own.
+                            CityStamp(tours: first, name: first.name(from: names), wide: true)
+                            PairGrid { CityTickets(listings: first.listings, pictures: pictures, menu: menu) }.padding(.top, 8)
+                        } else {
+                            if isNearestFirst { Text("Closest to you").font(.ticket(15, .semibold, like: .subheadline)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader) }
+                            stamp(first, wide: true)
+                            PairGrid { ForEach(cities.dropFirst()) { stamp($0) } }
                         }
+                    }
+                }
+                if !rest.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if !cities.isEmpty { Text("Elsewhere").font(.ticket(24, like: .title2)).tracking(-0.6).accessibilityAddTraits(.isHeader) }
+                        PairGrid { CityTickets(listings: rest, pictures: pictures, menu: menu) }
                     }
                 }
                 if !deeper.isEmpty {
@@ -330,13 +328,13 @@ struct AllTours: View {
                             Text("Go deeper").font(.ticket(24, like: .title2)).tracking(-0.6).accessibilityAddTraits(.isHeader)
                             Text("Tours that open from the stops of tours you’ve started").font(.subheadline).foregroundStyle(.secondary)
                         }
-                        grid {
+                        PairGrid {
                             ForEach(deeper, id: \.detail.id) { item in
                                 NavigationLink(value: item.detail.id) {
                                     SmallTicket(id: item.detail.id, title: item.detail.title, listing: nil, note: String(localized: "\(item.detail.stopCount) stops"))
                                 }
                                 .buttonStyle(PressStyle())
-                                .opens(AllTours.door(item.detail.id), in: pictures, corner: 13)
+                                .opens(AllTours.door(item.detail.id), in: pictures, corner: 18)
                                 .accessibilityHint("From \(item.from.title), stop \(item.stop)")
                             }
                         }
@@ -344,19 +342,19 @@ struct AllTours: View {
                 }
                 Text(verbatim: Basemap.attribution).font(.caption2).foregroundStyle(.tertiary).frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8).padding(.bottom, 24)
+            .cityColumn()
         }
         .background(Color.paper)
         .foregroundStyle(Color.ink)
         .navigationTitle("All tours")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { try? await store.refresh() }
-        .task(id: places.map(\.id)) { await names.find(places) }
+        .task(id: cities.map(\.id)) { await names.find(cities.filter { $0.city == nil }.map(\.place)) }
     }
 
-    private func grid(@ViewBuilder _ tickets: () -> some View) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 106, maximum: 170), spacing: 8, alignment: .top)], alignment: .leading, spacing: 10, content: tickets)
-            .shadow(color: .black.opacity(0.1), radius: 6, y: 3)
+    private func stamp(_ city: CityTours, wide: Bool = false) -> some View {
+        NavigationLink(value: CityPage.door(city.id)) { CityStamp(tours: city, name: city.name(from: names), wide: wide) }
+            .buttonStyle(PressStyle())
+            .opens(CityPage.door(city.id), in: pictures, corner: 2)
     }
 }

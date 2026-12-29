@@ -25,7 +25,7 @@ const photoLayout = z.enum(['carousel', 'feature', 'grid', 'stack', 'compare']).
 
 const wordTimes = z.array(z.number().min(0).max(36000)).max(10000).optional().describe("For a voice note that reads the stop's text aloud word for word: the second at which each word starts, so the app can highlight the words as they are spoken. One number for each word of the text, in order, where words are separated by spaces or line breaks and a Markdown link counts as its visible words only. Get them from an aligner or a transcriber with word timestamps. Leave out if you can't: the app then estimates them from the recording.")
 
-const accentColor = z.string().regex(/^(#[0-9a-fA-F]{6})?$/, 'must look like #B5472F').optional().describe('Colour for buttons, numbers and highlights, as #RRGGBB. Choose one that belongs to the place, such as its stone, tiles or sea. It is darkened or lightened where needed to stay readable. Send an empty string for the default green.')
+const accentColor = z.string().regex(/^(#[0-9a-fA-F]{6})?$/, 'must look like #B5472F').optional().describe('Colour for buttons, numbers and highlights, as #RRGGBB. Pick the ticket color, from those listed in the instructions, that best suits the place. It is darkened or lightened where needed to stay readable. Send an empty string for the default green.')
 
 /** Visitors' phones open these, so they must be public web pages. */
 const isPublicPage = (s: string) => {

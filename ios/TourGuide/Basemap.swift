@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 
 /// The streets around a tour, for when there's no connection. Apple's maps can't be saved, so these are
-/// OpenStreetMap vector tiles from OpenFreeMap, saved with each tour and drawn by `OfflineMap`.
+/// OpenStreetMap vector tiles from OpenFreeMap, saved with each tour and drawn by `StreetMap`.
 nonisolated struct Basemap: Sendable {
     static let attribution = "© OpenMapTiles © OpenStreetMap"
     /// Where the tiles are, and the zoom level they were saved at.

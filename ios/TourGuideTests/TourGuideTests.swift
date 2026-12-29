@@ -1,5 +1,7 @@
+import CoreLocation
 import AVFoundation
 import Testing
+import UIKit
 @testable import TourGuide
 
 struct TourGuideTests {
@@ -175,7 +177,7 @@ struct TourGuideTests {
         let tiles = Basemap.tiles(for: tour.stops)
         #expect(map.zoom == 14 && tiles.allSatisfy { (try? Data(contentsOf: map.folder.appending(path: $0.fileName)).count) ?? 0 > 10_000 })
         // The offline map's style reads those tiles from the tour's folder, and its fonts from the app.
-        let style = OfflineStyle.style(for: map, dark: false)
+        let style = StreetStyle.style(for: map, color: .plain, dark: false)
         let source = try #require((style["sources"] as? [String: [String: Any]])?["map"]?["tiles"] as? [String])
         #expect(source == [map.folder.appending(path: "map-").absoluteString + "{z}-{x}-{y}.pbf"])
         let glyphs = try #require(style["glyphs"] as? String)
@@ -303,9 +305,43 @@ struct TourGuideTests {
     @Test func ticketsAreReadable() throws {
         func contrast(_ a: RGB, _ b: RGB) -> Double { (max(a.luminance, b.luminance) + 0.05) / (min(a.luminance, b.luminance) + 0.05) }
         for color in TicketColor.all + [.plain] { #expect(contrast(color.paper, color.ink) >= 4.2, "\(color.paper)") }
-        for hex in ["#000000", "#ffffff", "#808080", "#0b6fa4", "#b3261e", "#7a3e9d", "#00ff00", "#ffff00", "#ff00ff"] {
-            let color = TicketColor(try #require(RGB(hex: hex)))
-            #expect(contrast(color.paper, color.ink) >= 4, "\(hex)")
+        // The walk is never white.
+        for color in TicketColor.all { #expect(contrast(color.paper, color.line) >= 3.5 && color.line != .white, "\(color.paper)") }
+    }
+
+    @Test func findsTheCityATourIsIn() {
+        func city(_ latitude: Double, _ longitude: Double) -> String? { City.at(CLLocation(latitude: latitude, longitude: longitude))?.id }
+        #expect(city(37.1773, -3.5986) == "granada")
+        #expect(city(36.7213, -4.4214) == "malaga")
+        #expect(city(36.7423, -5.1671) == "ronda")
+        #expect(city(40.6892, -74.0445) == "new-york") // the Statue of Liberty
+        #expect(city(52.2053, 0.1218) == nil) // Cambridge has no stamp of its own yet
+        for city in City.all {
+            #expect(UIImage(named: city.picture(wide: false)) != nil && UIImage(named: city.picture(wide: true)) != nil, "\(city.id)")
         }
+    }
+
+    @Test func fitsTicketsToTheScreen() {
+        // Standing on a phone, lying down where it's wide and short, and always inside the room there is.
+        for (room, lies) in [(CGSize(width: 402, height: 700), false), (CGSize(width: 375, height: 540), false), (CGSize(width: 1000, height: 1200), false),
+                             (CGSize(width: 900, height: 560), true), (CGSize(width: 700, height: 430), true)] {
+            let size = TicketRow.ticketSize(in: room, isAlone: false)
+            #expect((size.width > size.height) == lies, "\(room)")
+            #expect(size.width <= room.width - 80 && size.height <= room.height - 134, "\(room)")
+        }
+    }
+
+    @Test func givesEachTourItsOwnColors() {
+        // Muted colours that agents chose for real, mostly reds and browns.
+        let muted = ["#8f303c", "#a85a32", "#376b74", "#2b4c74", "#a44035", "#982b2d", "#b82a34", "#945036", "#6f3f2f"].map(RGB.init(hex:))
+        let pairs = TicketColor.choose(for: muted, used: [])
+        #expect(Set(pairs).count == muted.count)
+        #expect(TicketColor.all[pairs[1]].paper == RGB(hex: "#f08a24")) // rust is orange
+        #expect(TicketColor.all[pairs[3]].paper == RGB(hex: "#1c3f94")) // navy is cobalt
+        // One of the app's own is kept, even when it's taken.
+        #expect(TicketColor.choose(for: [RGB(hex: "#ffd23d"), nil], used: [2]) == [2, 0])
+        // Thirteen tours have to share one, and only one.
+        #expect(Set(TicketColor.choose(for: Array(repeating: nil, count: 13), used: [])).count == 12)
+        #expect(TicketColor.choose(for: [RGB(hex: "#000000"), RGB(hex: "#808080"), RGB(hex: "#ffffff")], used: []).count == 3)
     }
 }
