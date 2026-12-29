@@ -1,22 +1,26 @@
 import SwiftUI
 
-/// A tour's colours, which its ticket is printed in and its pages are tinted with.
+/// A tour's two colours, paper and line, which its ticket is printed in and its pages are tinted with.
+/// White is a third with two jobs: words and buttons on dark paper, and the stop you're at. The walk, the
+/// other stops and the row of dots are always in the line's colour.
 nonisolated struct TicketColor: Equatable, Sendable {
     let paper: RGB
-    /// The walk's line on a pale ticket, and links on the tour's pages.
+    /// The walk and its stops, and links on a pale tour's pages.
     let line: RGB
+    /// Words and buttons: white on dark paper, and nearly black on the rest.
     let ink: RGB
     /// A second shade of the paper, for parks.
     let shade: RGB
 
-    /// The colours for tours that don't bring their own.
+    /// Every ticket is one of these. The colour a tour's maker chose only says which, as most makers choose
+    /// a muted red or brown and their tours would all look alike.
     static let all: [TicketColor] = [
-        .init("#ff4f2e", "#ffd3c7", "#3a0a00", "#c22c10"), .init("#1c3f94", "#8fd0ff", "#ffffff", "#3b66c9"),
-        .init("#ffd23d", "#0f6b4f", "#2d2100", "#f0a800"), .init("#ffc2d9", "#d3134f", "#4a0320", "#f58bb2"),
-        .init("#0f5e55", "#ffcf4a", "#ffffff", "#2f8a7d"), .init("#f08a24", "#5a1408", "#3a1100", "#ffb765"),
-        .init("#8fdcf0", "#0a4fa0", "#04263f", "#4bb4d8"), .init("#5b2fb8", "#ffb3e0", "#ffffff", "#8558e0"),
-        .init("#efe3cf", "#c2410c", "#33241a", "#d3bd99"), .init("#e6331f", "#26090a", "#ffffff", "#ff8066"),
-        .init("#cfe0a5", "#2c5e2e", "#1d3010", "#9dbb63"), .init("#f6b9a3", "#c42a14", "#48120a", "#e98a6d"),
+        .init("#ff4f2e", "#3b0f5c", "#3a0a00", "#c22c10"), .init("#1c3f94", "#ffb8d2", "#ffffff", "#3b66c9"),
+        .init("#ffd23d", "#0f6b4f", "#2d2100", "#f0a800"), .init("#ffc2d9", "#0f6b4f", "#4a0320", "#f58bb2"),
+        .init("#0f5e55", "#ffcf4a", "#ffffff", "#2f8a7d"), .init("#f08a24", "#12256b", "#3a1100", "#ffb765"),
+        .init("#8fdcf0", "#c4300c", "#04263f", "#4bb4d8"), .init("#5b2fb8", "#ffd23d", "#ffffff", "#8558e0"),
+        .init("#efe3cf", "#c2410c", "#33241a", "#d3bd99"), .init("#db2c18", "#ffe3a3", "#ffffff", "#ff8066"),
+        .init("#cfe0a5", "#8a1f63", "#1d3010", "#9dbb63"), .init("#f6b9a3", "#0b5c63", "#48120a", "#e98a6d"),
     ]
     /// For the ticket that isn't a tour yet, and anywhere no tour is meant.
     static let plain = TicketColor("#1d1a18", "#f4f1ec", "#f4f1ec", "#4a443e")
@@ -25,53 +29,86 @@ nonisolated struct TicketColor: Equatable, Sendable {
         (self.paper, self.line, self.ink, self.shade) = (RGB(hex: paper)!, RGB(hex: line)!, RGB(hex: ink)!, RGB(hex: shade)!)
     }
 
-    /// Everything else worked out from the colour whoever made the tour chose.
-    init(_ paper: RGB) {
-        let black = RGB(hex: "#120806")!
-        self.paper = paper
-        ink = paper.luminance > 0.2 ? paper.mixed(with: black, 0.84) : .white
-        line = paper.mixed(with: black, 0.6)
-        shade = paper.luminance > 0.2 ? paper.mixed(with: line, 0.3) : paper.mixed(with: .white, 0.25)
-    }
-
-    /// Pale enough that the walk is drawn dark on it, rather than white.
+    /// Pale enough that streets are nearly white on it.
     var isPale: Bool { paper.luminance > 0.45 }
     var inkIsLight: Bool { ink.luminance > 0.5 }
 
     // The art's own shades.
     var street: RGB { paper.mixed(with: .white, isPale ? 0.72 : 0.3) }
     var park: RGB { paper.mixed(with: shade, isPale ? 0.55 : 0.42) }
-    var water: RGB { isPale ? paper.mixed(with: line, 0.34) : paper.mixed(with: .black, 0.3) }
+    var water: RGB { isPale ? shade.mixed(with: ink, 0.12) : paper.mixed(with: .black, 0.3) }
     var building: RGB { paper.mixed(with: isPale ? shade : .black, isPale ? 0.3 : 0.1) }
-    var walk: RGB { isPale ? line : .white }
-    var ahead: RGB { inkIsLight ? paper.mixed(with: .black, 0.62) : ink }
+    /// The number of the stop you're at, on white.
+    var numeral: RGB { inkIsLight ? paper.mixed(with: .black, 0.62) : ink }
 
     /// For links and numbers on a page. The app makes it stand out in light and dark.
     var accent: RGB { isPale ? line : paper }
 
     // MARK: Which tour gets which
 
-    /// Tours without a colour of their own each take the one used least so far, and keep it.
-    @MainActor private static var given = UserDefaults.standard.dictionary(forKey: "ticketColors") as? [String: Int] ?? [:]
+    /// Which of `all` each tour has, and the colour its maker had chosen when it was given.
+    private struct Given: Codable { let pair: Int; let accent: String? }
+    @MainActor private static var given: [String: Given] =
+        UserDefaults.standard.data(forKey: "ticketPairs").flatMap { try? JSONDecoder().decode([String: Given].self, from: $0) } ?? [:]
 
-    @MainActor static func give(to ids: [String]) {
-        let new = ids.filter { given[$0] == nil }
+    /// Gives each new tour colours, and any whose maker has chosen another colour since. The rest keep theirs.
+    @MainActor static func give(to tours: [(id: String, accent: String?)]) {
+        let new = tours.filter { tour in given[tour.id].map { $0.accent != tour.accent } ?? true }
         guard !new.isEmpty else { return }
-        for id in new {
-            let uses = Dictionary(grouping: given.values, by: \.self).mapValues(\.count)
-            given[id] = all.indices.min { (uses[$0] ?? 0, $0) < (uses[$1] ?? 0, $1) }
-        }
-        UserDefaults.standard.set(given, forKey: "ticketColors")
+        for tour in new { given[tour.id] = nil }
+        let accents = new.map { $0.accent.flatMap(RGB.init(hex:)) }
+        for (tour, pair) in zip(new, choose(for: accents, used: given.values.map(\.pair))) { given[tour.id] = Given(pair: pair, accent: tour.accent) }
+        if let data = try? JSONEncoder().encode(given) { UserDefaults.standard.set(data, forKey: "ticketPairs") }
     }
 
+    /// The nearest pair to each colour, best matches first, using every pair before any is used again.
+    /// A colour that's exactly a ticket's own always gets that ticket.
+    static func choose(for accents: [RGB?], used: [Int]) -> [Int] {
+        var uses = Dictionary(grouping: used, by: \.self).mapValues(\.count)
+        var chosen = accents.map { accent in all.firstIndex { $0.paper == accent } }
+        for case let i? in chosen { uses[i, default: 0] += 1 }
+        while chosen.contains(nil) {
+            let least = all.indices.map { uses[$0] ?? 0 }.min()!, free = all.indices.filter { (uses[$0] ?? 0) == least }
+            var best = (tour: 0, pair: 0, apart: Double.infinity)
+            for (tour, accent) in accents.enumerated() where chosen[tour] == nil {
+                for pair in free {
+                    // Tours without a colour wait for the others, then take what's left in order.
+                    let apart = accent.map { $0.apart(from: all[pair].paper) } ?? 100 + Double(pair)
+                    if apart < best.apart { best = (tour, pair, apart) }
+                }
+            }
+            chosen[best.tour] = best.pair
+            uses[best.pair, default: 0] += 1
+        }
+        return chosen.map { $0! }
+    }
+
+    /// A tour that hasn't been given colours, such as one not in the library, has the nearest to its maker's.
     @MainActor static func of(_ id: String, accent: String?) -> TicketColor {
-        if let rgb = accent.flatMap(RGB.init(hex:)) { return TicketColor(rgb) }
-        if let i = given[id], all.indices.contains(i) { return all[i] }
+        if let pair = given[id]?.pair, all.indices.contains(pair) { return all[pair] }
+        if let rgb = accent.flatMap(RGB.init(hex:)) { return all.min { rgb.apart(from: $0.paper) < rgb.apart(from: $1.paper) }! }
         return all[id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF } % all.count]
     }
 }
 
 nonisolated extension RGB {
+    func contrast(with other: RGB) -> Double { (max(luminance, other.luminance) + 0.05) / (min(luminance, other.luminance) + 0.05) }
+
+    /// How different two colours look, going mostly by hue so that a muted one still finds its bright match. Greys go by lightness.
+    func apart(from other: RGB) -> Double {
+        let a = lab, b = other.lab, vivid = min(1, min(hypot(a.1, a.2), hypot(b.1, b.2)) / 0.05)
+        var turn = abs(atan2(a.2, a.1) - atan2(b.2, b.1))
+        if turn > .pi { turn = 2 * .pi - turn }
+        return turn * vivid + (1 - vivid) * 0.6 + 0.8 * abs(a.0 - b.0)
+    }
+
+    /// Lightness, and how far towards red from green and yellow from blue, evenly spaced to the eye (Oklab).
+    private var lab: (Double, Double, Double) {
+        let c = parts.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        let l = cbrt(0.4122 * c[0] + 0.5363 * c[1] + 0.0515 * c[2]), m = cbrt(0.2119 * c[0] + 0.6807 * c[1] + 0.1074 * c[2]), s = cbrt(0.0883 * c[0] + 0.2817 * c[1] + 0.63 * c[2])
+        return (0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s)
+    }
+
     static let white = RGB(hex: "#ffffff")!
     static let black = RGB(hex: "#000000")!
 
@@ -352,7 +389,7 @@ private struct WalkDrawing {
         let zoom = size.width / crop.width
         func place(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - crop.minX) * zoom, y: (p.y - crop.minY) * zoom) }
         let current: Int? = if case .at(let i) = progress, i > 0 { i } else { nil }
-        let walk = color.walk.color, land = color.paper.color
+        let walk = color.line.color, land = color.paper.color
         let width = switch detail { case .full: 7.0; case .small: 4.5; case .tiny: 2.4 }
 
         // Everything within a step or two, such as inside one building: one mark for the lot.
@@ -362,9 +399,9 @@ private struct WalkDrawing {
             let r = switch detail { case .full: 24.0; case .small: 11.0; case .tiny: 4.0 }
             let center = CGPoint(x: spread.midX, y: spread.midY)
             disc(context, center, r + width / 2, land)
-            disc(context, center, r, color.isPale ? walk : color.ahead.color, rim: walk, rimWidth: width / 2)
+            disc(context, center, r, walk)
             if detail != .tiny {
-                context.draw(Text(Image(systemName: "headphones")).font(.system(size: r * 0.95, weight: .bold)).foregroundStyle(.white), at: center)
+                context.draw(Text(Image(systemName: "headphones")).font(.system(size: r * 0.95, weight: .bold)).foregroundStyle(land), at: center)
             }
             return
         }
@@ -385,11 +422,11 @@ private struct WalkDrawing {
         if isNumbered { spots = apart(spots, size: reach, in: CGRect(origin: .zero, size: size)) }
         for i in Array(spots.indices).filter({ $0 != current }) + [current].compactMap(\.self) {
             let p = spots[i], r = reach(i), isNow = i == current, isPast = i < current ?? 0
-            let face = isPast ? walk : isNow ? color.ahead.color : color.isPale ? .white : color.ahead.color
+            let face = isPast ? walk : isNow ? .white : land
             disc(context, p, r + 3, land)
-            disc(context, p, r, face, rim: isNow ? .white : walk, rimWidth: detail == .small ? 1.8 : 3)
+            disc(context, p, r, face, rim: walk, rimWidth: detail == .small ? 1.8 : 3)
             guard isNumbered || (isNow && detail == .full) else { continue }
-            let label: Color = isNow ? .white : isPast ? (color.isPale ? .white : color.ahead.color) : (color.isPale ? color.ahead.color : .white)
+            let label = isNow ? color.numeral.color : isPast ? land : walk
             context.draw(Text(i + 1, format: .number).font(.system(size: r, weight: .heavy)).foregroundStyle(label), at: p)
         }
     }
@@ -440,36 +477,38 @@ struct BigTicket: View {
     var distance: String?
 
     private var tour: Tour? { store.shown(listing.id) }
-    private var stub: Double { min(stubHeight, size.height * 0.5) }
+    /// The map on the left and the stub on the right, where the screen is short.
+    private var lying: Bool { size.width > size.height }
+    private var stub: Double { lying ? size.width * 0.42 : min(stubHeight, size.height * 0.5) }
 
     var body: some View {
         let tour = tour, color = TicketColor.of(listing.id, accent: tour?.accentColor), progress = store.progress(in: listing.id)
-        VStack(spacing: 0) {
-            TicketArt(tour: tour, color: color, progress: progress, size: CGSize(width: size.width, height: max(1, size.height - stub)))
+        (lying ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
+            TicketArt(tour: tour, color: color, progress: progress, size: lying ? CGSize(width: size.width - stub, height: size.height) : CGSize(width: size.width, height: max(1, size.height - stub)))
             VStack(alignment: .leading, spacing: 0) {
                 Text(tour?.title ?? listing.title)
-                    .font(.ticket(31)).tracking(-0.9).lineSpacing(-3).lineLimit(2).minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .font(.ticket(31)).tracking(-0.9).lineSpacing(-3).lineLimit(lying ? 4 : 2).minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: lying ? .topLeading : .leading)
                     .accessibilityAddTraits(.isHeader)
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        if let tour, tour.stops.indices.contains(progress.stop) { Text(tour.stops[progress.stop].title).font(.ticket(17, .semibold, like: .headline)) }
-                        TicketStatus(listing: listing, progress: progress, distance: distance).font(.ticket(15, .regular, like: .subheadline))
+                        if let tour, tour.stops.indices.contains(progress.stop) { Text(tour.stops[progress.stop].title).font(.ticket(17, .semibold, like: .headline)).lineLimit(lying ? 2 : 1) }
+                        TicketStatus(listing: listing, progress: progress, distance: distance).font(.ticket(15, .regular, like: .subheadline)).lineLimit(1)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.75)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Color.clear.frame(width: PlayDisc.size, height: PlayDisc.size) // where the play button goes
                 }
             }
-            .padding(EdgeInsets(top: 14, leading: 24, bottom: 22, trailing: 20))
-            .frame(height: stub)
-            .overlay(alignment: .top) { Perforation().padding(.horizontal, 24).offset(y: -1) }
+            .padding(EdgeInsets(top: lying ? 52 : 14, leading: 24, bottom: 22, trailing: 20)) // below the download badge
+            .frame(width: lying ? stub : nil, height: lying ? nil : stub)
+            .overlay(alignment: lying ? .leading : .top) { Perforation(down: lying).foregroundStyle(color.line.color).padding(lying ? .vertical : .horizontal, 24).offset(x: lying ? -1 : 0, y: lying ? 0 : -1) }
         }
         .foregroundStyle(color.ink.color)
         .multilineTextAlignment(.leading)
         .frame(width: size.width, height: size.height)
         .background(color.paper.color)
-        .clipShape(TicketShape(stub: stub))
+        .clipShape(TicketShape(stub: stub, lying: lying))
         .overlay(alignment: .topTrailing) { if store.downloads[listing.id] != nil { DownloadBadge(id: listing.id).padding(14) } }
         .contentShape(.rect)
     }
@@ -515,10 +554,10 @@ struct TicketStatus: View {
     private func joined(_ status: String) -> Text { Text([status, distance].compactMap(\.self), format: .list(type: .and, width: .narrow)) }
 }
 
-/// A tour in the grid of all of them.
+/// A tour among others from the same place, two to a row.
 struct SmallTicket: View {
     @Environment(Store.self) private var store
-    @ScaledMetric(relativeTo: .subheadline) private var stub = 74
+    @ScaledMetric(relativeTo: .headline) private var stub = 90
     let id: String
     let title: String
     let listing: Listing?
@@ -529,22 +568,22 @@ struct SmallTicket: View {
         let tour = store.shown(id), color = TicketColor.of(id, accent: tour?.accentColor), progress = store.progress(in: id)
         VStack(spacing: 0) {
             GeometryReader { g in TicketArt(tour: tour, color: color, progress: progress, size: g.size, detail: .small) }
-                .aspectRatio(118 / 108, contentMode: .fit)
+                .aspectRatio(181 / 162, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tour?.title ?? title).font(.ticket(14.5, .bold, like: .subheadline)).tracking(-0.3).lineSpacing(-1.5).lineLimit(2).minimumScaleFactor(0.8)
+                Text(tour?.title ?? title).font(.ticket(19, .bold, like: .headline)).tracking(-0.5).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Group { if let note { Text(note) } else if let listing = tour?.listing ?? listing { TicketStatus(listing: listing, progress: progress) } }
-                    .font(.ticket(12.5, .medium, like: .footnote)).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(.ticket(14, .medium, like: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 9, leading: 11, bottom: 9, trailing: 8))
+            .padding(EdgeInsets(top: 12, leading: 15, bottom: 12, trailing: 12))
             .frame(height: stub)
-            .overlay(alignment: .top) { Perforation(dot: 1.5).padding(.horizontal, 12).offset(y: -0.75) }
+            .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 18).offset(y: -1) }
         }
         .foregroundStyle(color.ink.color)
         .multilineTextAlignment(.leading)
         .background(color.paper.color)
-        .clipShape(TicketShape(corner: 13, notch: 6, stub: stub))
+        .clipShape(TicketShape(corner: 18, notch: 8, stub: stub))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -576,7 +615,7 @@ struct StopTicket: View {
         .multilineTextAlignment(.leading)
         .foregroundStyle(color.ink.color)
         .background(color.paper.color)
-        .overlay(alignment: .trailing) { Perforation(down: true).padding(.vertical, 14).padding(.trailing, 71) }
+        .overlay(alignment: .trailing) { Perforation(down: true).foregroundStyle(color.line.color).padding(.vertical, 14).padding(.trailing, 71) }
         .clipShape(TicketShape(corner: 20, notch: 9, stub: 72, lying: true))
         .contentShape(.rect)
     }
@@ -610,7 +649,7 @@ struct TicketFan: View {
                 guard symbol == nil else { return }
                 let walk = Path { $0.addLines([CGPoint(x: 26, y: 100), CGPoint(x: 45, y: 74), CGPoint(x: 62, y: 70), CGPoint(x: 54, y: 41), CGPoint(x: 91, y: 32)]) }
                 context.stroke(walk, with: .color(color.paper.color), style: StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round))
-                context.stroke(walk, with: .color(color.walk.color), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                context.stroke(walk, with: .color(color.line.color), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
             .overlay {
                 if let symbol {
@@ -619,7 +658,7 @@ struct TicketFan: View {
                 }
             }
             .frame(height: 124)
-            Color.clear.frame(height: 56).overlay(alignment: .top) { Perforation().padding(.horizontal, 14) }
+            Color.clear.frame(height: 56).overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 14) }
         }
         .foregroundStyle(color.ink.color)
         .frame(width: 124)

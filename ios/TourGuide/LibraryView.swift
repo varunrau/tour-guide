@@ -10,14 +10,11 @@ struct LibraryView: View {
     @State private var asking: Agent?
     /// Only once the agent keys have been looked up, so the offer doesn't flash for someone with an agent.
     @State private var agentsChecked = false
-    @State private var enteringLink = false
-    @State private var link = ""
     @State private var deleting: Listing?
     @State private var failure: String?
     /// The library as a map of every stop rather than a row of tickets. Remembered between launches.
     @AppStorage("libraryShowsMap") private var showsMap = false
     @Namespace private var pictures
-    @State private var showsAll = false
     @State private var whereabouts = Whereabouts()
     @State private var ideas: [Idea] = []
     /// The ticket in front.
@@ -32,8 +29,15 @@ struct LibraryView: View {
             .navigationTitle("Tours")
             .toolbar(removing: .title)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: String.self) { TourView(id: $0).id($0).navigationTransition(.zoom(sourceID: showsAll ? AllTours.door($0) : $0, in: pictures)) }
-            .navigationDestination(isPresented: $showsAll) { AllTours(listings: ordered, pictures: pictures, menu: menu) }
+            .navigationDestination(for: String.self) { id in
+                if id == AllTours.path {
+                    AllTours(listings: ordered, isNearestFirst: !distances.isEmpty, pictures: pictures, menu: menu)
+                } else if let city = CityPage.id(from: id) {
+                    CityPage(id: city, listings: ordered, pictures: pictures, menu: menu).navigationTransition(.zoom(sourceID: id, in: pictures))
+                } else {
+                    TourView(id: id).id(id).navigationTransition(.zoom(sourceID: store.path.first == AllTours.path ? AllTours.door(id) : id, in: pictures))
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Account", systemImage: "person.crop.circle") { showAccount = true }
@@ -48,11 +52,10 @@ struct LibraryView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Add a tour", systemImage: "plus") {
-                        Button("Open a shared link", systemImage: "link") { enteringLink = true }
-                        if agents.isEmpty {
-                            Button("Create with an AI agent", systemImage: "sparkles") { connect() }
-                        } else {
+                    if agents.isEmpty {
+                        Button("Add a tour", systemImage: "plus") { connect() }
+                    } else {
+                        Menu("Add a tour", systemImage: "plus") {
                             Section("Make a tour with") {
                                 ForEach(agents) { agent in
                                     Button(agent == .other ? String(localized: "Your agent") : agent.name, systemImage: agent.symbol) { asking = agent }
@@ -68,15 +71,6 @@ struct LibraryView: View {
             .task(id: store.isSignedIn) { await loadAgents() }
             .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
             .sheet(item: Binding { store.claiming.map(Claim.init) } set: { store.claiming = $0?.id }) { ClaimView(code: $0.id) }
-            .alert("Open a shared link", isPresented: $enteringLink) {
-                TextField("https://\(API.host)/t/…", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button("Open") {
-                    let opened = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)).map(store.open) ?? false
-                    if !opened { failure = String(localized: "That isn’t a tour link. It should look like https://\(API.host)/t/…") }
-                    link = ""
-                }
-                Button("Cancel", role: .cancel) { link = "" }
-            }
             .confirmationDialog("Delete “\(deleting?.title ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, titleVisibility: .visible, presenting: deleting) { listing in
                 Button("Delete Tour", role: .destructive) { remove(listing) }
             } message: { _ in Text("It will be deleted for everyone, and its link will stop working.") }
@@ -90,7 +84,7 @@ struct LibraryView: View {
 
     private var tickets: some View {
         TicketRow(listings: ordered, distances: distances, agents: agents, needsAgent: agentsChecked && agents.isEmpty, ideas: ideas, pictures: pictures,
-                  menu: menu, connect: connect, ask: { asking = $0 }, showAll: { showsAll = true }, current: $current)
+                  menu: menu, connect: connect, ask: { asking = $0 }, showAll: { store.path = [AllTours.path] }, current: $current)
             .onAppear {
                 if store.path.isEmpty, !store.shelf.isEmpty { whereabouts.start() }
                 if current == nil { current = resume }

@@ -18,6 +18,8 @@ nonisolated struct RGB: Equatable {
         parts = [16, 8, 0].map { Double(value >> $0 & 0xFF) / 255 }
     }
 
+    var hex: String { "#" + parts.map { String(format: "%02x", Int((min(max($0, 0), 1) * 255).rounded())) }.joined() }
+
     var luminance: Double {
         zip(parts, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + ($1.0 <= 0.04045 ? $1.0 / 12.92 : pow(($1.0 + 0.055) / 1.055, 2.4)) * $1.1 }
     }

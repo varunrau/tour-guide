@@ -346,7 +346,7 @@ private struct PlayerBar: View {
             .buttonStyle(PressStyle())
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .top) { Perforation().padding(.horizontal, 20).offset(y: -1) }
+            .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 20).offset(y: -1) }
             .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
         }
         .foregroundStyle(ink)

@@ -5,7 +5,7 @@ import SwiftUI
 /// The library, downloads and account. Everything needed offline lives in one folder per tour.
 @Observable
 final class Store {
-    private(set) var library: [Listing] = [] { didSet { TicketColor.give(to: library.map(\.id)) } }
+    private(set) var library: [Listing] = [] { didSet { giveColors() } }
     private(set) var tours: [String: Tour] = [:]
     /// Downloaded tours and the revision on this phone.
     private(set) var downloaded: [String: Int] = [:]
@@ -49,6 +49,7 @@ final class Store {
     /// Asked to sync while one was running, so one more round is due.
     private var syncAgain = false
     private var lastCheck = Date.distantPast
+    /// The pages open over the library: tours by id, and `AllTours.path` and `CityPage.door`.
     var path: [String] = []
     /// The library has had its first refresh, so the launch animation can finish.
     var isLoaded = false
@@ -77,13 +78,13 @@ final class Store {
         try? folder.setResourceValues(values)
 
         library = read([Listing].self, root.appending(path: "library.json")) ?? []
-        TicketColor.give(to: library.map(\.id)) // setting it here doesn't
         user = UserDefaults.standard.data(forKey: "user").flatMap { try? JSONDecoder().decode(User.self, from: $0) }
         for listing in library {
             restore(listing.id)
         }
         // Tours inside those, which the library doesn't list.
         for listing in library { for id in inside(listing.id) { restore(id) } }
+        giveColors()
         #if DEBUG
         if ProcessInfo.processInfo.environment["TG_OFFLINE"] != nil { isOnline = false; return }
         #endif
@@ -184,6 +185,11 @@ final class Store {
 
     // MARK: Library
 
+    /// Once a tour is here, as its maker's colour comes with it.
+    private func giveColors() {
+        TicketColor.give(to: library.compactMap { tours[$0.id] }.map { ($0.id, $0.accentColor) })
+    }
+
     /// The library without tours that are already inside another one here.
     var shelf: [Listing] {
         let ids = Set(library.map(\.id))
@@ -237,6 +243,7 @@ final class Store {
     private func keep(_ tour: Tour) throws {
         try write(tour, folderURL(tour.id).appending(path: "tour.json"))
         tours[tour.id] = tour
+        giveColors()
         if let i = library.firstIndex(where: { $0.id == tour.id }) {
             var listing = tour.listing
             listing.partOf = library[i].partOf

@@ -90,7 +90,6 @@ private struct SignInView: View {
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
             AppleSignInButton(failure: $failure)
-            DownloadSetting().padding(.top, 10)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

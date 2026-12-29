@@ -2,56 +2,60 @@ import MapKit
 import MapLibre
 import SwiftUI
 
-/// The map without a connection: the tour's saved OpenStreetMap tiles, drawn by MapLibre in the manner of
-/// Apple's own map, with buildings that stand up when the map is tilted.
-struct OfflineMap: UIViewRepresentable {
+/// The streets around a tour in its ticket's colours, drawn by MapLibre from OpenStreetMap tiles, with
+/// buildings that stand up when the map is tilted. Apple's map can't be recoloured, or saved for offline use.
+struct StreetMap: UIViewRepresentable {
     let stops: [Stop]
-    let basemap: Basemap
-    let interactive: Bool
-    let accent: UIColor
+    /// The tour's saved streets, for when there's no connection. Nil for the whole world, live.
+    let basemap: Basemap?
+    let color: TicketColor
     var showsUser = false
     var tracking: Binding<MKUserTrackingMode> = .constant(.none)
     var pitched: Binding<Bool> = .constant(false)
     @Binding var selection: String?
     @Environment(\.colorScheme) private var colorScheme
 
+    private var style: URL { StreetStyle.url(for: basemap, color: color, dark: colorScheme == .dark) }
+
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> MLNMapView {
-        let map = MLNMapView(frame: .zero, styleURL: OfflineStyle.url(for: basemap, dark: colorScheme == .dark))
+        let map = FramedMap(frame: .zero, styleURL: style)
         map.delegate = context.coordinator
         map.logoView.isHidden = true
         map.attributionButton.isHidden = true // credited below, as the licence asks, without the button
-        map.compassView.compassVisibility = interactive ? .adaptive : .hidden
-        map.isUserInteractionEnabled = interactive
-        map.minimumZoomLevel = Double(basemap.zoom) // the saved tiles hold nothing for farther out
+        map.compassView.compassVisibility = .adaptive
+        map.minimumZoomLevel = basemap.map { Double($0.zoom) } ?? 2 // saved tiles hold nothing for farther out
         map.maximumZoomLevel = 19.5
-        map.isPitchEnabled = interactive
-        map.allowsRotating = interactive
 
         let credit = UILabel()
         credit.text = Basemap.attribution
         credit.font = .systemFont(ofSize: 10)
-        credit.textColor = .secondaryLabel
+        let (light, dark) = (UIColor(StreetStyle.Palette(color, dark: false).text), UIColor(StreetStyle.Palette(color, dark: true).text))
+        credit.textColor = UIColor { ($0.userInterfaceStyle == .dark ? dark : light).withAlphaComponent(0.7) }
         credit.translatesAutoresizingMaskIntoConstraints = false
         map.addSubview(credit)
         NSLayoutConstraint.activate([credit.trailingAnchor.constraint(equalTo: map.trailingAnchor, constant: -12),
                                      credit.bottomAnchor.constraint(equalTo: map.safeAreaLayoutGuide.bottomAnchor, constant: -6)])
 
         context.coordinator.show(stops, on: map)
+        map.onFirstLayout = { [weak map, c = context.coordinator] in if let map { c.frame(on: map) } }
         return map
     }
 
     func updateUIView(_ map: MLNMapView, context: Context) {
         let c = context.coordinator
         c.parent = self
+        if map.styleURL != style { map.styleURL = style }
         if c.stops != stops { c.show(stops, on: map) }
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
         let mode: MLNUserTrackingMode = switch tracking.wrappedValue { case .follow: .follow; case .followWithHeading: .followWithHeading; default: .none }
         if map.userTrackingMode != mode { map.setUserTrackingMode(mode, animated: true, completionHandler: nil) }
         if (map.camera.pitch > 5) != pitched.wrappedValue {
             let camera = map.camera
+            let distance = camera.viewingDistance
             camera.pitch = pitched.wrappedValue ? 55 : 0
+            camera.viewingDistance = distance // or tilting zooms out
             map.setCamera(camera, animated: true)
         }
         // A stop chosen by swiping the cards rather than by tapping its pin.
@@ -65,17 +69,22 @@ struct OfflineMap: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, MLNMapViewDelegate {
-        var parent: OfflineMap
+        var parent: StreetMap
         private(set) var stops: [Stop] = []
 
-        init(_ parent: OfflineMap) { self.parent = parent }
+        init(_ parent: StreetMap) { self.parent = parent }
 
         func show(_ stops: [Stop], on map: MLNMapView) {
             self.stops = stops
             if let old = map.annotations { map.removeAnnotations(old.filter { $0 is Pin }) }
             let pins = stops.enumerated().map { Pin(stop: $1, number: $0 + 1) }
             map.addAnnotations(pins)
-            guard let first = pins.first else { return }
+            frame(on: map)
+        }
+
+        func frame(on map: MLNMapView) {
+            let pins = (map.annotations ?? []).compactMap { $0 as? Pin }
+            guard !map.bounds.isEmpty, let first = pins.first else { return }
             // Frame the stops, but never closer than about 300 m across.
             var south = first.coordinate.latitude, north = south, west = first.coordinate.longitude, east = west
             for pin in pins {
@@ -86,18 +95,19 @@ struct OfflineMap: UIViewRepresentable {
             let (midLat, midLng) = ((south + north) / 2, (west + east) / 2)
             south = min(south, midLat - least); north = max(north, midLat + least)
             west = min(west, midLng - wide); east = max(east, midLng + wide)
-            let edge: CGFloat = parent.interactive ? 60 : 36
+            // The buttons run down the side on an iPhone Duo.
+            let edge = 60.0, sides = map.safeAreaInsets
             map.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: .init(latitude: south, longitude: west), ne: .init(latitude: north, longitude: east)),
-                                           edgePadding: .init(top: edge + 10, left: edge, bottom: edge, right: edge), animated: false, completionHandler: nil)
+                                           edgePadding: .init(top: edge + 10, left: edge + sides.left, bottom: edge, right: edge + sides.right), animated: false, completionHandler: nil)
         }
 
         func mapView(_ map: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
             guard let pin = annotation as? Pin else { return nil }
-            return PinView(pin: pin, accent: parent.accent)
+            return PinView(pin: pin, color: parent.color)
         }
 
         func mapView(_ map: MLNMapView, didSelect annotation: MLNAnnotation) {
-            if let pin = annotation as? Pin, parent.interactive { parent.selection = pin.id }
+            if let pin = annotation as? Pin { parent.selection = pin.id }
         }
 
         func mapView(_ map: MLNMapView, didDeselect annotation: MLNAnnotation) {
@@ -119,6 +129,18 @@ struct OfflineMap: UIViewRepresentable {
     }
 }
 
+/// Says when it first has a size, as stops can't be framed before then.
+private final class FramedMap: MLNMapView {
+    var onFirstLayout: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !bounds.isEmpty, window != nil, let framed = onFirstLayout else { return }
+        onFirstLayout = nil
+        framed()
+    }
+}
+
 private final class Pin: NSObject, MLNAnnotation {
     let id: String
     let number: Int
@@ -132,22 +154,25 @@ private final class Pin: NSObject, MLNAnnotation {
     }
 }
 
-/// A stop's number in a circle of the tour's colour, like the pins on a tour's own map image.
+/// A stop's number in a circle, as on the ticket: white for the one chosen.
 private final class PinView: MLNAnnotationView {
-    init(pin: Pin, accent: UIColor) {
+    private let badge: UILabel
+    private let color: TicketColor
+
+    init(pin: Pin, color: TicketColor) {
+        self.color = color
+        badge = UILabel(frame: CGRect(x: 0, y: 0, width: 34, height: 34))
         super.init(reuseIdentifier: nil)
-        frame = CGRect(x: 0, y: 0, width: 34, height: 34)
-        let badge = UILabel(frame: bounds)
+        frame = badge.frame
         badge.text = "\(pin.number)"
         badge.textAlignment = .center
         badge.font = .systemFont(ofSize: 16, weight: .heavy)
-        badge.textColor = .white
-        badge.backgroundColor = accent
         badge.layer.cornerRadius = 17
-        badge.layer.borderColor = UIColor.white.cgColor
+        badge.layer.borderColor = UIColor(color.line).cgColor
         badge.layer.borderWidth = 2.5
         badge.clipsToBounds = true
         addSubview(badge)
+        paint(chosen: false)
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.35
         layer.shadowRadius = 3
@@ -161,41 +186,68 @@ private final class PinView: MLNAnnotationView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private func paint(chosen: Bool) {
+        badge.backgroundColor = UIColor(chosen ? .white : color.paper)
+        badge.textColor = UIColor(chosen ? color.numeral : color.line)
+    }
+
     override func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)
         UIView.animate(withDuration: animated ? 0.25 : 0) { self.transform = selected ? CGAffineTransform(scaleX: 1.3, y: 1.3) : .identity }
+        paint(chosen: selected)
         layer.zPosition = selected ? 1 : 0
         accessibilityTraits = selected ? [.button, .selected] : .button
     }
 }
 
-/// A MapLibre style for the OpenMapTiles schema that OpenFreeMap serves, set to look like Apple's map:
-/// soft ground, roads with fine edges that widen as you zoom in, pale arterial roads, white plazas,
+/// A MapLibre style for the OpenMapTiles schema that OpenFreeMap serves, in the shades of a ticket:
+/// roads with fine edges that widen as you zoom in, arterial roads that stand out, pale plazas,
 /// buildings that rise in 3D, and names that follow their streets.
-nonisolated enum OfflineStyle {
-    private struct Palette {
-        let ground, park, plaza, water, building, path, rail, road, roadEdge, major, majorEdge: String
-        let roadText, waterText, parkText, areaText: String
-        static let light = Palette(ground: "#F6F4EF", park: "#CDEBBF", plaza: "#FBFAF7", water: "#9FD3F4", building: "#ECE9E3",
-                                   path: "#E3DED5", rail: "#BDB8B0", road: "#FFFFFF", roadEdge: "#DDD8CF", major: "#FFEDB0", majorEdge: "#E6CB82",
-                                   roadText: "#5B5B60", waterText: "#2F79B3", parkText: "#3B7A39", areaText: "#8E8E93")
-        static let dark = Palette(ground: "#1F2023", park: "#1F3324", plaza: "#28292D", water: "#173049", building: "#2E2F34",
-                                  path: "#38393E", rail: "#4E4F55", road: "#46474C", roadEdge: "#2A2B2F", major: "#5D5848", majorEdge: "#2E2D2A",
-                                  roadText: "#C9C9CE", waterText: "#76AEDD", parkText: "#86BF84", areaText: "#8E8E93")
+nonisolated enum StreetStyle {
+    struct Palette {
+        let ground, park, plaza, water, building, path, rail, road, roadEdge, major, majorEdge, text, waterText, parkText, faint: RGB
+
+        init(_ c: TicketColor, dark: Bool) {
+            if dark {
+                let night = RGB(hex: "#0f0d0c")!
+                func shade(_ amount: Double) -> RGB { c.paper.mixed(with: night, amount) }
+                ground = shade(0.84); park = shade(0.7); water = shade(0.5); building = shade(0.77)
+                road = shade(0.58).mixed(with: .white, 0.06); roadEdge = shade(0.9); plaza = shade(0.79); path = shade(0.62); rail = shade(0.55)
+                major = shade(0.4).mixed(with: .white, 0.1); majorEdge = shade(0.9)
+                text = c.paper.mixed(with: .white, 0.8); waterText = text; parkText = text; faint = c.paper.mixed(with: .white, 0.5)
+            } else {
+                let ink = RGB(hex: "#120806")!
+                func tint(_ amount: Double) -> RGB { c.paper.mixed(with: .white, amount) }
+                ground = tint(0.8); park = tint(0.6); water = tint(0.35); building = tint(0.7)
+                road = tint(0.98); roadEdge = tint(0.66); plaza = tint(0.88); path = tint(0.93); rail = tint(0.45)
+                major = .white; majorEdge = tint(0.45)
+                text = c.paper.mixed(with: ink, 0.84); waterText = text; parkText = text; faint = c.paper.mixed(with: ink, 0.6)
+            }
+        }
     }
 
-    /// Writes the style for a tour's saved tiles and returns where it is.
-    static func url(for basemap: Basemap, dark: Bool) -> URL {
-        let file = URL.cachesDirectory.appending(path: "OfflineStyles/\(basemap.folder.lastPathComponent)-\(dark ? "dark" : "light").json")
+    @MainActor private static var written: Set<URL> = []
+
+    /// Where the style for a tour's saved tiles, or live ones, is. Written the first time it's needed since launch.
+    @MainActor static func url(for basemap: Basemap?, color: TicketColor, dark: Bool) -> URL {
+        let file = URL.cachesDirectory.appending(path: "MapStyles/\(basemap?.folder.lastPathComponent ?? "live")-\(color.paper.hex.dropFirst())-\(dark ? "dark" : "light").json")
+        guard !written.contains(file) || !FileManager.default.fileExists(atPath: file.path) else { return file }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONSerialization.data(withJSONObject: style(for: basemap, dark: dark)) { try? data.write(to: file, options: .atomic) }
+        if let data = try? JSONSerialization.data(withJSONObject: style(for: basemap, color: color, dark: dark)), (try? data.write(to: file, options: .atomic)) != nil { written.insert(file) }
         return file
     }
 
-    static func style(for basemap: Basemap, dark: Bool) -> [String: Any] {
-        let p = dark ? Palette.dark : .light
-        let tiles = basemap.folder.appending(path: "map-").absoluteString + "{z}-{x}-{y}.pbf"
-        let glyphs = (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "Glyphs").absoluteString + "/{fontstack}/{range}.pbf"
+    static func style(for basemap: Basemap?, color: TicketColor, dark: Bool) -> [String: Any] {
+        let p = Palette(color, dark: dark)
+        let source: [String: Any], glyphs: String
+        if let basemap {
+            source = ["type": "vector", "tiles": [basemap.folder.appending(path: "map-").absoluteString + "{z}-{x}-{y}.pbf"],
+                      "minzoom": basemap.zoom, "maxzoom": basemap.zoom, "attribution": Basemap.attribution]
+            glyphs = (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "Glyphs").absoluteString + "/{fontstack}/{range}.pbf"
+        } else {
+            source = ["type": "vector", "url": "https://tiles.openfreemap.org/planet"]
+            glyphs = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
+        }
 
         /// Widths in points at each zoom, doubling with every step in, as things on the ground do.
         func widths(_ stops: [(Double, Double)]) -> [Any] { ["interpolate", ["exponential", 2], ["zoom"]] + stops.flatMap { [$0.0, $0.1] } }
@@ -218,53 +270,56 @@ nonisolated enum OfflineStyle {
             ("major", ["motorway", "trunk", "primary"], [(12, 1.8), (14, 3.6), (16, 12), (18, 46)], true),
         ]
         var layers: [[String: Any]] = [
-            layer("ground", "background", nil, paint: ["background-color": p.ground]),
-            layer("park", "fill", "landcover", filter: classes(["grass", "wood"]), paint: ["fill-color": p.park]),
-            layer("park-use", "fill", "landuse", filter: classes(["pitch", "playground", "cemetery", "park", "garden"]), paint: ["fill-color": p.park]),
+            layer("ground", "background", nil, paint: ["background-color": p.ground.hex]),
+            layer("park", "fill", "landcover", filter: classes(["grass", "wood"]), paint: ["fill-color": p.park.hex]),
+            layer("park-use", "fill", "landuse", filter: classes(["pitch", "playground", "cemetery", "park", "garden"]), paint: ["fill-color": p.park.hex]),
             layer("plaza", "fill", "transportation", filter: ["all", ["==", ["geometry-type"], "Polygon"],
                                                               ["any", ["match", ["get", "subclass"], ["pedestrian", "footway"], true, false], classes(["bridge", "pier"])]],
-                  paint: ["fill-color": p.plaza]),
-            layer("water", "fill", "water", paint: ["fill-color": p.water]),
+                  paint: ["fill-color": p.plaza.hex]),
+            layer("water", "fill", "water", paint: ["fill-color": p.water.hex]),
             layer("path", "line", "transportation", filter: ["all", ["==", ["geometry-type"], "LineString"], classes(["path"]), notTunnel,
                                                              ["!", ["match", ["get", "subclass"], ["corridor", "platform"], true, false]]],
-                  paint: ["line-color": p.path, "line-width": widths([(14, 0.6), (16, 1.6), (18, 5)])], layout: ["line-cap": "round", "line-join": "round"]),
+                  paint: ["line-color": p.path.hex, "line-width": widths([(14, 0.6), (16, 1.6), (18, 5)])], layout: ["line-cap": "round", "line-join": "round"]),
             layer("rail", "line", "transportation", filter: ["all", classes(["rail"]), notTunnel],
-                  paint: ["line-color": p.rail, "line-width": widths([(14, 1), (18, 3)]), "line-dasharray": [2, 2]]),
+                  paint: ["line-color": p.rail.hex, "line-width": widths([(14, 1), (18, 3)]), "line-dasharray": [2, 2]]),
         ]
         // Every edge first, then every road on top, so roads meet cleanly where they cross.
         for road in roads {
             layers.append(layer("\(road.name)-edge", "line", "transportation", filter: ["all", ["==", ["geometry-type"], "LineString"], classes(road.classes), notTunnel],
-                                paint: ["line-color": road.arterial ? p.majorEdge : p.roadEdge, "line-width": widths(road.widths.map { ($0.0, $0.1 + max(1.2, $0.1 * 0.12) * 2) })],
+                                paint: ["line-color": (road.arterial ? p.majorEdge : p.roadEdge).hex, "line-width": widths(road.widths.map { ($0.0, $0.1 + max(1.2, $0.1 * 0.12) * 2) })],
                                 layout: ["line-cap": "round", "line-join": "round"]))
         }
         for road in roads {
             layers.append(layer(road.name, "line", "transportation", filter: ["all", ["==", ["geometry-type"], "LineString"], classes(road.classes), notTunnel],
-                                paint: ["line-color": road.arterial ? p.major : p.road, "line-width": widths(road.widths)],
+                                paint: ["line-color": (road.arterial ? p.major : p.road).hex, "line-width": widths(road.widths)],
                                 layout: ["line-cap": "round", "line-join": "round"]))
         }
         layers += [
             // Buildings stand up when the map is tilted, and look like flat footprints when it isn't.
             layer("building", "fill-extrusion", "building", minzoom: 13, paint: [
-                "fill-extrusion-color": p.building,
+                "fill-extrusion-color": p.building.hex,
                 "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
                 "fill-extrusion-opacity": 0.92,
                 "fill-extrusion-vertical-gradient": true,
             ]),
             layer("area-name", "symbol", "place", filter: classes(["neighbourhood", "quarter", "suburb"]), paint: [
-                "text-color": p.areaText, "text-halo-color": p.ground, "text-halo-width": 1.5,
+                "text-color": p.faint.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.5,
             ], layout: [
                 "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-transform": "uppercase", "text-letter-spacing": 0.12,
                 "text-max-width": 8,
             ]),
+            layer("place-name", "symbol", "place", filter: classes(["city", "town", "village"]), paint: [
+                "text-color": p.text.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.5,
+            ], layout: ["text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 14, "text-max-width": 8, "symbol-sort-key": ["get", "rank"]]),
             layer("water-name", "symbol", "water_name", paint: [
-                "text-color": p.waterText, "text-halo-color": p.ground, "text-halo-width": 1.2,
+                "text-color": p.waterText.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.2,
             ], layout: ["text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12, "text-max-width": 8]),
             layer("park-name", "symbol", "park", minzoom: 14, paint: [
-                "text-color": p.parkText, "text-halo-color": p.ground, "text-halo-width": 1.2,
+                "text-color": p.parkText.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.2,
             ], layout: ["text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-max-width": 8]),
             layer("road-name", "symbol", "transportation_name", filter: ["!", ["match", ["get", "subclass"], ["corridor", "platform"], true, false]], minzoom: 14, paint: [
-                "text-color": p.roadText, "text-halo-color": p.ground, "text-halo-width": 1.5,
+                "text-color": p.text.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.5,
             ], layout: [
                 "text-field": ["get", "name"],
                 "text-font": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], ["literal", ["Noto Sans Bold"]], ["literal", ["Noto Sans Regular"]]],
@@ -272,15 +327,16 @@ nonisolated enum OfflineStyle {
                 "symbol-placement": "line", "text-rotation-alignment": "map", "text-pitch-alignment": "viewport",
                 "symbol-sort-key": ["match", ["get", "class"], ["motorway", "trunk", "primary"], 0, ["secondary", "tertiary"], 1, 2],
             ]),
+            // Stations and sights, to find your way by.
+            layer("sight-name", "symbol", "poi", filter: ["any", classes(["railway", "museum", "attraction", "castle", "art_gallery"])], minzoom: 15, paint: [
+                "text-color": p.faint.hex, "text-halo-color": p.ground.hex, "text-halo-width": 1.2,
+            ], layout: ["text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-max-width": 8, "symbol-sort-key": ["get", "rank"]]),
         ]
         return [
             "version": 8,
             "glyphs": glyphs,
             "light": ["anchor": "viewport", "color": "#FFFFFF", "intensity": dark ? 0.25 : 0.35, "position": [1.2, 210, 40]],
-            "sources": ["map": [
-                "type": "vector", "tiles": [tiles], "minzoom": basemap.zoom, "maxzoom": basemap.zoom,
-                "attribution": Basemap.attribution,
-            ] as [String: Any]],
+            "sources": ["map": source],
             "layers": layers,
         ]
     }
