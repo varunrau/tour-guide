@@ -13,7 +13,7 @@ struct ClaimView: View {
         NavigationStack {
             VStack(spacing: 16) {
                 Spacer()
-                Image(systemName: "building.columns").font(.system(size: 54)).foregroundStyle(.tint)
+                TicketFan(symbol: "building.columns.fill").padding(.bottom, 14)
                 if let invite {
                     Text("A tour for \(invite.place.isEmpty ? invite.title : invite.place)").font(.heading(.title)).multilineTextAlignment(.center)
                     if invite.accepted {
@@ -23,11 +23,11 @@ struct ClaimView: View {
                             .foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     Spacer()
-                    Button("Preview the Tour") { dismiss(); store.path = [invite.tourId] }
+                    Button("Preview the Tour") { dismiss(); store.path = [invite.tourId] }.fontWeight(.semibold).frame(minHeight: 44)
                     if !invite.accepted {
                         if store.isSignedIn {
-                            Button { accept(invite) } label: { Text("Accept").frame(maxWidth: .infinity) }
-                                .buttonStyle(.glassProminent).controlSize(.large).disabled(working)
+                            Button { accept(invite) } label: { Text("Accept") }
+                                .buttonStyle(TicketButtonStyle()).disabled(working)
                         } else {
                             Text("Sign in to accept it.").font(.footnote).foregroundStyle(.secondary)
                             AppleSignInButton(failure: $failure)
@@ -41,6 +41,8 @@ struct ClaimView: View {
                 }
             }
             .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.paper)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
         .task {

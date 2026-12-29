@@ -50,8 +50,10 @@ struct AccountView: View {
                 Button("Delete Account", role: .destructive) { confirmingDelete = true }
             } footer: {
                 Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.")
+                Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).")
             }
         }
+        .onPaper()
         .task { await loadKeys() }
         .task { if let summary = try? await store.api.partner() { sells = summary.selling == true && !summary.tours.isEmpty } }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -82,7 +84,7 @@ private struct SignInView: View {
     var body: some View {
         VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "headphones").font(.system(size: 54)).foregroundStyle(.tint)
+            TicketFan(symbol: "headphones").padding(.bottom, 18)
             Text("Make your own tours").font(.heading(.title))
             Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -91,6 +93,8 @@ private struct SignInView: View {
             DownloadSetting().padding(.top, 10)
         }
         .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.paper)
     }
 }
 
@@ -176,6 +180,7 @@ struct ConnectView: View {
                 }
                 Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.") }
             }
+            .onPaper()
             .navigationTitle("Connect an Agent")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }

@@ -251,4 +251,61 @@ struct TourGuideTests {
         #expect((1...16).contains(Basemap.tiles(for: [stop(51.5, -0.14), stop(40.7, -74)]).count))
         #expect((1...16).contains(Basemap.tiles(for: [stop(90, 180), stop(-90, -180)]).count))
     }
+
+    // MARK: Tickets
+
+    @Test func walksAlongStreets() {
+        // An L of two streets that meet partway along one of them, and stops just off their ends.
+        let lines = [(points: [CGPoint(x: 0, y: 0), CGPoint(x: 200, y: 0)], cost: 1.0), (points: [CGPoint(x: 100, y: 0.4), CGPoint(x: 100, y: 100)], cost: 1.0)]
+        let legs = StreetGraph.legs(through: [CGPoint(x: 0, y: 3), CGPoint(x: 103, y: 100), CGPoint(x: 100, y: 400)], on: lines, metersPerPoint: 2)
+        #expect(legs.count == 2)
+        #expect(legs[0].contains { hypot($0.x - 100, $0.y) < 1 }, "It should turn the corner rather than cut across")
+        #expect(legs[1] == [CGPoint(x: 103, y: 100), CGPoint(x: 100, y: 400)], "Nothing leads there, so it goes straight")
+    }
+
+    @Test func readsVectorTiles() {
+        func field(_ n: UInt8, _ body: [UInt8]) -> [UInt8] { [n << 3 | 2, UInt8(body.count)] + body }
+        // A line from 1,1 right 10 and down 5, tagged class=path.
+        let feature = field(2, [0, 0]) + [3 << 3, 2] + field(4, [9, 2, 2, 18, 20, 0, 0, 10])
+        let layer = field(1, Array("transportation".utf8)) + field(2, feature) + field(3, Array("class".utf8)) + field(4, field(1, Array("path".utf8))) + [5 << 3, 100]
+        let tile = Data(field(3, layer))
+        var found = 0
+        VectorTile.read(tile, layers: ["transportation"]) { layer, extent, feature in
+            found += 1
+            #expect(layer == "transportation" && extent == 100 && !feature.isArea && feature["class"] == "path")
+            #expect(feature.lines == [[CGPoint(x: 1, y: 1), CGPoint(x: 11, y: 1), CGPoint(x: 11, y: 6)]])
+        }
+        #expect(found == 1)
+        for length in 0..<tile.count { VectorTile.read(tile.prefix(length), layers: ["transportation"]) { _, _, _ in } } // cut short, it mustn't crash
+    }
+
+    @Test func framesAnyWalk() throws {
+        func map(_ places: [(Double, Double)]) throws -> PosterMap {
+            let stops = places.enumerated().map { "{\"id\":\"\($0)\",\"title\":\"\",\"text\":\"\",\"directions\":\"\",\"lat\":\($1.0),\"lng\":\($1.1),\"media\":[]}" }.joined(separator: ",")
+            let decoded = try JSONDecoder.api.decode([Stop].self, from: Data("[\(stops)]".utf8))
+            let frame = try #require(PosterMap.Frame(decoded))
+            #expect(!frame.tiles.isEmpty && frame.tiles.count <= 16)
+            return PosterMap(stops: decoded, frame: frame) { _ in nil }
+        }
+        // One spot, a short walk, a long thin one, a road trip.
+        for places in [[(51.5, -0.1)], [(51.5, -0.1), (51.503, -0.11)], [(41.89, 12.48), (41.89, 12.6)], [(64.1, -21.9), (63.4, -19.0), (64.0, -16.2)]] {
+            let map = try map(places)
+            #expect(map.legs.count == places.count - 1)
+            for size in [CGSize(width: 322, height: 430), CGSize(width: 38, height: 46), CGSize(width: 118, height: 108), CGSize(width: 700, height: 440), CGSize(width: 250, height: 520)] {
+                let crop = map.crop(for: size)
+                #expect(abs(crop.width / crop.height - size.width / size.height) < 0.01)
+                #expect(PosterMap.bounds.insetBy(dx: -0.01, dy: -0.01).contains(crop))
+                #expect(map.stops.allSatisfy(crop.contains), "\(places) in \(size)")
+            }
+        }
+    }
+
+    @Test func ticketsAreReadable() throws {
+        func contrast(_ a: RGB, _ b: RGB) -> Double { (max(a.luminance, b.luminance) + 0.05) / (min(a.luminance, b.luminance) + 0.05) }
+        for color in TicketColor.all + [.plain] { #expect(contrast(color.paper, color.ink) >= 4.2, "\(color.paper)") }
+        for hex in ["#000000", "#ffffff", "#808080", "#0b6fa4", "#b3261e", "#7a3e9d", "#00ff00", "#ffff00", "#ff00ff"] {
+            let color = TicketColor(try #require(RGB(hex: hex)))
+            #expect(contrast(color.paper, color.ink) >= 4, "\(hex)")
+        }
+    }
 }

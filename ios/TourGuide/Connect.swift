@@ -128,7 +128,7 @@ struct ConnectFlow: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    AgentStrip().frame(height: 132).clipShape(.rect(cornerRadius: 22))
+                    AgentStrip(grid: .paper).frame(height: 150).background(Color.ink).clipShape(TicketShape(corner: 22, stub: 0))
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Connect your agent").font(.heading(.largeTitle))
                         Text("Your agent researches a place and writes the tour, with photos and a map, straight into your library. It uses your own Claude or ChatGPT account.")
@@ -152,14 +152,14 @@ struct ConnectFlow: View {
                             if agent != Agent.allCases.last { Divider().padding(.leading, 74) }
                         }
                     }
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+                    .background(Color.panel, in: .rect(cornerRadius: 22))
                     Label("Each agent signs in with a code from this phone. Turn any of them off in Account.", systemImage: "lock.fill")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color.paper)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
             .navigationDestination(for: Agent.self) { AgentSteps(agent: $0) { dismiss() } }
@@ -176,49 +176,25 @@ struct ConnectFlow: View {
 
 /// The agents' icons in a row over a faint grid, the biggest in the middle.
 struct AgentStrip: View {
+    /// What the grid behind them is ruled in.
+    var grid = Color.ink
     private let order: [Agent] = [.codex, .chatGPT, .claude, .claudeCode, .other]
     var body: some View {
         ZStack {
             Canvas { context, size in
-                var grid = Path()
-                for x in stride(from: 0, through: size.width, by: 30) { grid.move(to: CGPoint(x: x, y: 0)); grid.addLine(to: CGPoint(x: x, y: size.height)) }
-                for y in stride(from: 0, through: size.height, by: 30) { grid.move(to: CGPoint(x: 0, y: y)); grid.addLine(to: CGPoint(x: size.width, y: y)) }
-                context.stroke(grid, with: .color(.secondary.opacity(0.18)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                var ruled = Path()
+                for x in stride(from: 0, through: size.width, by: 30) { ruled.move(to: CGPoint(x: x, y: 0)); ruled.addLine(to: CGPoint(x: x, y: size.height)) }
+                for y in stride(from: 0, through: size.height, by: 30) { ruled.move(to: CGPoint(x: 0, y: y)); ruled.addLine(to: CGPoint(x: size.width, y: y)) }
+                context.stroke(ruled, with: .color(grid.opacity(0.16)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 9) {
                 ForEach(order) { agent in
-                    AgentBadge(agent: agent, size: agent == .claude ? 76 : 58)
+                    AgentBadge(agent: agent, size: agent == .claude ? 68 : 48)
                         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
                 }
             }
         }
-        .background(Color.accentColor.opacity(0.08))
         .accessibilityHidden(true)
-    }
-}
-
-/// On the home screen until an agent is connected: what agents do, and the way in.
-struct AgentCallout: View {
-    let setUp: () -> Void
-    let later: () -> Void
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            AgentStrip().frame(height: 120)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Connect agents with Tour Guide").font(.headline)
-                Text("Agents can research a place, write the tour with photos and a map, and translate it, straight into your library.")
-                    .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Button("Set Up Agents", action: setUp).buttonStyle(.bordered).buttonBorderShape(.capsule).fontWeight(.semibold)
-                    Button("Maybe Later", action: later).buttonStyle(.borderless).foregroundStyle(.secondary)
-                }
-                .padding(.top, 6)
-            }
-            .padding(16)
-        }
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(.rect(cornerRadius: 22))
-        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Color(.separator).opacity(0.5)) }
     }
 }
 
@@ -272,7 +248,7 @@ struct AgentBadge: View {
             .font(.system(size: size * 0.42, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(agent.tint.gradient, in: .rect(cornerRadius: size * 0.3))
+            .background(agent.tint, in: .rect(cornerRadius: size * 0.3))
     }
 }
 
@@ -302,7 +278,7 @@ private struct AgentSteps: View {
             if let connected { Connected(agent: agent, name: connected, done: done).transition(.opacity) } else { steps.transition(.opacity) }
         }
         .animation(.smooth(duration: 0.5), value: connected)
-        .background(Color(.systemGroupedBackground))
+        .background(Color.paper)
         .task { await watch() }
         .sensoryFeedback(.success, trigger: connected)
         .sheet(item: $newKey) { ConnectView(key: $0) }
@@ -328,7 +304,7 @@ private struct AgentSteps: View {
                         .font(.footnote).foregroundStyle(failure == nil ? .secondary : Color.red)
                 }
                 .padding(16)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+                .background(Color.panel, in: .rect(cornerRadius: 22))
                 if agent.link != nil || agent.copies != nil {
                     Button(agent.link == nil ? "Copy Again" : "Open \(agent.called) Again", systemImage: agent.link == nil ? "doc.on.doc" : "arrow.up.forward.app") {
                         if let text = agent.copies { UIPasteboard.general.string = text }
@@ -413,7 +389,7 @@ private struct CodeTiles: View {
                 .font(.system(size: 30, weight: .bold, design: .monospaced))
                 .frame(maxWidth: 46).frame(height: 58)
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12))
+                .background(Color.panel, in: .rect(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1.5) }
                 .redacted(reason: code == nil ? .placeholder : [])
                 if i == 2 { Spacer().frame(width: 10) }
@@ -485,7 +461,7 @@ private struct Connected: View {
                                     .font(.footnote.weight(.bold)).foregroundStyle(copied == ask ? Color.green : Color(.tertiaryLabel))
                             }
                             .padding(16)
-                            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                            .background(Color.panel, in: .rect(cornerRadius: 18))
                         }
                         .buttonStyle(PressStyle())
                         .opacity(shown ? 1 : 0)
@@ -539,7 +515,7 @@ struct AskAgent: View {
                     .font(.title3)
                     .lineLimit(1...3)
                     .padding(16)
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
+                    .background(Color.panel, in: .rect(cornerRadius: 18))
                     .focused($focused)
                     .submitLabel(.go)
                     .onSubmit(ask)
@@ -548,7 +524,7 @@ struct AskAgent: View {
                           systemImage: agent.chat("") == nil ? (copied ? "checkmark" : "doc.on.doc") : "arrow.up.forward.app.fill")
                         .font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(agent.tint.gradient, in: .capsule)
+                        .background(agent.tint, in: .capsule)
                         .opacity(place.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
                 }
                 .buttonStyle(PressStyle())
@@ -562,7 +538,7 @@ struct AskAgent: View {
                 Spacer()
             }
             .padding(20)
-            .background(Color(.systemGroupedBackground))
+            .background(Color.paper)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
             .onAppear { focused = true }
         }

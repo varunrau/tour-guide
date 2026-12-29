@@ -5,7 +5,7 @@ import SwiftUI
 /// The library, downloads and account. Everything needed offline lives in one folder per tour.
 @Observable
 final class Store {
-    private(set) var library: [Listing] = []
+    private(set) var library: [Listing] = [] { didSet { TicketColor.give(to: library.map(\.id)) } }
     private(set) var tours: [String: Tour] = [:]
     /// Downloaded tours and the revision on this phone.
     private(set) var downloaded: [String: Int] = [:]
@@ -42,7 +42,7 @@ final class Store {
             if cellularDownloads { Task { await sync() } }
         }
     }
-    private var canDownload: Bool { mayDownload && (cellularDownloads || !onCellular) }
+    var canDownload: Bool { mayDownload && (cellularDownloads || !onCellular) }
     /// How many stop screens are open. Updates wait, so a tour never changes while it's being followed.
     private var touring = 0
     private var isUpdating = false
@@ -77,6 +77,7 @@ final class Store {
         try? folder.setResourceValues(values)
 
         library = read([Listing].self, root.appending(path: "library.json")) ?? []
+        TicketColor.give(to: library.map(\.id)) // setting it here doesn't
         user = UserDefaults.standard.data(forKey: "user").flatMap { try? JSONDecoder().decode(User.self, from: $0) }
         for listing in library {
             restore(listing.id)
@@ -119,7 +120,7 @@ final class Store {
 
     // MARK: Files
 
-    private func folderURL(_ id: String) -> URL { root.appending(path: id) }
+    func folderURL(_ id: String) -> URL { root.appending(path: id) }
 
     private func read<T: Decodable>(_ type: T.Type, _ url: URL) -> T? {
         (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.api.decode(type, from: $0) }

@@ -5,6 +5,7 @@ import SwiftUI
 struct BuyTourButton: View {
     @Environment(Store.self) private var store
     let tour: Tour
+    let color: TicketColor
     @State private var product: Product?
     @State private var working = false
     @State private var failure: String?
@@ -17,11 +18,8 @@ struct BuyTourButton: View {
                 Group {
                     if working { ProgressView() } else if let product { Text("Buy the Full Tour · \(product.displayPrice)") } else { Text("Buy the Full Tour") }
                 }
-                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
-            .controlSize(.large)
-            .font(.headline)
+            .buttonStyle(TicketButtonStyle(color))
             .disabled(product == nil || working)
             Button("Restore Purchases") { restore() }.font(.footnote).disabled(working)
         }
