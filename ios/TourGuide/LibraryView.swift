@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 struct LibraryView: View {
@@ -7,27 +8,32 @@ struct LibraryView: View {
     /// The agents this account has connected, so + can ask one of them for a tour.
     @State private var agents: [Agent] = []
     @State private var asking: Agent?
-    @AppStorage("agentCalloutDismissed") private var calloutDismissed = false
-    /// Only once the agent keys have been looked up, so the card doesn't flash for someone with an agent.
+    /// Only once the agent keys have been looked up, so the offer doesn't flash for someone with an agent.
     @State private var agentsChecked = false
     @State private var enteringLink = false
     @State private var link = ""
     @State private var deleting: Listing?
     @State private var failure: String?
-    /// The library as a map of every stop rather than a grid of tours. Remembered between launches.
+    /// The library as a map of every stop rather than a row of tickets. Remembered between launches.
     @AppStorage("libraryShowsMap") private var showsMap = false
     @Namespace private var pictures
-    @State private var place: Place?
+    @State private var showsAll = false
+    @State private var whereabouts = Whereabouts()
+    @State private var ideas: [Idea] = []
+    /// The ticket in front.
+    @State private var current: String?
 
     var body: some View {
         @Bindable var store = store
         NavigationStack(path: $store.path) {
             Group {
-                if store.shelf.isEmpty { empty } else if showsMap { LibraryMap().ignoresSafeArea(edges: .bottom) } else { list }
+                if showsMap && !store.shelf.isEmpty { LibraryMap().ignoresSafeArea(edges: .bottom) } else { tickets }
             }
             .navigationTitle("Tours")
-            .navigationDestination(for: String.self) { TourView(id: $0).navigationTransition(.zoom(sourceID: $0, in: pictures)) }
-            .navigationDestination(item: $place) { PlaceView(place: $0, name: placeName($0)) }
+            .toolbar(removing: .title)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: String.self) { TourView(id: $0).id($0).navigationTransition(.zoom(sourceID: showsAll ? AllTours.door($0) : $0, in: pictures)) }
+            .navigationDestination(isPresented: $showsAll) { AllTours(listings: ordered, pictures: pictures, menu: menu) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Account", systemImage: "person.crop.circle") { showAccount = true }
@@ -35,7 +41,7 @@ struct LibraryView: View {
                 .matchedTransitionSource(id: "account", in: pictures)
                 if !store.shelf.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(showsMap ? "Show as List" : "Show on Map", systemImage: showsMap ? "square.grid.2x2" : "map") {
+                        Button(showsMap ? "Show as Tickets" : "Show on Map", systemImage: showsMap ? "ticket" : "map") {
                             withAnimation { showsMap.toggle() }
                         }
                         .contentTransition(.symbolEffect(.replace))
@@ -82,57 +88,54 @@ struct LibraryView: View {
         }
     }
 
-    private var list: some View {
-        ScrollView {
-            if agentsChecked && agents.isEmpty && !calloutDismissed {
-                AgentCallout(setUp: connect) { withAnimation { calloutDismissed = true } }
-                    .padding(.horizontal, 20).padding(.top, 8)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+    private var tickets: some View {
+        TicketRow(listings: ordered, distances: distances, agents: agents, needsAgent: agentsChecked && agents.isEmpty, ideas: ideas, pictures: pictures,
+                  menu: menu, connect: connect, ask: { asking = $0 }, showAll: { showsAll = true }, current: $current)
+            .onAppear {
+                if store.path.isEmpty, !store.shelf.isEmpty { whereabouts.start() }
+                if current == nil { current = resume }
             }
-            Today(place: $place).padding(.top, 8)
-            Text("All tours").font(.heading(.title2))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 32)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 20)], spacing: 20) {
-                ForEach(store.shelf) { listing in
-                    NavigationLink(value: listing.id) { TourCard(listing: listing).opens(listing.id, in: pictures, corner: 28) }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            ShareLink(item: listing.shareUrl)
-                            if listing.isOwner {
-                                Button("Delete Tour", systemImage: "trash", role: .destructive) { deleting = listing }
-                            } else {
-                                Button("Remove from Library", systemImage: "minus.circle", role: .destructive) { remove(listing) }
-                            }
-                        }
-                }
+            // Asks for your location on the home screen, not over the first tour you open.
+            .onChange(of: store.path.isEmpty) { if store.path.isEmpty, !store.shelf.isEmpty { whereabouts.start() } }
+            .onChange(of: store.shelf.isEmpty) { if store.path.isEmpty, !store.shelf.isEmpty { whereabouts.start() } }
+            // One tour nearer than another, or a new one, shouldn't take the ticket you're looking at away.
+            .onChange(of: ordered.map(\.id)) { old, new in
+                if let added = new.first(where: { !old.contains($0) }), store.isLoaded, new.count == old.count + 1 { current = added } else if current == nil || !new.contains(current!) { current = resume ?? new.first }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-        }
-        .refreshable {
-            do { try await store.refresh() } catch is CancellationError {} catch { failure = error.localizedDescription }
+            .task(id: whereabouts.location.map { "\(($0.coordinate.latitude * 100).rounded()),\(($0.coordinate.longitude * 100).rounded())" }) {
+                if let location = whereabouts.location { ideas = await Idea.near(location, avoiding: Array(store.tours.values)) }
+            }
+    }
+
+    /// How far each tour is, from its nearest stop, or from the one to carry on from.
+    private var distances: [String: Double] {
+        guard let here = whereabouts.location else { return [:] }
+        return store.shelf.reduce(into: [:]) { found, listing in
+            guard let tour = store.tours[listing.id], !tour.stops.isEmpty else { return }
+            let stops = if case .at(let i) = store.progress(in: tour.id) { [tour.stops[i]] } else { tour.stops }
+            found[tour.id] = stops.map { CLLocation(latitude: $0.lat, longitude: $0.lng).distance(from: here) }.min()
         }
     }
 
-    private var empty: some View {
-        ContentUnavailableView {
-            Label("No tours yet", systemImage: "headphones")
-        } description: {
-            Text("Ask your AI agent to make a tour of anywhere, or open a link someone shared with you.")
-        } actions: {
-            if let agent = agents.first {
-                Button("Ask \(agent.called) for a Tour") { asking = agent }.buttonStyle(.borderedProminent).controlSize(.large)
-            } else {
-                Button("Connect an Agent") { connect() }.buttonStyle(.borderedProminent).controlSize(.large)
-            }
-            Button("Try a Sample Tour") { store.path = [API.sampleTourID] }.controlSize(.large)
-        }
+    /// Nearest first, once it's known where you are.
+    private var ordered: [Listing] {
+        let distances = distances
+        guard !distances.isEmpty else { return store.shelf }
+        return store.shelf.enumerated().sorted {
+            (distances[$0.element.id] ?? .infinity, $0.offset) < (distances[$1.element.id] ?? .infinity, $1.offset)
+        }.map(\.element)
     }
 
-    private func placeName(_ place: Place) -> String {
-        (UserDefaults.standard.dictionary(forKey: "placeNames") as? [String: String])?[place.id] ?? place.main.place.components(separatedBy: ",").first ?? place.main.title
+    /// The tour listened to last, unless it's finished.
+    private var resume: String? {
+        let shelf = Set(store.shelf.map(\.id))
+        guard let last = store.leftOff.filter({ shelf.contains($0.key) }).max(by: { $0.value.at < $1.value.at })?.key else { return nil }
+        if case .at = store.progress(in: last) { return last }
+        return nil
+    }
+
+    private func menu(_ listing: Listing) -> TicketMenu {
+        TicketMenu(listing: listing) { deleting = listing } remove: { remove(listing) }
     }
 
     private func loadAgents() async {
@@ -145,30 +148,6 @@ struct LibraryView: View {
 
     private func remove(_ listing: Listing) {
         Task { do { try await store.remove(listing) } catch { failure = error.localizedDescription } }
-    }
-}
-
-private struct TourCard: View {
-    @Environment(Store.self) private var store
-    let listing: Listing
-
-    var body: some View {
-        MediaImage(url: store.coverURL(for: listing), maxPixels: 1200, shape: .ratio(1))
-            .overlay { if listing.coverMediaId == nil { Color.accentColor.overlay { Image(systemName: "map").font(.largeTitle).foregroundStyle(.white) } } }
-            .overlay { PhotoScrim() }
-            .overlay(alignment: .topTrailing) { DownloadBadge(id: listing.id).padding(14) }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(listing.title).font(.heading(.title2))
-                    Group { if listing.place.isEmpty { Text("\(listing.stopCount) stops") } else { Text("\(listing.place) · \(listing.stopCount) stops") } }
-                        .font(.subheadline).opacity(0.85)
-                }
-                .multilineTextAlignment(.leading)
-                .foregroundStyle(.white)
-                .padding(20)
-            }
-            .clipShape(.rect(cornerRadius: 28))
-        .contentShape(.rect)
     }
 }
 
@@ -198,7 +177,7 @@ struct DownloadBadge: View {
         }
         .foregroundStyle(.white)
         .padding(7)
-        .glassEffect(.clear, in: .circle)
+        .background(.black.opacity(0.35), in: .circle)
         .opacity(store.downloads[id] == nil && store.downloaded[id] == nil ? 0 : 1)
         .animation(.snappy, value: store.downloaded[id] != nil)
     }

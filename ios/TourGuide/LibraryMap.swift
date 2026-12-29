@@ -113,7 +113,7 @@ struct LibraryMap: View {
             if let selection, let tour = tours.first(where: { $0.id == selection.tourID }),
                let i = tour.stops.firstIndex(where: { $0.id == selection.stopID }) {
                 card(tour: tour, stop: tour.stops[i], number: i + 1)
-                    .opens("library-card", in: pictures, corner: 26)
+                    .opens("library-card", in: pictures, corner: 20)
                     .padding(.horizontal, 12)
                     .id(selection)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -136,7 +136,7 @@ struct LibraryMap: View {
             .foregroundStyle(.white)
             .frame(minWidth: 36, minHeight: 36)
             .padding(.horizontal, cluster.pins.count > 99 ? 4 : 0)
-            .background(accents.count == 1 ? cluster.pins[0].accent : Color.gray, in: .capsule)
+            .background(accents.count == 1 ? cluster.pins[0].accent : Color(red: 0.25, green: 0.22, blue: 0.2), in: .capsule)
             .overlay { Capsule().stroke(.white, lineWidth: 2) }
             .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             .onTapGesture { zoom(into: cluster) }
@@ -154,22 +154,10 @@ struct LibraryMap: View {
 
     private func card(tour: Tour, stop: Stop, number: Int) -> some View {
         Button { playing = selection } label: {
-            HStack(spacing: 14) {
-                StopBadge(number: number)
-                VStack(alignment: .leading) {
-                    Text(stop.title).font(.headline).lineLimit(2)
-                    Text(tour.title).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
-            }
-            .multilineTextAlignment(.leading)
-            .padding(16)
-            .contentShape(.rect)
+            StopTicket(number: number, title: stop.title, detail: tour.title, color: tour.ticket)
         }
-        .buttonStyle(.plain)
-        .tint(Color(tour.accent))
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        .buttonStyle(PressStyle())
+        .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
         .contextMenu {
             Button("Open Tour", systemImage: "headphones") { store.path = [tour.id] }
         }

@@ -27,6 +27,7 @@ struct StopPager: View {
         _current = State(initialValue: id)
     }
 
+    private var color: TicketColor { tour.ticket }
     private var index: Int { tour.stops.firstIndex { $0.id == current } ?? 0 }
     private var stop: Stop { tour.stops[index] }
 
@@ -43,12 +44,12 @@ struct StopPager: View {
                         if !tour.isInOnePlace { Button("Directions", systemImage: "figure.walk") { openDirections() } }
                     }
                 }
-                .background(Color(.systemBackground))
+                .background(color.page, ignoresSafeAreaEdges: .all)
                 .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
         }
         // The photo viewer's clear background would otherwise apply to this screen too.
-        .background(Color(.systemBackground), ignoresSafeAreaEdges: .all)
-        .presentationBackground(Color(.systemBackground))
+        .background(color.page, ignoresSafeAreaEdges: .all)
+        .presentationBackground(color.page)
         .interactiveDismissDisabled(audio.isPlaying) // pulling down by accident would stop the voice
         .onChange(of: current, initial: true) { old, new in
             audio.prepare(stop: stop, tour: tour, store: store)
@@ -102,7 +103,7 @@ struct StopPager: View {
     }
 
     private var player: some View {
-        PlayerBar(index: index, count: tour.stops.count, inside: stop.detailTour, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
+        PlayerBar(color: color, index: index, count: tour.stops.count, inside: stop.detailTour, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
     }
 
     /// AirPods' double tap, and next on the lock screen, go on to the next stop; triple tap goes back.
@@ -173,13 +174,13 @@ private struct StopPage: View {
                         .font(.subheadline)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.tint.opacity(0.1), in: .rect(cornerRadius: 16))
+                        .background(.tint.opacity(0.13), in: .rect(cornerRadius: 16))
                 }
                 if let lockedIn {
                     VStack(spacing: 14) {
                         Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(.tint)
                         Text("This stop is in the full tour.").font(.headline)
-                        BuyTourButton(tour: lockedIn)
+                        BuyTourButton(tour: lockedIn, color: lockedIn.ticket)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 40)
@@ -239,23 +240,25 @@ private struct DetailCard: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 14) {
-                if let cover = store.coverURL(for: detail) {
-                    MediaImage(url: cover, maxPixels: 300).frame(width: 84, height: 84).clipShape(.rect(cornerRadius: 14))
-                        .opens(door, in: pictures, corner: 14)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Go deeper").font(.subheadline).foregroundStyle(.tint)
-                    Text(detail.title).font(.headline)
-                    Text("\(detail.stopCount) stops").font(.subheadline).foregroundStyle(.secondary)
+            let tour = store.shown(detail.id), color = TicketColor.of(detail.id, accent: tour?.accentColor)
+            HStack(spacing: 0) {
+                TicketArt(tour: tour, color: color, progress: store.progress(in: detail.id), size: CGSize(width: 112, height: 124), detail: .small)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Go deeper").font(.subheadline).opacity(0.85)
+                    Text(detail.title).font(.ticket(19, .bold, like: .headline)).tracking(-0.4).lineLimit(3)
+                    Text("\(detail.stopCount) stops").font(.subheadline).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                .padding(EdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 8))
+                Image(systemName: "chevron.forward").font(.footnote.bold()).padding(.trailing, 18)
             }
-            .padding(12)
-            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 22))
+            .foregroundStyle(color.ink.color)
+            .frame(minHeight: 124)
+            .background(color.paper.color)
+            .clipShape(.rect(cornerRadius: 20))
             .contentShape(.rect)
+            .opens(door, in: pictures, corner: 20)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -266,6 +269,7 @@ private struct DetailCard: View {
 
 private struct PlayerBar: View {
     @Environment(AudioGuide.self) private var audio
+    let color: TicketColor
     let index: Int
     let count: Int
     let inside: DetailTour?
@@ -274,65 +278,82 @@ private struct PlayerBar: View {
     let go: (Int) -> Void
     @State private var dragging: Double?
 
+    /// How tall the part below the tear is.
+    @State private var stub = 0.0
+
     var body: some View {
-        VStack(spacing: 8) {
-            if let inside {
-                Button { goInside(inside) } label: {
-                    Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.semibold)).lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 30)
-                }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                .opens("button", in: pictures, corner: 22)
-                .accessibilityHint(inside.title)
-            }
-            if audio.tracks.count > 1 {
-                Menu {
-                    ForEach(Array(audio.tracks.enumerated()), id: \.offset) { i, track in Button(track.title) { audio.play(track: i) } }
-                } label: {
-                    Label(audio.tracks[audio.index].title, systemImage: "chevron.up.chevron.down").font(.subheadline).lineLimit(1)
-                }
-            }
-            if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").font(.footnote).foregroundStyle(.secondary) }
-            if audio.failed { Text("This voice note couldn’t be played.").font(.footnote).foregroundStyle(.red) }
-            HStack(spacing: 10) {
-                Text(clock(dragging ?? audio.elapsed))
-                Slider(value: Binding { dragging ?? (audio.duration > 0 ? audio.elapsed : 0) } set: { dragging = $0 }, in: 0...max(audio.duration, 1)) { editing in
-                    if !editing, let target = dragging { audio.seek(to: target); dragging = nil }
-                }
-                .disabled(audio.duration == 0)
-                .accessibilityLabel("Position")
-                Text(audio.duration > 0 ? clock(audio.duration) : "–:––")
-                Menu {
-                    Picker("Speed", selection: Binding { audio.rate } set: { audio.rate = $0 }) {
-                        ForEach(AudioGuide.rates, id: \.self) { Text(speed($0)).tag($0) }
+        let ink = color.ink.color
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                if let inside {
+                    Button { goInside(inside) } label: {
+                        Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.bold)).lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(ink.opacity(0.13), in: .capsule)
+                            .contentShape(.capsule)
                     }
-                } label: {
-                    Text(speed(audio.rate)).font(.caption.weight(.semibold)).foregroundStyle(.primary)
-                        .padding(.horizontal, 8).padding(.vertical, 4).background(.fill.tertiary, in: .capsule)
+                    .buttonStyle(PressStyle())
+                    .opens("button", in: pictures, corner: 20)
+                    .accessibilityHint(inside.title)
                 }
-                .accessibilityLabel("Playback speed")
-                .accessibilityValue(speed(audio.rate))
+                if audio.tracks.count > 1 {
+                    Menu {
+                        ForEach(Array(audio.tracks.enumerated()), id: \.offset) { i, track in Button(track.title) { audio.play(track: i) } }
+                    } label: {
+                        Label(audio.tracks[audio.index].title, systemImage: "chevron.up.chevron.down").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
+                }
+                if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").font(.footnote) }
+                if audio.failed { Label("This voice note couldn’t be played.", systemImage: "exclamationmark.triangle.fill").font(.footnote.weight(.semibold)) }
+                HStack(spacing: 10) {
+                    Text(clock(dragging ?? audio.elapsed))
+                    Slider(value: Binding { dragging ?? (audio.duration > 0 ? audio.elapsed : 0) } set: { dragging = $0 }, in: 0...max(audio.duration, 1)) { editing in
+                        if !editing, let target = dragging { audio.seek(to: target); dragging = nil }
+                    }
+                    .disabled(audio.duration == 0)
+                    .accessibilityLabel("Position")
+                    Text(audio.duration > 0 ? clock(audio.duration) : "–:––")
+                    Menu {
+                        Picker("Speed", selection: Binding { audio.rate } set: { audio.rate = $0 }) {
+                            ForEach(AudioGuide.rates, id: \.self) { Text(speed($0)).tag($0) }
+                        }
+                    } label: {
+                        Text(speed(audio.rate)).font(.caption.weight(.bold))
+                            .padding(.horizontal, 9).padding(.vertical, 5).background(ink.opacity(0.13), in: .capsule)
+                    }
+                    .accessibilityLabel("Playback speed")
+                    .accessibilityValue(speed(audio.rate))
+                }
+                .font(.caption.weight(.medium)).monospacedDigit()
             }
-            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            .padding(EdgeInsets(top: 14, leading: 20, bottom: 10, trailing: 20))
             HStack(spacing: 44) {
-                Button("Previous stop", systemImage: "backward.end.fill") { go(-1) }.disabled(index == 0)
+                Button("Previous stop", systemImage: "backward.end.fill") { go(-1) }.disabled(index == 0).opacity(index == 0 ? 0.35 : 1)
                 Button { audio.toggle() } label: {
                     ZStack {
-                        Circle().fill(.tint)
-                        if audio.isPreparing { ProgressView().tint(Color(.systemBackground)) } else {
-                            Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill").font(.title2).foregroundStyle(Color(.systemBackground))
+                        Circle().fill(ink)
+                        if audio.isPreparing { ProgressView().tint(color.paper.color) } else {
+                            Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill").font(.title2).foregroundStyle(color.paper.color)
                         }
                     }
                     .frame(width: 60, height: 60)
                 }
                 .accessibilityLabel(audio.isPlaying ? "Pause" : "Play")
                 .disabled(audio.tracks.isEmpty)
-                Button("Next stop", systemImage: "forward.end.fill") { go(1) }.disabled(index == count - 1)
+                Button("Next stop", systemImage: "forward.end.fill") { go(1) }.disabled(index == count - 1).opacity(index == count - 1 ? 0.35 : 1)
             }
             .labelStyle(.iconOnly).font(.title2)
+            .buttonStyle(PressStyle())
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .top) { Perforation().padding(.horizontal, 20).offset(y: -1) }
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
         }
-        .padding(.horizontal, 20).padding(.vertical, 14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 30))
+        .foregroundStyle(ink)
+        .tint(ink)
+        .background(color.paper.color)
+        .clipShape(TicketShape(corner: 26, notch: 9, stub: stub))
+        .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
         .padding(.horizontal, 12)
     }
 }

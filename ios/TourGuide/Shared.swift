@@ -2,9 +2,9 @@ import ImageIO
 import SwiftUI
 
 extension Tour {
-    /// The tour's own colour, adjusted to stay readable in light and dark mode, or the app's green.
+    /// The ticket's colour, adjusted to stay readable on a page in light and dark mode.
     var accent: UIColor {
-        guard let hex = accentColor, let rgb = RGB(hex: hex) else { return UIColor(named: "AccentColor") ?? .tintColor }
+        let rgb = ticket.accent
         let light = UIColor(rgb.readable(dark: false)), dark = UIColor(rgb.readable(dark: true))
         return UIColor { @Sendable in $0.userInterfaceStyle == .dark ? dark : light }
     }
@@ -67,7 +67,7 @@ private extension Font.TextStyle {
 }
 
 extension UIColor {
-    convenience init(_ rgb: RGB) { self.init(red: rgb.parts[0], green: rgb.parts[1], blue: rgb.parts[2], alpha: 1) }
+    nonisolated convenience init(_ rgb: RGB) { self.init(red: rgb.parts[0], green: rgb.parts[1], blue: rgb.parts[2], alpha: 1) }
 }
 
 /// The numbered disc that stands for a stop everywhere: list, player and map.

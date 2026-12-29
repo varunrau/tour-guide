@@ -31,6 +31,7 @@ struct EarningsView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .onPaper()
         .navigationTitle("Sales and Payouts")
         .refreshable { await load() }
         .task { await load() }

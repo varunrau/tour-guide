@@ -30,7 +30,8 @@ struct MapScreen: View {
                         .onAppear { location.request() } // a map image can't show where you are
                 }
             }
-            .safeAreaInset(edge: .bottom) { card }
+            .background(tour.ticket.page, ignoresSafeAreaEdges: .all)
+            .safeAreaInset(edge: .bottom) { if selection != nil { StopCards(tour: tour, selection: $selection, pictures: pictures) { playing = .init(id: $0) } } }
             .tint(Color(tour.accent))
             .navigationTitle(tour.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -74,53 +75,43 @@ struct MapScreen: View {
         }
         .contentTransition(.symbolEffect(.replace))
     }
+}
 
-    /// A card for each stop, side by side: swiping to one picks its pin, and picking a pin brings its card.
-    @ViewBuilder private var card: some View {
-        if selection != nil {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 10) {
-                    ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                        let card = stopCard(stop, number: i + 1).containerRelativeFrame(.horizontal)
-                        if stop.id == selection { card.opens("card", in: pictures, corner: 26) } else { card }
-                    }
+/// A card for each stop, side by side: swiping to one picks its pin, and picking a pin brings its card.
+private struct StopCards: View {
+    let tour: Tour
+    @Binding var selection: String?
+    let pictures: Namespace.ID
+    let open: (String) -> Void
+    /// The card in view. Set once the cards are on screen, as they ignore where they're told to start.
+    @State private var shown: String?
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 10) {
+                ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
+                    let card = card(stop, number: i + 1).containerRelativeFrame(.horizontal)
+                    if stop.id == selection { card.opens("card", in: pictures, corner: 20) } else { card }
                 }
-                .scrollTargetLayout()
             }
-            .scrollPosition(id: Binding { selection } set: { if let id = $0 { selection = id } })
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, 12, for: .scrollContent)
-            .scrollClipDisabled()
-            .fixedSize(horizontal: false, vertical: true) // as tall as the cards, not the screen
+            .scrollTargetLayout()
         }
+        .scrollPosition(id: Binding { shown } set: { if let id = $0 { shown = id; selection = id } })
+        .task { shown = selection }
+        .onChange(of: selection) { shown = selection }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 12, for: .scrollContent)
+        .scrollClipDisabled()
+        .fixedSize(horizontal: false, vertical: true) // as tall as the cards, not the screen
     }
 
-    private func stopCard(_ stop: Stop, number: Int) -> some View {
-        Button { playing = .init(id: stop.id) } label: {
-            HStack(spacing: 14) {
-                StopBadge(number: number)
-                // Every card keeps room for two lines of each, so they're all one height as you swipe.
-                ZStack(alignment: .leading) {
-                    VStack {
-                        Text(verbatim: " ").font(.headline).lineLimit(2, reservesSpace: true)
-                        Text(verbatim: " ").font(.subheadline).lineLimit(2, reservesSpace: true)
-                    }
-                    .hidden()
-                    VStack(alignment: .leading) {
-                        Text(stop.title).font(.headline).lineLimit(2)
-                        Group { if stop.directions.isEmpty { Text("Open this stop") } else { Text(stop.directions) } }.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "play.circle.fill").font(.largeTitle).foregroundStyle(.tint)
-            }
-            .multilineTextAlignment(.leading)
-            .padding(16)
-            .contentShape(.rect)
+    private func card(_ stop: Stop, number: Int) -> some View {
+        Button { open(stop.id) } label: {
+            StopTicket(number: number, title: stop.title, detail: stop.directions.isEmpty ? String(localized: "Open this stop") : stop.directions, color: tour.ticket, isEven: true)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        .buttonStyle(PressStyle())
+        .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
         .accessibilityLabel("Stop \(number), \(stop.title)")
     }
 }

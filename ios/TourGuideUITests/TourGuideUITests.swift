@@ -19,10 +19,13 @@ final class TourGuideUITests: XCTestCase {
         let app = XCUIApplication()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launch()
+        sleep(6) // the opening animation covers the home screen, and takes any taps
         shot("01-first-launch")
         if app.buttons["Try a Sample Tour"].exists { app.buttons["Try a Sample Tour"].tap() } else { app.staticTexts["Buckingham Palace"].firstMatch.tap() }
-        XCTAssert(app.buttons["Start Tour"].waitForExistence(timeout: 20))
+        // The ticket on the home screen has a Start Tour button too; only the tour's page can be shared.
+        XCTAssert(app.buttons["Share…"].waitForExistence(timeout: 20))
         sleep(3)
+        XCTAssert(app.buttons["Start Tour"].exists)
         shot("02-tour")
         let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
         // The tour saves itself for offline use without being asked.
@@ -81,7 +84,7 @@ final class TourGuideUITests: XCTestCase {
         app.terminate()
         app.launchEnvironment["TG_OFFLINE"] = "1"
         app.launch()
-        sleep(2)
+        sleep(6)
         shot("06-library")
         app.staticTexts["Buckingham Palace"].firstMatch.tap()
         let map = app.buttons["Open map"]
