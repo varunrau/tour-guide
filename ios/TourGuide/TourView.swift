@@ -9,15 +9,15 @@ struct TourView: View {
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
     @State private var showMap = false
+    /// How tall the words on the ticket are.
     @State private var stub = 0.0
-    /// Whether the toolbar is over the ticket, rather than over the page below it.
-    @State private var isOverTicket = true
     @State private var playing: StopSelection?
 
     /// The picture the open stop closes to: the cover, or a stop's own.
     @State private var door = ""
     @Namespace private var pictures
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var textSize
 
     struct StopSelection: Identifiable, Hashable { let id: String }
 
@@ -55,64 +55,96 @@ struct TourView: View {
         do { try await store.load(id, fromStop: fromStop) } catch is CancellationError {} catch { failure = error.localizedDescription }
     }
 
+    /// The ticket's place on the page: as wide as the words below it, and on its side where there's room.
+    private struct Card {
+        let width, height: Double
+        let lying: Bool
+
+        init(in page: CGSize, text: DynamicTypeSize) {
+            width = max(1, min(page.width - 40, 720))
+            lying = page.width >= 600 && !text.isAccessibilitySize // very large words don't fit beside the map
+            height = lying ? min(300, max(200, page.height * 0.55)) : min(width * 1.12, max(300, page.height * 0.68))
+        }
+
+        /// The width of the words when it's on its side.
+        var side: Double { width * 0.42 }
+        /// The map's height above the words, which take what they need below it.
+        var art: Double { height - 100 }
+    }
+
     /// The ticket alone, for a tour that's still being fetched.
     private func opening(_ preview: Store.Preview, in page: GeometryProxy) -> some View {
-        let insets = page.safeAreaInsets, color = TicketColor.of(id, accent: nil)
+        let color = TicketColor.of(id, accent: nil), card = Card(in: page.size, text: textSize)
         return VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Spacer()
-                Text(preview.title).font(.ticket(36)).tracking(-1)
-            }
-            .foregroundStyle(color.ink.color)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
-            .frame(height: 380 + insets.top)
-            .background(color.paper.color)
-            .clipShape(.rect(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
-            .padding(.leading, -insets.leading).padding(.trailing, -insets.trailing).padding(.top, -insets.top)
+            Text(preview.title).font(.ticket(card.lying ? 32 : 26)).tracking(-0.8)
+                .foregroundStyle(color.ink.color)
+                // Where it stays once the rest arrives.
+                .padding(EdgeInsets(top: card.lying ? 24 : card.art + 20, leading: 22, bottom: 22, trailing: 20))
+                .frame(width: card.lying ? card.side : card.width, alignment: .leading)
+                .frame(width: card.width, alignment: .trailing)
+                .frame(minHeight: card.height, alignment: .top)
+                .background(color.paper.color, in: .rect(cornerRadius: 24, style: .continuous))
+                .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
+                .padding(.top, 8)
             ProgressView().padding(40)
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity)
         .background(color.page, ignoresSafeAreaEdges: .all)
     }
 
-    /// The top of the page is the tour's ticket, as wide as the screen: its streets, then its name below the tear.
+    /// The top of the page is the tour's ticket: its streets, then its name past the tear.
     private func ticket(_ tour: Tour, in page: GeometryProxy) -> some View {
-        let insets = page.safeAreaInsets, color = tour.ticket, width = page.size.width + insets.leading + insets.trailing
-        // Leaves the name in view below it on a short, wide screen.
-        let art = min(max(width * 0.82, 300), 440, max(180, page.size.height * 0.5)) + insets.top, hasStreets = tour.mapImage == nil && !tour.isInOnePlace && !tour.stops.isEmpty
-        let picture = TicketArt(tour: tour, color: color, progress: store.progress(in: id), size: CGSize(width: width, height: art), insets: EdgeInsets(top: insets.top, leading: 0, bottom: 0, trailing: 0))
-        return VStack(spacing: 0) {
-            if hasStreets {
-                Button { showMap = true } label: {
-                    picture.overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.subheadline.bold())
-                            .foregroundStyle(color.paper.color)
-                            .frame(width: 40, height: 40).background(color.ink.color, in: .circle).padding(18)
-                    }
-                    .contentShape(.rect)
-                    .opens("map", in: pictures, corner: 0)
+        let color = tour.ticket, card = Card(in: page.size, text: textSize), lying = card.lying
+        let height = lying ? max(card.height, stub) : card.art + stub, end = lying ? card.side : stub
+        let words = heading(tour, size: lying ? 32 : 26)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(EdgeInsets(top: lying ? 24 : 20, leading: 22, bottom: 22, trailing: 20))
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
+        return Group {
+            if lying {
+                HStack(alignment: .top, spacing: 0) {
+                    streets(tour, size: CGSize(width: card.width - end, height: height))
+                    words.frame(width: end)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open map")
-            } else { picture }
-            heading(tour)
-                .frame(maxWidth: 720, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .padding(EdgeInsets(top: 22, leading: 24 + insets.leading, bottom: 26, trailing: 24 + insets.trailing))
-                .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
+                .overlay(alignment: .trailing) { Perforation(down: true, dot: 2.5).foregroundStyle(color.line.color).padding(.vertical, 24).padding(.trailing, end - 1.25) }
+            } else {
+                VStack(spacing: 0) {
+                    streets(tour, size: CGSize(width: card.width, height: card.art))
+                    words
+                }
+                .overlay(alignment: .bottom) { Perforation(dot: 2.5).foregroundStyle(color.line.color).padding(.horizontal, 24).padding(.bottom, max(0, stub - 1.25)) }
+            }
         }
-        .frame(width: width)
-        .overlay(alignment: .bottom) { Perforation(dot: 2.5).foregroundStyle(color.line.color).padding(.horizontal, 26).padding(.bottom, max(0, stub - 1.25)) }
+        .frame(width: card.width, height: lying ? height : nil, alignment: .top)
         .foregroundStyle(color.ink.color)
         .background(color.paper.color)
-        .clipShape(TicketShape(corner: 0, notch: 13, stub: stub))
-        .clipShape(.rect(bottomLeadingRadius: 28, bottomTrailingRadius: 28, style: .continuous))
-        .padding(.top, -insets.top)
-        .padding(.leading, -insets.leading).padding(.trailing, -insets.trailing)
+        .clipShape(TicketShape(corner: 24, notch: 12, stub: end, lying: lying))
+        .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
     }
 
-    /// The whole page scrolls as one, on any screen: the cover across the top, then the words in a readable column.
+    /// The ticket's picture, which opens the map if the tour has streets to show.
+    @ViewBuilder private func streets(_ tour: Tour, size: CGSize) -> some View {
+        let color = tour.ticket, picture = TicketArt(tour: tour, color: color, progress: store.progress(in: id), size: size)
+        if tour.mapImage == nil, !tour.isInOnePlace, !tour.stops.isEmpty {
+            Button { showMap = true } label: {
+                picture.overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.subheadline.bold())
+                        .foregroundStyle(color.paper.color)
+                        .frame(width: 40, height: 40).background(color.ink.color, in: .circle).padding(14)
+                }
+                .contentShape(.rect)
+                .opens("map", in: pictures, corner: 0)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open map")
+        } else { picture }
+    }
+
+    /// The whole page scrolls as one, on any screen: the ticket, then the words in a readable column.
     private func scroll(_ tour: Tour, in page: GeometryProxy) -> some View {
         ScrollViewReader { reader in
             ScrollView {
@@ -138,7 +170,6 @@ struct TourView: View {
                 }
                 .padding(.bottom, 40)
             }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 330 } action: { isOverTicket = $1 }
             .safeAreaInset(edge: .bottom) {
                 Group {
                     if tour.locked == true {
@@ -164,8 +195,6 @@ struct TourView: View {
         // Measured from outside, as a scroll view grows to fit anything too wide inside it, and would never shrink back.
         GeometryReader { scroll(tour, in: $0) }
         .tint(Color(tour.accent)) // not the toolbar
-        // The clock has to stay readable over the ticket.
-        .toolbarColorScheme(isOverTicket ? (tour.ticket.inkIsLight ? .dark : .light) : nil, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 offlineStatus
@@ -200,9 +229,9 @@ struct TourView: View {
         }
     }
 
-    private func heading(_ tour: Tour) -> some View {
+    private func heading(_ tour: Tour, size: Double) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(tour.title).font(.ticket(36)).tracking(-1).lineSpacing(-3).accessibilityAddTraits(.isHeader)
+            Text(tour.title).font(.ticket(size)).tracking(-0.8).lineSpacing(-3).accessibilityAddTraits(.isHeader)
             byline(tour).font(.ticket(16, .medium, like: .subheadline)).opacity(0.9)
             if tour.preview == true {
                 Label("Private preview, until the place accepts it", systemImage: "lock.fill").font(.footnote).opacity(0.9)
