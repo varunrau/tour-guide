@@ -1,7 +1,7 @@
 import CoreLocation
 import AVFoundation
 import Testing
-import UIKit
+import SwiftUI
 @testable import TourGuide
 
 struct TourGuideTests {
@@ -302,6 +302,26 @@ struct TourGuideTests {
         }
     }
 
+    @Test @MainActor func photosKeepClearOfTheWalk() throws {
+        // A walk down the side, one across the top, a loop, a single place.
+        let walks: [[CGPoint]] = [[CGPoint(x: 0.2, y: 0.1), CGPoint(x: 0.25, y: 0.5), CGPoint(x: 0.2, y: 0.9)], [CGPoint(x: 0.1, y: 0.2), CGPoint(x: 0.9, y: 0.25)],
+                                  [CGPoint(x: 0.2, y: 0.15), CGPoint(x: 0.8, y: 0.15), CGPoint(x: 0.5, y: 0.4)], [CGPoint(x: 0.5, y: 0.5)]]
+        for (size, detail) in [(CGSize(width: 322, height: 402), TicketArt.Detail.full), (CGSize(width: 302, height: 328), .full), (CGSize(width: 181, height: 162), .small)] {
+            for walk in walks {
+                let stops = walk.map { (CGPoint(x: $0.x * size.width, y: $0.y * size.height), detail == .full ? 17.0 : 8.5) }
+                for tear in [Edge.bottom, .trailing] {
+                    let spot = try #require(PhotoSpot.find(around: ([], stops), from: 0, size: size, tear: tear, detail: detail)?.0)
+                    let outside = spot.radius + PhotoSpot.ring(detail)
+                    #expect(spot.radius >= (detail == .full ? 50 : 26))
+                    for (p, reach) in stops { #expect(hypot(p.x - spot.center.x, p.y - spot.center.y) >= outside + reach, "\(walk) in \(size)") }
+                    let toTear = tear == .bottom ? size.height - spot.center.y : size.width - spot.center.x
+                    #expect(toTear - outside >= 10, "The photo shouldn't touch the dots")
+                    #expect(CGRect(origin: .zero, size: size).contains(CGRect(x: spot.center.x - outside, y: spot.center.y - outside, width: outside * 2, height: outside * 2)))
+                }
+            }
+        }
+    }
+
     @Test func ticketsAreReadable() throws {
         func contrast(_ a: RGB, _ b: RGB) -> Double { (max(a.luminance, b.luminance) + 0.05) / (min(a.luminance, b.luminance) + 0.05) }
         for color in TicketColor.all + [.plain] { #expect(contrast(color.paper, color.ink) >= 4.2, "\(color.paper)") }
@@ -315,7 +335,8 @@ struct TourGuideTests {
         #expect(city(36.7213, -4.4214) == "malaga")
         #expect(city(36.7423, -5.1671) == "ronda")
         #expect(city(40.6892, -74.0445) == "new-york") // the Statue of Liberty
-        #expect(city(52.2053, 0.1218) == nil) // Cambridge has no stamp of its own yet
+        #expect(city(52.2053, 0.1218) == nil) // Cambridge has no drawing of its own yet
+        for city in City.all { #expect(city.ticket != .plain, "\(city.id)") }
         for city in City.all {
             #expect(UIImage(named: city.picture(wide: false)) != nil && UIImage(named: city.picture(wide: true)) != nil, "\(city.id)")
         }

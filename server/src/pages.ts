@@ -1,23 +1,30 @@
 import { z } from 'zod'
 import { INSTRUCTIONS } from './mcp'
 import { findInvite, loadTour, ops, type Source } from './ops'
+import { isPale, mix, pairFor } from './ticket'
 import { type Env, HttpError, escapeHtml as h } from './util'
 
 const CSS = `.preview{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent,#888) 14%,transparent);font-weight:600}
 
-:root{--ink:#16302b;--soft:#5d716c;--line:#d5dfdb;--bg:#f4f7f5;--card:#fff;--accent:#008050;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--ink:#e7efec;--soft:#9db0aa;--line:#2b3d38;--bg:#0f1a17;--card:#172622;--accent:#2ddca8}}
+:root{--ink:#1d1a18;--soft:#6b645e;--line:#ded8cf;--bg:#f4f1ec;--card:#fffdfa;--accent:#c2371a;--fill:#1d1a18;--on:#f4f1ec;--dots:#1d1a18;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--ink:#f4f1ec;--soft:#b0a79e;--line:#38322d;--bg:#141210;--card:#231f1c;--accent:#ff7a5c;--fill:#f4f1ec;--on:#1d1a18;--dots:#f4f1ec}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:18px}a{color:var(--accent)}
-h1{font-size:2.1rem;line-height:1.12;margin:22px 0 6px;text-wrap:balance}h2{font-size:1.3rem;line-height:1.25;margin:0 0 14px}
+h1,h2{font-family:system-ui,-apple-system,'Roboto Flex','Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;font-weight:800;text-transform:uppercase;text-wrap:balance}
+h1{font-size:2.5rem;line-height:1;margin:22px 0 10px}h2{font-size:1.65rem;line-height:1.05;margin:0 0 16px}
 .soft{color:var(--soft);font-size:.92rem}audio{width:100%;margin:12px 0}
-.btn{display:inline-block;background:var(--accent);color:var(--bg);padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:700;margin:14px 0}
-.hero{position:relative;margin:-24px calc(50% - 50vw) 24px;height:min(74vh,620px);overflow:hidden;color:#fff}
-.hero img{width:100%;height:100%;object-fit:cover;border-radius:0}
-.hero div{position:absolute;inset:auto 0 0;padding:140px max(20px,calc(50vw - 320px)) 26px;background:linear-gradient(transparent,rgb(0 0 0/.78))}
-.hero h1{font-size:clamp(2.1rem,6vw,3.3rem);margin:0 0 6px}.hero p{margin:0;opacity:.88}
-.stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:flex-start;font-size:1.55rem}.stop h2 .n{margin-top:-4px}
-.n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:1rem}
+.btn{display:inline-block;background:var(--fill);color:var(--on);padding:15px 28px;border-radius:99px;text-decoration:none;font-weight:700;margin:14px 0}
+.ticket{display:flex;flex-direction:column;margin:0 0 24px;background:var(--fill);color:var(--on);border-radius:24px;filter:drop-shadow(0 6px 14px rgb(0 0 0/.1));overflow:hidden;--notch:12px}
+.ticket .art{position:relative;aspect-ratio:1.15}.ticket .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.ticket .words{position:relative;padding:22px 24px 24px}.ticket h1{margin:0 0 8px}.ticket p{margin:0;opacity:.9;font-weight:500}
+.ticket .words::before{content:'';position:absolute;inset:-1.5px 24px auto;height:3px;background:radial-gradient(circle,var(--dots) 1.3px,transparent 1.8px) 0 0/7px 3px repeat-x}
+.ticket .words::after{content:'';position:absolute;top:calc(-1*var(--notch));left:calc(-1*var(--notch));right:calc(-1*var(--notch));height:calc(2*var(--notch));background:radial-gradient(circle at var(--notch) 50%,var(--bg) var(--notch),transparent calc(var(--notch) + .5px)),radial-gradient(circle at calc(100% - var(--notch)) 50%,var(--bg) var(--notch),transparent calc(var(--notch) + .5px));pointer-events:none}
+.cover{margin:0 0 24px}.cover img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:22px}
+.cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:32px 0;padding:0;list-style:none}
+.cities li{position:relative;overflow:hidden;border-radius:18px;font-stretch:condensed;font-weight:800;font-size:1.2rem;text-transform:uppercase;line-height:1.1;box-shadow:0 3px 9px rgb(0 0 0/.12)}
+.cities img{width:100%;aspect-ratio:181/172;object-fit:cover;border-radius:0}.cities span{display:block;padding:15px 15px 16px;position:relative}.cities span::before{content:'';position:absolute;left:18px;right:18px;top:-1px;height:2px;background:radial-gradient(circle,var(--dots) 1px,transparent 1.300px) 0 0/6px 2px repeat-x}.cities li::before,.cities li::after{content:'';position:absolute;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--bg);left:-8px;top:calc(100% - 60px)}.cities li::after{left:auto;right:-8px}
+.stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:flex-start;font-size:1.95rem}.stop h2 .n{margin-top:-1px}
+.n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--fill);color:var(--on);font-size:1rem}
 figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:18px 0}.pic{position:relative}.pic img{width:100%}
 .carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding-inline:20px;scroll-padding:20px}
 .carousel figure{flex:0 0 88%;scroll-snap-align:start}.carousel figure:only-child{flex-basis:100%}
@@ -30,26 +37,28 @@ figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:
 .ring .mark{left:85%;top:15%;transform:translate(calc(-50% + 8px),calc(-50% - 8px))}
 .points{margin:8px 0 0;padding-left:1.5em;font-size:.92rem}.points li{margin:3px 0}
 @font-face{font-family:Newsreader;src:url(/fonts/Newsreader.ttf) format('truetype');font-weight:200 800;font-display:swap}
-h1,h2,h3,.top strong{font-weight:700}.body p,.intro p,.extra p{font-family:Newsreader,Georgia,serif;font-weight:400}.n{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
-.inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:inherit}
-.inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.1rem;line-height:1.25}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
-.extra{margin-top:48px}.extra h3{font-size:1.2rem;line-height:1.3;margin:36px 0 10px}.extra h3+p{margin-top:0}
-.plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--accent);color:var(--bg)}
+h3,.top strong{font-weight:700}.body p,.intro p,.extra p{font-family:Newsreader,Georgia,serif;font-weight:400}.n{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
+.inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border-radius:18px;text-decoration:none;color:inherit}
+.inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block;font-size:1.3rem;line-height:1.1;font-stretch:condensed;font-weight:800;text-transform:uppercase}.inside em{font-style:normal;color:var(--accent);font-size:.9rem}
+.tips{margin:18px 0;padding:0 18px;border-radius:20px;background:var(--card)}.tips summary{position:relative;list-style:none;cursor:pointer;padding:13px 30px 13px 0;line-height:1.35}.tips summary::-webkit-details-marker{display:none}.tips summary strong{display:block;font-weight:600}.tips summary span{display:block;color:var(--soft);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tips summary::after{content:'';position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-8px;border:solid var(--soft);border-width:0 2.500px 2.500px 0;transform:rotate(45deg)}.tips[open] summary::after{margin-top:-2px;transform:rotate(225deg)}.tips[open]{padding-bottom:12px}.tips h3{font-size:1.1rem;line-height:1.3;margin:18px 0 4px}.tips h3+p{margin-top:0}
+.plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--fill);color:var(--on)}
 .languages{margin:0 0 8px}.languages a{margin:0}
 .top,.contents{display:none}.credits{margin-top:56px}.credits li{margin:4px 0;overflow-wrap:anywhere}summary{cursor:pointer}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(min-width:960px){
 main{max-width:1240px;padding:24px 40px 120px}
-.hero{height:min(64vh,600px);margin-bottom:0}.hero div{padding-inline:max(40px,calc(50vw - 580px))}.hero h1{font-size:clamp(3rem,4.6vw,4.2rem);max-width:18ch}.hero p{font-size:1.1rem}
+.ticket{flex-direction:row;margin:8px 0 40px}.ticket .art{flex:1;aspect-ratio:1.2}.ticket .words{flex:0 0 40%;padding:40px 40px 40px 44px}.ticket h1{font-size:clamp(3rem,4.4vw,4.2rem);margin-bottom:14px}.ticket p{font-size:1.1rem}
+.ticket .words::before{inset:24px auto 24px -1.5px;width:3px;height:auto;background-size:3px 7px;background-repeat:repeat-y}
+.ticket .words::after{top:calc(-1*var(--notch));bottom:calc(-1*var(--notch));left:calc(-1*var(--notch));right:auto;width:calc(2*var(--notch));height:auto;background:radial-gradient(circle at 50% var(--notch),var(--bg) var(--notch),transparent calc(var(--notch) + .5px)),radial-gradient(circle at 50% calc(100% - var(--notch)),var(--bg) var(--notch),transparent calc(var(--notch) + .5px))}
 .top{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;margin:0 calc(50% - 50vw) 48px;padding:12px max(40px,calc(50vw - 580px));background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
-.top strong{flex:1 0 9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
-.top a{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;text-decoration:none;font-size:.92rem}.top a:hover,.top a:focus-visible{background:var(--accent);color:var(--bg)}
-.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 72px;align-items:start}.intro>div>p:first-of-type{margin-top:0;font-size:1.2rem}.intro>:only-child{max-width:720px}
-.contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.top strong{flex:1 0 9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-stretch:condensed;font-weight:800;text-transform:uppercase}
+.top a{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;text-decoration:none;font-size:.92rem}.top a:hover,.top a:focus-visible{background:var(--fill);color:var(--on)}
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 72px;align-items:start}.intro>div>p:first-of-type{margin-top:0;font-size:1.2rem}.intro>:only-child{max-width:720px}.intro .tips:first-child,.btn+.tips{margin-top:0}
+.contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border-radius:22px}
 .contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none;line-height:1.3}.contents a:hover strong{color:var(--accent)}.contents strong{font-weight:600}
 .contents .n{width:28px;height:28px;font-size:.88rem}
 .stop{max-width:720px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
-.stop h2{align-items:flex-start;font-size:2rem;line-height:1.15;text-wrap:balance}.stop h2 .n{margin-top:-2px}.body>p:first-of-type{margin-top:12px}
+.stop h2{align-items:flex-start;font-size:2.5rem;line-height:1}.stop h2 .n{margin-top:2px}.body>p:first-of-type{margin-top:12px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
 .stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
@@ -57,7 +66,7 @@ main{max-width:1240px;padding:24px 40px 120px}
 .extra{max-width:720px;margin-top:72px;padding-top:56px;border-top:1px solid var(--line)}.intro .extra{margin-top:40px;padding-top:0;border:0}
 .grid{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid figure{padding:0}.grid figure:only-child{grid-column:1/-1}.feature{gap:16px}}
 @media(min-width:960px) and (pointer:fine){.btn{display:none}}
-pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
+pre{background:var(--card);border-radius:12px;padding:14px;overflow-x:auto;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}`
 
 /** Mixes a colour towards black or white until it reads against the page in light or dark mode. The app does the same. */
 export function readable(hex: string, dark: boolean) {
@@ -69,9 +78,19 @@ export function readable(hex: string, dark: boolean) {
   }
 }
 
-export const page = (title: string, body: string, head = '', accent: string | null = null, lang = 'en') => new Response(
-  `<!doctype html><html lang="${h(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<style>${CSS}${accent ? `:root{--accent:${readable(accent, false)}}@media(prefers-color-scheme:dark){:root{--accent:${readable(accent, true)}}}` : ''}</style><main>${body}</main></html>`,
-  { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'", 'referrer-policy': 'no-referrer' } })
+/** A tour's page in its ticket's two colours, tinted as the app tints it. */
+function colours(id: string, accent: string | null) {
+  const p = pairFor(id, accent)
+  const mode = (dark: boolean) => {
+    const bg = dark ? mix(p.paper, '#0f0d0c', 0.84) : mix(p.paper, '#ffffff', 0.8), ink = dark ? mix(p.paper, '#ffffff', 0.86) : mix(p.paper, '#120806', 0.84)
+    return `:root{--accent:${readable(isPale(p) === dark ? p.paper : p.line, dark)};--fill:${p.paper};--on:${p.ink};--dots:${p.line};--bg:${bg};--card:${dark ? mix(p.paper, '#1b1816', 0.82) : mix(p.paper, '#ffffff', 0.93)};--ink:${ink};--soft:${mix(ink, bg, 0.28)};--line:${mix(bg, ink, 0.15)}}`
+  }
+  return `${mode(false)}@media(prefers-color-scheme:dark){${mode(true)}}`
+}
+
+export const page = (title: string, body: string, head = '', tour: { id: string; accent_color: string | null } | null = null, lang = 'en') => new Response(
+  `<!doctype html><html lang="${h(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title>${head}<link rel="icon" href="/icon.png"><style>${CSS}${tour ? colours(tour.id, tour.accent_color) : ''}</style><main>${body}</main></html>`,
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'", 'referrer-policy': 'no-referrer' } })
 
 /** The small part of Markdown that stops support. Input is escaped first. */
 const prose = (s: string) => h(s).split(/\n\s*\n/).filter(x => x.trim()).map(p => `<p>${p
@@ -117,7 +136,7 @@ function creditsHtml(t: any) {
 const sourcesHtml = (list: Source[]) => list.length ? `<p class="soft">Sources: ${list.map(s => `<a href="${h(s.url)}" rel="noopener nofollow">${h(s.title)}</a>`).join(' · ')}</p>` : ''
 
 function tipsHtml(list: { title: string; text: string }[]) {
-  return list.length ? `<section class="extra"><h2>Before you go</h2>${list.map(x => `<h3>${h(x.title)}</h3>${prose(x.text)}`).join('')}</section>` : ''
+  return list.length ? `<details class="tips"><summary><strong>Before you go</strong><span>${h(list.map(x => x.title).join(', '))}</span></summary>${list.map(x => `<h3>${h(x.title)}</h3>${prose(x.text)}`).join('')}</details>` : ''
 }
 
 
@@ -170,11 +189,11 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
   const about = h([t.place, `${t.stops.length} ${t.stops.length === 1 ? 'stop' : 'stops'}`, t.author ? `by ${t.author}` : ''].filter(Boolean).join(' · '))
   const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id)
-  return page(t.title, `${previewNote(t)}${lockedNote(t)}${cover ? `<header class="hero"><img src="${cover}" alt=""><div><h1>${h(t.title)}</h1><p>${about}</p></div></header>` : `<h1>${h(t.title)}</h1><div class="soft">${about}</div>`}
+  return page(t.title, `${previewNote(t)}${lockedNote(t)}<header class="ticket">${t.stops.length ? `<div class="art"><img src="/t/${t.id}/ticket.svg" alt=""></div>` : ''}<div class="words"><h1>${h(t.title)}</h1><p>${about}</p></div></header>
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
-    <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${tipsHtml(t.tips)}${planHtml(t)}</div>
+    <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${tipsHtml(t.tips)}${cover ? `<figure class="cover"><img src="${cover}" alt=""></figure>` : ''}${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
-    ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}`, head, t.accent_color, language ?? original.language ?? 'en')
+    ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}${t.stops.length ? '<p class="soft">Map © OpenMapTiles © OpenStreetMap</p>' : ''}`, head, t, language ?? original.language ?? 'en')
 }
 
 /** A tour for sale shows its first stop here; the rest is in the app. */
@@ -204,7 +223,7 @@ export async function stopPage(env: Env, id: string, stopId: string, lang: strin
     ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
   return page(`${s.title} · ${t.title}`, `${previewNote(t)}${s.locked ? lockedNote(t) : ''}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
     <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i)}
-    <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t.accent_color, language ?? original.language ?? 'en')
+    <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t, language ?? original.language ?? 'en')
 }
 
 /** Where an invitation leads: what the place is being offered, and how to accept it in the app. */
@@ -225,7 +244,14 @@ export const payoutsPage = (done: boolean) => page('Payouts · Tour Guide', done
   ? '<h1>You’re set up for payouts</h1><p>Go back to Tour Guide. Your share of each month’s sales is paid about six weeks after the month ends.</p>'
   : '<h1>That link has expired</h1><p>Go back to Tour Guide and tap Set Up Payouts again.</p>')
 
+/** Cities with tours, each drawn in one of the ticket colours. */
+const CITIES = [['new-york', 'New York', '#ffd23d'], ['granada', 'Granada', '#f6b9a3'], ['sevilla', 'Sevilla', '#f08a24'], ['cordoba', 'Córdoba', '#db2c18'], ['malaga', 'Málaga', '#8fdcf0'], ['london', 'London', '#1c3f94']]
+
 export const homePage = () => page('Tour Guide', `<h1>Tour Guide</h1><p>Audio tours written by your AI agent, kept on your phone for when there’s no signal.</p>
+  <ul class="cities">${CITIES.map(([file, name, accent]) => {
+    const p = pairFor(file, accent)
+    return `<li style="background:${p.paper};color:${p.ink};--dots:${p.line}"><img src="/cities/${file}.png" alt=""><span>${name}</span></li>`
+  }).join('')}</ul>
   <p>Building one? Point your agent at <a href="/docs">the API and MCP docs</a>.</p><p class="soft"><a href="/privacy">Privacy</a></p>`)
 
 /** Keep this true: it describes what the app and server store and who they talk to. */

@@ -130,7 +130,7 @@ struct ConnectFlow: View {
                 VStack(alignment: .leading, spacing: 22) {
                     AgentStrip(grid: .paper).frame(height: 150).background(Color.ink).clipShape(TicketShape(corner: 22, stub: 0))
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Connect your agent").font(.heading(.largeTitle))
+                        Text("Connect your agent").heading(37, like: .largeTitle)
                         Text("Your agent researches a place and writes the tour, with photos and a map, straight into your library. It uses your own Claude or ChatGPT account.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
@@ -187,14 +187,19 @@ struct AgentStrip: View {
                 for y in stride(from: 0, through: size.height, by: 30) { ruled.move(to: CGPoint(x: 0, y: y)); ruled.addLine(to: CGPoint(x: size.width, y: y)) }
                 context.stroke(ruled, with: .color(grid.opacity(0.16)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
-            HStack(spacing: 9) {
-                ForEach(order) { agent in
-                    AgentBadge(agent: agent, size: agent == .claude ? 68 : 48)
-                        .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
-                }
-            }
+            // Smaller where the row wouldn't fit, as on an iPhone Duo.
+            ViewThatFits(in: .horizontal) { badges(1).padding(.horizontal, 16); badges(0.8).padding(.horizontal, 16); badges(0.6) }
         }
         .accessibilityHidden(true)
+    }
+
+    private func badges(_ scale: Double) -> some View {
+        HStack(spacing: 9 * scale) {
+            ForEach(order) { agent in
+                AgentBadge(agent: agent, size: (agent == .claude ? 68 : 48) * scale)
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+            }
+        }
     }
 }
 
@@ -289,7 +294,7 @@ private struct AgentSteps: View {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 56)
-                    Text("Finish in \(agent.called)").font(.heading(.title)).fixedSize(horizontal: false, vertical: true)
+                    Text("Finish in \(agent.called)").heading(31).fixedSize(horizontal: false, vertical: true)
                 }
                 Text(agent.afterAdding).font(.body).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 12) {
@@ -441,7 +446,7 @@ private struct Connected: View {
                 Handshake(tint: .green, agent: agent, connected: shown)
                     .padding(.top, 12)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(name) is connected").font(.heading(.largeTitle))
+                    Text("\(name) is connected").heading(37, like: .largeTitle)
                     Text("Run your first prompt. \(name) asks before it uses Tour Guide, then the tour appears in your library.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -509,7 +514,7 @@ struct AskAgent: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 48)
-                    Text("What should \(agent.called) make a tour of?").font(.heading(.title2)).fixedSize(horizontal: false, vertical: true)
+                    Text("What should \(agent.called) make a tour of?").heading(24, like: .title2).fixedSize(horizontal: false, vertical: true)
                 }
                 TextField("A place, a neighbourhood, a museum…", text: $place, axis: .vertical)
                     .font(.title3)

@@ -163,9 +163,9 @@ main{max-width:520px;padding-top:48px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:32px 28px;box-shadow:0 18px 50px rgb(0 0 0/.07)}
 .pair{display:flex;align-items:center;gap:0;margin-bottom:22px}
 .tile{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;font:700 24px system-ui,sans-serif;box-shadow:0 6px 16px rgb(0 0 0/.12)}
-.agent{background:var(--ink);color:var(--bg)}.us{background:var(--accent)}
+.agent{background:var(--ink);color:var(--bg)}.us{background:#1c3f94;color:#ffb8d2}
 .dots{width:64px;height:3px;margin:0 6px;background:radial-gradient(circle,var(--line) 1.5px,transparent 2px) 0 0/10px 3px repeat-x}
-h1{margin:0 0 10px;font-size:1.85rem}
+h1{margin:0 0 14px;font-size:2.2rem}
 .can{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:8px;font-size:.97rem}
 .can li{display:flex;gap:10px;align-items:flex-start}.can b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;color:#fff;background:var(--accent);margin-top:2px}
 .can .no b{background:var(--soft)}
@@ -177,7 +177,7 @@ label{font-weight:600;font-size:.95rem}
 .code::placeholder{color:var(--line);letter-spacing:.32em}
 .code:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
 button{font:600 17px system-ui,sans-serif;padding:16px;border-radius:999px;border:0;cursor:pointer}
-.go{background:var(--accent);color:var(--bg);margin-top:4px}.go:hover{filter:brightness(1.05)}
+.go{background:var(--fill);color:var(--on);margin-top:4px}.go:hover{opacity:.9}
 .no-btn{background:transparent;color:var(--soft);padding:8px}
 .error{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#d93025 12%,transparent);color:#c5221f;font-weight:600;font-size:.95rem}
 .foot{text-align:center;margin-top:18px}

@@ -1,25 +1,28 @@
 import CoreLocation
 import SwiftUI
 
-/// A city with a stamp of its own, drawn as one landmark in low light. Anywhere else gets one of its streets.
+/// A city with a drawing of its own, of one landmark in low light. Anywhere else gets one of its streets.
 nonisolated struct City: Identifiable, Sendable {
     let id: String
     let name: LocalizedStringResource
     let latitude: Double, longitude: Double
+    /// The colour of its ticket: whichever of the twelve it's drawn in.
+    let paper: String
+    var ticket: TicketColor { TicketColor.all.first { $0.paper == RGB(hex: paper) } ?? .plain }
 
     static let all: [City] = [
-        City(id: "brighton", name: "Brighton", latitude: 50.8225, longitude: -0.1372),
-        City(id: "cordoba", name: "Córdoba", latitude: 37.8789, longitude: -4.7794),
-        City(id: "granada", name: "Granada", latitude: 37.1761, longitude: -3.5881),
-        City(id: "kyoto", name: "Kyoto", latitude: 35.0116, longitude: 135.7681),
-        City(id: "london", name: "London", latitude: 51.5074, longitude: -0.1278),
-        City(id: "malaga", name: "Málaga", latitude: 36.7202, longitude: -4.4203),
-        City(id: "new-york", name: "New York", latitude: 40.7484, longitude: -73.9857),
-        City(id: "paris", name: "Paris", latitude: 48.8584, longitude: 2.3400),
-        City(id: "rome", name: "Rome", latitude: 41.8902, longitude: 12.4922),
-        City(id: "ronda", name: "Ronda", latitude: 36.7407, longitude: -5.1659),
-        City(id: "san-francisco", name: "San Francisco", latitude: 37.7749, longitude: -122.4194),
-        City(id: "sevilla", name: "Sevilla", latitude: 37.3861, longitude: -5.9926),
+        City(id: "brighton", name: "Brighton", latitude: 50.8225, longitude: -0.1372, paper: "#ffc2d9"),
+        City(id: "cordoba", name: "Córdoba", latitude: 37.8789, longitude: -4.7794, paper: "#db2c18"),
+        City(id: "granada", name: "Granada", latitude: 37.1761, longitude: -3.5881, paper: "#f6b9a3"),
+        City(id: "kyoto", name: "Kyoto", latitude: 35.0116, longitude: 135.7681, paper: "#efe3cf"),
+        City(id: "london", name: "London", latitude: 51.5074, longitude: -0.1278, paper: "#1c3f94"),
+        City(id: "malaga", name: "Málaga", latitude: 36.7202, longitude: -4.4203, paper: "#8fdcf0"),
+        City(id: "new-york", name: "New York", latitude: 40.7484, longitude: -73.9857, paper: "#ffd23d"),
+        City(id: "paris", name: "Paris", latitude: 48.8584, longitude: 2.3400, paper: "#5b2fb8"),
+        City(id: "rome", name: "Rome", latitude: 41.8902, longitude: 12.4922, paper: "#f08a24"),
+        City(id: "ronda", name: "Ronda", latitude: 36.7407, longitude: -5.1659, paper: "#cfe0a5"),
+        City(id: "san-francisco", name: "San Francisco", latitude: 37.7749, longitude: -122.4194, paper: "#8fdcf0"),
+        City(id: "sevilla", name: "Sevilla", latitude: 37.3861, longitude: -5.9926, paper: "#f08a24"),
     ]
 
     /// The drawn city that somewhere is in, going by where it is, as its name depends on the language.
@@ -54,71 +57,45 @@ struct CityTours: Identifiable {
     }
 }
 
-/// A postage stamp: straight sides with a row of half circles bitten out of each.
-nonisolated struct StampShape: Shape {
-    var bite = 6.6
-
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: rect.origin)
-            func side(_ length: Double, _ dx: Double, _ dy: Double, from start: CGPoint) {
-                var count = max(3, Int((length / bite).rounded()))
-                if count.isMultiple(of: 2) { count += 1 } // so it's paper at both corners
-                let step = length / Double(count), heading = atan2(dy, dx) * 180 / .pi
-                for i in 0..<count {
-                    let end = Double(i + 1) * step
-                    if i.isMultiple(of: 2) {
-                        path.addLine(to: CGPoint(x: start.x + dx * end, y: start.y + dy * end))
-                    } else {
-                        let middle = end - step / 2
-                        path.addArc(center: CGPoint(x: start.x + dx * middle, y: start.y + dy * middle), radius: step / 2,
-                                    startAngle: .degrees(heading + 180), endAngle: .degrees(heading), clockwise: true)
-                    }
-                }
-            }
-            side(rect.width, 1, 0, from: CGPoint(x: rect.minX, y: rect.minY))
-            side(rect.height, 0, 1, from: CGPoint(x: rect.maxX, y: rect.minY))
-            side(rect.width, -1, 0, from: CGPoint(x: rect.maxX, y: rect.maxY))
-            side(rect.height, 0, -1, from: CGPoint(x: rect.minX, y: rect.maxY))
-            path.closeSubpath()
-        }
-    }
-}
-
-/// A city as a postage stamp, with its name and how many tours it has. Stamps stay on white paper in dark mode too.
-struct CityStamp: View {
+/// A city as a ticket like its tours', with its drawing, its name and how many tours it has.
+struct CityTicket: View {
     @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .headline) private var tall = 68
+    @ScaledMetric(relativeTo: .title2) private var short = 60
     let tours: CityTours
     let name: String
     /// Across the page, for the city nearest you and at the top of its own page.
     var wide = false
 
+    static func corner(wide: Bool) -> Double { wide ? 24 : 18 }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let color = tours.city?.ticket ?? tours.place.main.ticket, isRow = wide && !textSize.isAccessibilitySize, stub = isRow ? short : tall
+        VStack(spacing: 0) {
             GeometryReader { g in
                 if let city = tours.city {
                     Image(city.picture(wide: wide)).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
                 } else {
-                    TicketArt(tour: tours.place.main, color: tours.place.main.ticket, size: g.size, detail: .small)
+                    TicketArt(tour: tours.place.main, color: color, size: g.size, detail: .small)
                 }
             }
-            .aspectRatio(wide ? 354 / 184 : 165 / 180, contentMode: .fit)
-            let words = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            .aspectRatio(wide ? 370 / 176 : 181 / 172, contentMode: .fit)
+            let words = isRow ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             words {
-                Text(name).font(.ticket(wide ? 22 : 16.5, like: wide ? .title2 : .headline)).tracking(wide ? -0.6 : -0.4).minimumScaleFactor(0.7)
+                Text(name).heading(wide ? 25 : 19, like: wide ? .title2 : .headline).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                count.font(.ticket(13, .medium, like: .footnote)).opacity(0.66).minimumScaleFactor(0.8).layoutPriority(1)
+                count.font(.ticket(14, .medium, like: .subheadline)).minimumScaleFactor(0.8).layoutPriority(1)
             }
             .lineLimit(1)
-            .padding(.horizontal, 2)
-            .padding(.vertical, wide ? 10 : 9)
+            .padding(.leading, wide ? 20 : 15).padding(.trailing, wide ? 20 : 12)
+            .frame(height: stub)
+            .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, wide ? 24 : 18).offset(y: -1) }
         }
-        .padding([.horizontal, .top], 8)
-        .foregroundStyle(TicketColor.plain.paper.color)
-        .background(RGB(hex: "#fffdf8")!.color)
-        .clipShape(StampShape())
+        .foregroundStyle(color.ink.color)
+        .background(color.paper.color)
+        .clipShape(TicketShape(corner: CityTicket.corner(wide: wide), notch: wide ? 10 : 8, stub: stub))
         .contentShape(.rect)
-        .shadow(color: .black.opacity(0.13), radius: 6, y: 3)
+        .shadow(color: .black.opacity(0.1), radius: 6, y: 3)
         .accessibilityElement(children: .combine)
     }
 
@@ -129,7 +106,7 @@ struct CityStamp: View {
 }
 
 extension View {
-    /// The middle of a wide screen, so a stamp across it isn't taller than the page.
+    /// The middle of a wide screen, so a ticket across it isn't taller than the page.
     func cityColumn() -> some View {
         padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 620).frame(maxWidth: .infinity)
     }
@@ -149,7 +126,7 @@ struct PairGrid<Content: View>: View {
     }
 }
 
-/// A city's stamp, then its tours.
+/// A city's ticket, then its tours.
 struct CityPage: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -168,7 +145,7 @@ struct CityPage: View {
         ScrollView {
             if let tours {
                 VStack(spacing: 20) {
-                    CityStamp(tours: tours, name: tours.name(from: names), wide: true)
+                    CityTicket(tours: tours, name: tours.name(from: names), wide: true)
                     PairGrid { CityTickets(listings: tours.listings, pictures: pictures, menu: menu) }
                     Text(verbatim: Basemap.attribution).font(.caption2).foregroundStyle(.tertiary)
                 }

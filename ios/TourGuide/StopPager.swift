@@ -166,8 +166,8 @@ private struct StopPage: View {
                 // The number is centered on the capitals of the title's first line, however many lines follow.
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     StopBadge(number: number, size: 38)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(.title1).capHeight / 2 }
-                    Text(stop.title).font(.heading(.title))
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(31).capHeight / 2 }
+                    Text(stop.title).heading(31)
                 }
                 if !stop.directions.isEmpty {
                     Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }
@@ -245,7 +245,7 @@ private struct DetailCard: View {
                 TicketArt(tour: tour, color: color, progress: store.progress(in: detail.id), size: CGSize(width: 112, height: 124), detail: .small)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Go deeper").font(.subheadline).opacity(0.85)
-                    Text(detail.title).font(.ticket(19, .bold, like: .headline)).tracking(-0.4).lineLimit(3)
+                    Text(detail.title).heading(19, like: .headline).lineLimit(3)
                     Text("\(detail.stopCount) stops").font(.subheadline).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)

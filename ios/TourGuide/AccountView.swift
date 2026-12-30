@@ -85,7 +85,7 @@ private struct SignInView: View {
         VStack(spacing: 14) {
             Spacer()
             TicketFan(symbol: "headphones").padding(.bottom, 18)
-            Text("Make your own tours").font(.heading(.title))
+            Text("Make your own tours").heading(31)
             Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()

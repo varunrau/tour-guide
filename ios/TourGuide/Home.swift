@@ -1,7 +1,7 @@
 import CoreLocation
 import SwiftUI
 
-/// The tours as a row of tickets to swipe through, on a page tinted with the one in front, over a strip of small ones to jump along.
+/// The tours as a row of tickets to swipe through, over a strip of small ones to jump along.
 struct TicketRow: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,22 +37,20 @@ struct TicketRow: View {
                     TicketStrip(ids: ids, front: front, color: color) { id in withAnimation(reduceMotion ? nil : .snappy) { current = id } }
                         .frame(height: 64)
                     Button(action: showAll) {
-                        HStack(spacing: 5) {
-                            if distances.isEmpty { Text("\(listings.count) tours") } else { Text("\(listings.count) tours, nearest first") }
-                            Image(systemName: "chevron.forward").imageScale(.small).fontWeight(.bold)
-                        }
-                        .font(.ticket(15, .semibold, like: .subheadline))
-                        .foregroundStyle(front == TicketRow.next ? Color.ink : color(front).pageInk)
-                        .frame(minWidth: 120, minHeight: 44)
-                        .contentShape(.rect)
+                        Label("All tours", systemImage: "square.grid.2x2.fill")
+                            .font(.ticket(15, .semibold, like: .subheadline))
+                            .foregroundStyle(Color.ink)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(Color.ink.opacity(0.07), in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("All tours")
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .background { (front == TicketRow.next ? Color.paper : color(front).page).ignoresSafeArea().animation(.smooth(duration: 0.45), value: front) }
+        .background(Color.paper, ignoresSafeAreaEdges: .all)
         .sensoryFeedback(.selection, trigger: front)
     }
 
@@ -174,6 +172,7 @@ private struct MiniTicket: View {
 /// Printed in reverse: the tour you don't have yet, and how to get it.
 private struct NextTicket: View {
     @Environment(Store.self) private var store
+    @Environment(\.dynamicTypeSize) private var textSize
     let size: CGSize
     /// The only ticket there is.
     let isFirst: Bool
@@ -186,19 +185,23 @@ private struct NextTicket: View {
     @State private var top = 0.0
 
     var body: some View {
-        let lying = size.width > size.height
+        let lying = size.width > size.height, hasPlaces = !ideas.isEmpty && !isFirst
+        // On a short ticket, as on a closed iPhone Duo, the places matter more than the explanation.
+        let explains = !hasPlaces || (size.height >= 540 || lying) && !textSize.isAccessibilitySize
         (lying ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
             Group {
-                if ideas.isEmpty || isFirst { AgentStrip(grid: .paper).background(Color.ink) } else { places }
+                if !hasPlaces { AgentStrip(grid: .paper).background(Color.ink) } else { places }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             VStack(alignment: .leading, spacing: 10) {
                 Text(isFirst ? "No tours yet" : needsAgent ? "Connect agents with Tour Guide" : "Your next tour")
-                    .font(.ticket(27)).tracking(-0.8).lineLimit(2).minimumScaleFactor(0.7)
-                Text(isFirst ? "Ask your AI agent to make a tour of anywhere, or open a link someone shared with you."
-                     : "Agents can research a place, write the tour with photos and a map, and translate it, straight into your library.")
-                    .font(.subheadline).opacity(0.8).lineLimit(5).minimumScaleFactor(0.8)
+                    .heading(27).lineLimit(2).minimumScaleFactor(0.7)
+                if explains {
+                    Text(isFirst ? "Ask your AI agent to make a tour of anywhere, or open a link someone shared with you."
+                         : "Agents can research a place, write the tour with photos and a map, and translate it, straight into your library.")
+                        .font(.subheadline).opacity(0.8).lineLimit(5).minimumScaleFactor(0.8)
+                }
                 VStack(spacing: 8) {
                     if let agent = agents.first {
                         Button("Ask \(agent.called) for a Tour") { ask(agent) }.buttonStyle(TicketButtonStyle(fill: .paper, label: .ink))
@@ -228,10 +231,19 @@ private struct NextTicket: View {
         .sensoryFeedback(.success, trigger: copied)
     }
 
-    /// What's nearby without a tour, to ask for.
+    /// What's nearby without a tour, to ask for: as many as there's room for.
     private var places: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach((1...ideas.count).reversed(), id: \.self) { count in places(ideas.prefix(count)) }
+            // With very large words there may only be room for the places.
+            ForEach((1...ideas.count).reversed(), id: \.self) { count in places(ideas.prefix(count), explained: false) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func places(_ ideas: ArraySlice<Idea>, explained: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Places near you without a tour yet. Tap one to copy a request for your AI agent.").font(.subheadline).opacity(0.8)
+            if explained { Text("Places near you without a tour yet. Tap one to copy a request for your AI agent.").font(.subheadline).opacity(0.8) }
             FlowLayout(spacing: 8) {
                 ForEach(ideas) { idea in
                     Button {
@@ -239,7 +251,7 @@ private struct NextTicket: View {
                         withAnimation { copied = idea }
                     } label: {
                         Label(idea.name, systemImage: copied == idea ? "checkmark" : "doc.on.doc")
-                            .font(.subheadline.weight(.semibold)).lineLimit(1)
+                            .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                             .padding(.horizontal, 14).padding(.vertical, 11)
                             .overlay { Capsule().strokeBorder(Color.paper.opacity(0.35), lineWidth: 1.5) }
                             .contentShape(.capsule)
@@ -248,7 +260,6 @@ private struct NextTicket: View {
                     .accessibilityHint("Copies a request for your AI agent")
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(24)
     }
@@ -270,7 +281,7 @@ struct TicketMenu: View {
     }
 }
 
-/// Every tour by city, as stamps with the nearest one largest, then the tours inside those you've started.
+/// Every tour by city, as tickets with the nearest one largest, then the tours inside those you've started.
 struct AllTours: View {
     @Environment(Store.self) private var store
     let listings: [Listing]
@@ -307,25 +318,25 @@ struct AllTours: View {
                     VStack(alignment: .leading, spacing: 12) {
                         if cities.count == 1, rest.isEmpty {
                             // One city needs no page of its own.
-                            CityStamp(tours: first, name: first.name(from: names), wide: true)
+                            CityTicket(tours: first, name: first.name(from: names), wide: true)
                             PairGrid { CityTickets(listings: first.listings, pictures: pictures, menu: menu) }.padding(.top, 8)
                         } else {
                             if isNearestFirst { Text("Closest to you").font(.ticket(15, .semibold, like: .subheadline)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader) }
-                            stamp(first, wide: true)
-                            PairGrid { ForEach(cities.dropFirst()) { stamp($0) } }
+                            ticket(first, wide: true)
+                            PairGrid { ForEach(cities.dropFirst()) { ticket($0) } }
                         }
                     }
                 }
                 if !rest.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        if !cities.isEmpty { Text("Elsewhere").font(.ticket(24, like: .title2)).tracking(-0.6).accessibilityAddTraits(.isHeader) }
+                        if !cities.isEmpty { Text("Elsewhere").heading(24, like: .title2).accessibilityAddTraits(.isHeader) }
                         PairGrid { CityTickets(listings: rest, pictures: pictures, menu: menu) }
                     }
                 }
                 if !deeper.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Go deeper").font(.ticket(24, like: .title2)).tracking(-0.6).accessibilityAddTraits(.isHeader)
+                            Text("Go deeper").heading(24, like: .title2).accessibilityAddTraits(.isHeader)
                             Text("Tours that open from the stops of tours you’ve started").font(.subheadline).foregroundStyle(.secondary)
                         }
                         PairGrid {
@@ -352,9 +363,9 @@ struct AllTours: View {
         .task(id: cities.map(\.id)) { await names.find(cities.filter { $0.city == nil }.map(\.place)) }
     }
 
-    private func stamp(_ city: CityTours, wide: Bool = false) -> some View {
-        NavigationLink(value: CityPage.door(city.id)) { CityStamp(tours: city, name: city.name(from: names), wide: wide) }
+    private func ticket(_ city: CityTours, wide: Bool = false) -> some View {
+        NavigationLink(value: CityPage.door(city.id)) { CityTicket(tours: city, name: city.name(from: names), wide: wide) }
             .buttonStyle(PressStyle())
-            .opens(CityPage.door(city.id), in: pictures, corner: 2)
+            .opens(CityPage.door(city.id), in: pictures, corner: CityTicket.corner(wide: wide))
     }
 }

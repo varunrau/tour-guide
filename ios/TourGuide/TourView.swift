@@ -13,7 +13,7 @@ struct TourView: View {
     @State private var stub = 0.0
     @State private var playing: StopSelection?
 
-    /// The picture the open stop closes to: the cover, or a stop's own.
+    /// The stop whose picture the open one closes to.
     @State private var door = ""
     @Namespace private var pictures
     @Environment(\.locale) private var locale
@@ -76,7 +76,7 @@ struct TourView: View {
     private func opening(_ preview: Store.Preview, in page: GeometryProxy) -> some View {
         let color = TicketColor.of(id, accent: nil), card = Card(in: page.size, text: textSize)
         return VStack(spacing: 0) {
-            Text(preview.title).font(.ticket(card.lying ? 32 : 26)).tracking(-0.8)
+            Text(preview.title).heading(card.lying ? 32 : 26)
                 .foregroundStyle(color.ink.color)
                 // Where it stays once the rest arrives.
                 .padding(EdgeInsets(top: card.lying ? 24 : card.art + 20, leading: 22, bottom: 22, trailing: 20))
@@ -152,18 +152,18 @@ struct TourView: View {
                     ticket(tour, in: page)
                     VStack(alignment: .leading, spacing: 26) {
                         actions()
-                        if let cover = tour.cover {
-                            MediaImage(url: store.url(for: cover, in: id), shape: .ratio(16 / 10))
-                                .clipShape(.rect(cornerRadius: 22))
-                                .opens("cover", in: pictures, corner: 22)
-                        }
-                        if !tour.summary.isEmpty { Prose(text: tour.summary) }
-                        if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
-                        if let tips = tour.tips, !tips.isEmpty { TipsSection(tips: tips) }
+                        if let tips = tour.tips, !tips.isEmpty { TipsRow(tips: tips, color: tour.ticket) }
+                        // The stops come before anything longer, so they're in view as soon as the page opens.
                         if !tour.stops.isEmpty {
                             if let plan = tour.mapImage { map(tour, plan: plan) }
                             stops(tour)
                         }
+                        if let cover = tour.cover {
+                            MediaImage(url: store.url(for: cover, in: id), shape: .ratio(16 / 10))
+                                .clipShape(.rect(cornerRadius: 22))
+                        }
+                        if !tour.summary.isEmpty { Prose(text: tour.summary) }
+                        if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
                     }
                     .frame(maxWidth: 720, alignment: .leading)
                     .padding(.horizontal, 20)
@@ -186,7 +186,7 @@ struct TourView: View {
                 }
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
-            .onChange(of: door) { if playing != nil, door != "cover" { reader.scrollTo(door, anchor: .center) } }
+            .onChange(of: door) { if playing != nil { reader.scrollTo(door, anchor: .center) } }
         }
         .background(tour.ticket.page, ignoresSafeAreaEdges: .all)
     }
@@ -197,24 +197,9 @@ struct TourView: View {
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                offlineStatus
-                if let original = store.tours[id], original.languages.count > 1 {
-                    Menu("Language", systemImage: "globe") {
-                        Picker("Language", selection: Binding { store.language(for: original) } set: { code in withAnimation { store.choose(code, for: id) } }) {
-                            ForEach(original.languages, id: \.self) { code in
-                                Group { if let name = (code ?? original.language).map(languageName) { Text(name) } else { Text("Original") } }.tag(code)
-                            }
-                        }
-                    }
-                }
+                saving
                 ShareLink(item: tour.shareUrl, subject: Text(tour.title))
-                if tour.isOwner, store.isSignedIn {
-                    Menu("Tour settings", systemImage: "ellipsis") {
-                        Toggle("Anyone can edit", systemImage: "person.2", isOn: Binding { tour.anyoneCanEdit } set: { on in
-                            Task { do { try await store.setAnyoneCanEdit(id, on) } catch { settingFailure = error.localizedDescription } }
-                        })
-                    }
-                }
+                settings(tour)
             }
         }
         .failureAlert("Couldn’t change that setting", message: $settingFailure)
@@ -231,7 +216,7 @@ struct TourView: View {
 
     private func heading(_ tour: Tour, size: Double) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(tour.title).font(.ticket(size)).tracking(-0.8).lineSpacing(-3).accessibilityAddTraits(.isHeader)
+            Text(tour.title).heading(size).accessibilityAddTraits(.isHeader)
             byline(tour).font(.ticket(16, .medium, like: .subheadline)).opacity(0.9)
             if tour.preview == true {
                 Label("Private preview, until the place accepts it", systemImage: "lock.fill").font(.footnote).opacity(0.9)
@@ -256,8 +241,37 @@ struct TourView: View {
         }
     }
 
-    /// In the navigation bar: whether the tour is saved on this phone, or how far along saving it is.
-    @ViewBuilder private var offlineStatus: some View {
+    /// Everything about the tour that you'd rarely change, in one menu.
+    @ViewBuilder private func settings(_ tour: Tour) -> some View {
+        let original = store.tours[id].flatMap { $0.languages.count > 1 ? $0 : nil }, isMine = tour.isOwner && store.isSignedIn
+        let isSaved = store.downloaded[id] != nil && store.downloads[id] == nil, saving = store.downloads[id]
+        // There while the tour is still being saved, so Share doesn't move when it's done.
+        if original != nil || isMine || isSaved || saving != nil {
+            Menu("Tour settings", systemImage: "ellipsis") {
+                if let original {
+                    Picker("Language", systemImage: "globe", selection: Binding { store.language(for: original) } set: { code in withAnimation { store.choose(code, for: id) } }) {
+                        ForEach(original.languages, id: \.self) { code in
+                            Group { if let name = (code ?? original.language).map(languageName) { Text(name) } else { Text("Original") } }.tag(code)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+                if isMine {
+                    Toggle("Anyone can edit", systemImage: "person.2", isOn: Binding { tour.anyoneCanEdit } set: { on in
+                        Task { do { try await store.setAnyoneCanEdit(id, on) } catch { settingFailure = error.localizedDescription } }
+                    })
+                }
+                Section {
+                    if isSaved { Label("Available offline", systemImage: "arrow.down.circle.fill") } else if let saving {
+                        Label("Saving for offline, \(saving.formatted(.percent.precision(.fractionLength(0))))", systemImage: "arrow.down.circle")
+                    }
+                }
+            }
+        }
+    }
+
+    /// In the navigation bar while the tour is being saved on this phone: how far along it is.
+    @ViewBuilder private var saving: some View {
         if let progress = store.downloads[id] {
             let percent = progress.formatted(.percent.precision(.fractionLength(0)))
             Menu {
@@ -275,15 +289,11 @@ struct TourView: View {
                 .accessibilityElement()
                 .accessibilityLabel(store.downloaded[id] == nil ? "Saving for offline, \(percent)" : "Updating, \(percent)")
             }
-        } else if store.downloaded[id] != nil {
-            Menu("Available offline", systemImage: "arrow.down.circle.fill") {
-                Text("Available offline")
-            }
         }
     }
 
     private func start(_ tour: Tour) {
-        if let first = tour.stops.first { door = tour.cover == nil ? first.id : "cover"; playing = .init(id: first.id) }
+        if let first = tour.stops.first { door = first.id; playing = .init(id: first.id) }
     }
 
     private func startButton(_ tour: Tour) -> some View {
@@ -319,7 +329,7 @@ struct TourView: View {
     private func stops(_ tour: Tour) -> some View {
         let progress = store.progress(in: id), here = progress == .finished ? tour.stops.count : progress.stop
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Stops").font(.heading(.title2)).padding(.bottom, 14)
+            Text("Stops").heading(24, like: .title2).padding(.bottom, 14)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {

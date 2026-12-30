@@ -33,7 +33,7 @@ If a stop has no voice note, the app narrates its text on the phone with [Pocket
 
 Each tour has two colors, a paper and a line, in `Ticket.swift`. White has two jobs: words and buttons on dark paper, and the stop you're at. There are 12 pairs. A tour whose `accent_color` is one of them always gets it. Any other color gets the closest pair that isn't taken, and none repeats until all 12 are used. The map's streets come from [OpenFreeMap](https://openfreemap.org), since Apple's map can't be recolored or saved. Each download saves the streets around the tour for offline use.
 
-All tours are sorted by city, each with a stamp. Twelve cities have a drawing, listed in `Cities.swift`; anywhere else gets a stamp of its own streets. To add a city, draw it in `scripts/art`, run `draw.py`, and add it to that list.
+All tours are sorted by city, each with a ticket. Twelve cities have a drawing, listed in `Cities.swift`; anywhere else gets its own streets. To add a city, draw it in `scripts/art`, run `draw.py`, and add it to that list with the paper color it's drawn in.
 
 ## Layout
 
@@ -42,7 +42,7 @@ All tours are sorted by city, each with a stamp. Twelve cities have a drawing, l
 | `server/` | Cloudflare Worker with D1 (data) and Workers KV (files). REST, MCP, share pages and docs. |
 | `server/src/ops.ts` | Every operation, defined once. REST routes, MCP tools, docs and OpenAPI are all generated from it. |
 | `ios/` | SwiftUI app for iOS 26 and later. `project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen). |
-| `scripts/` | TestFlight upload, sample tour, and `art/`, which draws the app icon, launch screen and city stamps. |
+| `scripts/` | TestFlight upload, sample tour, and `art/`, which draws the app icon, launch screen and city drawings. |
 
 ## Develop
 

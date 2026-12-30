@@ -15,7 +15,7 @@ struct ClaimView: View {
                 Spacer()
                 TicketFan(symbol: "building.columns.fill").padding(.bottom, 14)
                 if let invite {
-                    Text("A tour for \(invite.place.isEmpty ? invite.title : invite.place)").font(.heading(.title)).multilineTextAlignment(.center)
+                    Text("A tour for \(invite.place.isEmpty ? invite.title : invite.place)").heading(31).multilineTextAlignment(.center)
                     if invite.accepted {
                         Text("Someone has already accepted this tour.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                     } else {
