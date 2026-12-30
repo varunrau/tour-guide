@@ -8,6 +8,7 @@ import { verifyApple, verifyTransaction } from './apple'
 import { claimPage, docs, homePage, openapi, payoutsPage, privacyPage, stopPage, tourPage } from './pages'
 import { countOpen, partnerSummary, payOut, recordRefund, recordSale } from './sales'
 import { onboardingLink } from './stripe'
+import { ticketImage } from './ticket'
 import { type Env, HttpError, json } from './util'
 
 const routes = ops.map(o => ({ o, re: new RegExp(`^${o.path.replace(/\{(\w+)\}/g, '(?<$1>[^/]+)')}$`) }))
@@ -35,6 +36,11 @@ async function route(req: Request, env: Env, exec?: ExecutionContext): Promise<R
       return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${env.APPLE_BUNDLE_ID}`], components: [{ '/': '/t/*' }, { '/': '/t/*/*' }, { '/': '/claim/*' }] }] } })
     }
     if ((m = path.match(/^\/t\/(\w+)$/))) return tourPage(env, m[1], new URL(req.url).searchParams.get('lang'))
+    if ((m = path.match(/^\/t\/(\w+)\/ticket\.svg$/))) {
+      const t = await loadTour(env, m[1])
+      if (!t.stops.length) throw new HttpError(404, 'This tour has no stops yet')
+      return ticketImage(env, t.id, t.accent_color, t.stops)
+    }
     if ((m = path.match(/^\/claim\/(\w+)$/))) return claimPage(env, m[1])
     if (path === '/payouts/done') return payoutsPage(true)
     if (path === '/payouts/again') return payoutsPage(false)

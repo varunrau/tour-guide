@@ -147,7 +147,7 @@ extension Color {
 }
 
 extension Font {
-    /// The heavy, tight lettering on tickets and page titles, growing with the text size.
+    /// The words on tickets and buttons that aren't headings, growing with the text size.
     static func ticket(_ size: CGFloat, _ weight: UIFont.Weight = .heavy, like style: UIFont.TextStyle = .title1) -> Font {
         Font(UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size, weight: weight)))
     }
@@ -286,39 +286,142 @@ struct TicketArt: View {
     /// Room at the edges to keep the walk out of, such as under a toolbar.
     var insets = EdgeInsets()
     var detail = Detail.full
+    /// The side the ticket tears along, when a photo of the stop you're at belongs on it.
+    var photoTear: Edge?
     @State private var made: (tour: String, map: PosterMap)?
     @State private var streets: UIImage?
 
     /// How much to draw at this size.
     nonisolated enum Detail: Sendable { case full, small, tiny }
 
-    private struct Drawing: Equatable { let tour: String?; let stops: Int; let size: CGSize; let mayFetch: Bool; let saved: Bool; let color: TicketColor }
+    private struct Drawing: Equatable { let tour: String?; let stops: Int; let size: CGSize; let mayFetch: Bool; let saved: Bool; let color: TicketColor; let photo: URL?; let stop: Int }
 
     var body: some View {
         let map = made.flatMap { $0.tour == tour?.id ? $0.map : nil } ?? tour.flatMap(Posters.shared.ready)
+        let view = map.map(placement)
         color.paper.color
-            .overlay { if let map, let streets = readyStreets(map) ?? streets { Image(uiImage: streets).resizable().transition(.opacity) } }
-            .overlay { if let map { walk(map).id(map.stops) } }
+            .overlay { if let map, let view, let streets = readyStreets(map, view.crop) ?? streets { Image(uiImage: streets).resizable().transition(.opacity) } }
+            .overlay { if let map, let view { walk(map, view).id(map.stops) } }
+            .overlay { if let spot = view?.photo, let photoURL { picture(photoURL, spot) } }
             .frame(width: size.width, height: size.height)
             .clipped()
             .accessibilityHidden(true)
-            .task(id: Drawing(tour: tour?.id, stops: tour?.stops.hashValue ?? 0, size: size, mayFetch: store.canDownload, saved: tour.map { store.downloaded[$0.id] != nil } ?? false, color: color)) {
+            .task(id: Drawing(tour: tour?.id, stops: tour?.stops.hashValue ?? 0, size: size, mayFetch: store.canDownload, saved: tour.map { store.downloaded[$0.id] != nil } ?? false, color: color, photo: photoURL, stop: progress.stop)) {
                 guard let tour, size.width > 1, size.height > 1 else { return }
                 guard let made = await Posters.shared.map(for: tour, in: store.folderURL(tour.id), mayFetch: store.canDownload), !Task.isCancelled else { return }
-                let image = await StreetImage.draw(made, key: key(tour, made), color: color, size: size, crop: made.crop(for: size, insets: insets), detail: detail, scale: displayScale)
+                let crop = placement(made).crop
+                let image = await StreetImage.draw(made, key: key(tour, made, crop), color: color, size: size, crop: crop, detail: detail, scale: displayScale)
                 guard !Task.isCancelled else { return }
-                let isNew = streets == nil && readyStreets(made) == nil
+                let isNew = streets == nil && readyStreets(made, crop) == nil
                 withAnimation(isNew ? .easeOut(duration: 0.35) : nil) { (self.made, streets) = ((tour.id, made), image) }
             }
     }
 
-    private func key(_ tour: Tour, _ map: PosterMap) -> String { "\(tour.id) \(map.stops.hashValue) \(map.isBare) \(color.paper.parts) \(size) \(insets.top) \(insets.bottom) \(detail)" }
-    private func readyStreets(_ map: PosterMap) -> UIImage? { tour.flatMap { StreetImage.ready(key($0, map)) } }
+    private func key(_ tour: Tour, _ map: PosterMap, _ crop: CGRect) -> String { "\(tour.id) \(map.stops.hashValue) \(map.isBare) \(color.paper.parts) \(size) \(crop) \(detail)" }
+    private func readyStreets(_ map: PosterMap, _ crop: CGRect) -> UIImage? { tour.flatMap { StreetImage.ready(key($0, map, crop)) } }
 
-    private func walk(_ map: PosterMap) -> some View {
+    /// A photo of the stop you're at, or the tour's cover where that stop has none.
+    private var photoURL: URL? {
+        guard photoTear != nil, let tour, tour.stops.indices.contains(progress.stop) else { return nil }
+        return (tour.stops[progress.stop].images.first ?? tour.cover).map { store.url(for: $0, in: tour.id) }
+    }
+
+    /// The part of the map to show, and where the photo goes on it.
+    private func placement(_ map: PosterMap) -> (crop: CGRect, photo: PhotoSpot?) {
+        guard let photoTear, photoURL != nil, size.width > 60, size.height > 60 else { return (map.crop(for: size, insets: insets), nil) }
+        return PhotoSpot.place(on: map, size: size, tear: photoTear, detail: detail, progress: progress)
+    }
+
+    private func picture(_ url: URL, _ spot: PhotoSpot) -> some View {
+        MediaImage(url: url, maxPixels: 600)
+            .background(color.park.color)
+            .frame(width: spot.radius * 2, height: spot.radius * 2)
+            .clipShape(.circle)
+            .background { Circle().fill(color.line.color).padding(-PhotoSpot.rim(detail)) }
+            .background { Circle().fill(color.paper.color).padding(-PhotoSpot.ring(detail)) }
+            // A small ticket's stops have no numbers, so the photo says which one it is.
+            .overlay {
+                if detail == .small {
+                    Text(progress.stop + 1, format: .number).font(.system(size: 11, weight: .heavy))
+                        .foregroundStyle(color.paper.color)
+                        .frame(width: 20, height: 20).background(color.line.color, in: .circle)
+                        .padding(2).background(color.paper.color, in: .circle)
+                        .offset(x: spot.radius * 0.7, y: spot.radius * 0.7)
+                }
+            }
+            .position(spot.center)
+    }
+
+    private func walk(_ map: PosterMap, _ place: (crop: CGRect, photo: PhotoSpot?)) -> some View {
         Canvas { context, size in
-            WalkDrawing(map: map, color: color, progress: progress, detail: detail, crop: map.crop(for: size, insets: insets)).draw(in: context, size: size)
+            WalkDrawing(map: map, color: color, progress: progress, detail: detail, crop: place.crop, photo: place.photo).draw(in: context, size: size)
         }
+    }
+}
+
+/// Where a round photo goes on a ticket: the largest clear spot, off the walk and away from the edges.
+struct PhotoSpot: Equatable {
+    var center: CGPoint
+    var radius: Double
+
+    /// The line around the photo, and then the paper around that.
+    static func rim(_ detail: TicketArt.Detail) -> Double { detail == .full ? 3.5 : 2.5 }
+    static func ring(_ detail: TicketArt.Detail) -> Double { detail == .full ? 6.5 : 4.5 }
+
+    private static var found: [String: (crop: CGRect, photo: PhotoSpot?)] = [:]
+
+    /// Tries the walk in the middle and pushed to each side, and keeps whichever leaves the most room.
+    static func place(on map: PosterMap, size: CGSize, tear: Edge, detail: TicketArt.Detail, progress: TourProgress) -> (crop: CGRect, photo: PhotoSpot?) {
+        let key = "\(map.stops.hashValue) \(map.legs.hashValue) \(size) \(tear) \(detail) \(progress)"
+        if let hit = found[key] { return hit }
+        let across = size.width * 0.42, down = size.height * 0.42
+        let sides = [EdgeInsets(top: 0, leading: 0, bottom: down, trailing: 0), EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: across), EdgeInsets(),
+                     EdgeInsets(top: 0, leading: across, bottom: 0, trailing: 0), EdgeInsets(top: down, leading: 0, bottom: 0, trailing: 0)]
+        var best: (crop: CGRect, photo: PhotoSpot, score: Double)?
+        for side in sides {
+            let crop = map.crop(for: size, insets: side)
+            let walk = WalkDrawing(map: map, color: .plain, progress: progress, detail: detail, crop: crop, photo: PhotoSpot(center: .zero, radius: 0))
+            guard let (spot, score) = find(around: walk.obstacles(in: size), from: progress.stop, size: size, tear: tear, detail: detail) else { continue }
+            if score > (best?.score ?? -.infinity) { best = (crop, spot, score) }
+        }
+        let result = best.map { ($0.crop, Optional($0.photo)) } ?? (map.crop(for: size), nil)
+        if found.count > 300 { found.removeAll() }
+        found[key] = result
+        return result
+    }
+
+    /// The best spot around a walk's line and stops, each a point and how far it reaches.
+    static func find(around walk: (line: [(CGPoint, Double)], stops: [(CGPoint, Double)]), from stop: Int, size: CGSize, tear: Edge, detail: TicketArt.Detail) -> (PhotoSpot, score: Double)? {
+        let isFull = detail == .full, ring = Self.ring(detail), gap = isFull ? 8.0 : 4.0, step = isFull ? 9.0 : 5.0
+        let largest = min(size.width, size.height) * (isFull ? 0.275 : 0.29), smallest = largest * 0.6
+        // More room beside the dots it tears along than at the other edges.
+        func margin(_ edge: Edge) -> Double { ring + (edge == tear ? (isFull ? 16 : 11) : (isFull ? 10 : 7)) }
+        let things = walk.line + walk.stops, start = walk.stops.indices.contains(stop) ? walk.stops[stop].0 : nil
+        var best: (PhotoSpot, score: Double)?
+        for x in stride(from: margin(.leading) + smallest, through: size.width - margin(.trailing) - smallest, by: step) {
+            for y in stride(from: margin(.top) + smallest, through: size.height - margin(.bottom) - smallest, by: step) {
+                let edges = min(x - margin(.leading), size.width - margin(.trailing) - x, y - margin(.top), size.height - margin(.bottom) - y)
+                var room = min(edges, largest)
+                for (p, reach) in things { room = min(room, hypot(p.x - x, p.y - y) - reach - gap - ring) }
+                // Where the walk leaves no room, the photo covers as little of it as it can.
+                let radius = max(room, smallest)
+                var score = room + y / size.height * 4
+                if isFull, let start {
+                    score -= hypot(start.x - x, start.y - y) * 0.03
+                    // The line to its stop shouldn't run through another.
+                    for (i, other) in walk.stops.enumerated() where i != stop && away(other.0, from: start, to: CGPoint(x: x, y: y)) < other.1 { score -= 12 }
+                }
+                if score > (best?.score ?? -.infinity) { best = (PhotoSpot(center: CGPoint(x: x, y: y), radius: radius), score) }
+            }
+        }
+        return best
+    }
+
+    /// How far a point is from a line between two others.
+    private static func away(_ p: CGPoint, from a: CGPoint, to b: CGPoint) -> Double {
+        let dx = b.x - a.x, dy = b.y - a.y, long = dx * dx + dy * dy
+        let t = long == 0 ? 0 : min(max(((p.x - a.x) * dx + (p.y - a.y) * dy) / long, 0), 1)
+        return hypot(a.x + dx * t - p.x, a.y + dy * t - p.y)
     }
 }
 
@@ -384,18 +487,59 @@ private struct WalkDrawing {
     let progress: TourProgress
     let detail: TicketArt.Detail
     let crop: CGRect
+    /// The photo of the stop you're at, which that stop is joined to.
+    var photo: PhotoSpot?
+
+    private var current: Int? { if case .at(let i) = progress, i > 0 { i } else { nil } }
+    private var count: Int { map.stops.count }
+    private var width: Double { switch detail { case .full: 7; case .small: 4.5; case .tiny: 2.4 } }
+    private var radius: Double { detail == .small ? 4 : count <= 9 ? 14 : count <= 16 ? 11.5 : 5 }
+    private var isNumbered: Bool { radius > 10 }
+
+    private func reach(_ i: Int) -> Double {
+        if i == current { return detail == .small ? 6 : 19 }
+        if photo != nil, i == progress.stop { return detail == .small ? 5.5 : 17 }
+        return detail == .small && (i == 0 || i == count - 1) ? 5.5 : radius
+    }
+
+    private func place(_ p: CGPoint, _ size: CGSize) -> CGPoint {
+        let zoom = size.width / crop.width
+        return CGPoint(x: (p.x - crop.minX) * zoom, y: (p.y - crop.minY) * zoom)
+    }
+
+    /// Every stop within a step or two, such as inside one building.
+    private func isOneMark(_ spread: CGRect) -> Bool { max(spread.width, spread.height) < (detail == .full ? 26 : 12) }
+
+    /// Where each stop's disc goes.
+    private func spots(in size: CGSize) -> [CGPoint] {
+        let spots = map.stops.map { place($0, size) }
+        return isNumbered ? apart(spots, size: reach, in: CGRect(origin: .zero, size: size)) : spots
+    }
+
+    /// What a photo has to keep clear of: points along the walk, and the stops.
+    func obstacles(in size: CGSize) -> (line: [(CGPoint, Double)], stops: [(CGPoint, Double)]) {
+        let points = map.stops.map { place($0, size) }, spread = points.reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }
+        if spread.isNull { return ([], []) }
+        if isOneMark(spread) { return ([], [(CGPoint(x: spread.midX, y: spread.midY), detail == .full ? 28 : 14)]) }
+        var line: [(CGPoint, Double)] = []
+        for leg in map.legs.map({ $0.map { place($0, size) } }) {
+            for (a, b) in zip(leg, leg.dropFirst()) {
+                let steps = max(1, (hypot(b.x - a.x, b.y - a.y) / 8).rounded(.up))
+                for i in 0...Int(steps) { let t = Double(i) / steps; line.append((CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t), width * 0.93)) }
+            }
+        }
+        return (line, spots(in: size).enumerated().map { ($1, reach($0) + 3) })
+    }
 
     func draw(in context: GraphicsContext, size: CGSize) {
-        let zoom = size.width / crop.width
-        func place(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - crop.minX) * zoom, y: (p.y - crop.minY) * zoom) }
-        let current: Int? = if case .at(let i) = progress, i > 0 { i } else { nil }
+        func place(_ p: CGPoint) -> CGPoint { self.place(p, size) }
+        let current = current
         let walk = color.line.color, land = color.paper.color
-        let width = switch detail { case .full: 7.0; case .small: 4.5; case .tiny: 2.4 }
 
         // Everything within a step or two, such as inside one building: one mark for the lot.
         let spread = map.stops.map(place).reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }
         if spread.isNull { return }
-        if max(spread.width, spread.height) < (detail == .full ? 26 : 12) {
+        if isOneMark(spread) {
             let r = switch detail { case .full: 24.0; case .small: 11.0; case .tiny: 4.0 }
             let center = CGPoint(x: spread.midX, y: spread.midY)
             disc(context, center, r + width / 2, land)
@@ -414,14 +558,14 @@ private struct WalkDrawing {
         }
         guard detail != .tiny else { return }
 
-        let count = map.stops.count
-        let radius = detail == .small ? 4.0 : count <= 9 ? 14.0 : count <= 16 ? 11.5 : 5.0
-        let isNumbered = radius > 10
-        func reach(_ i: Int) -> Double { i == current ? (detail == .small ? 6 : 19) : detail == .small && (i == 0 || i == count - 1) ? 5.5 : radius }
-        var spots = map.stops.map(place)
-        if isNumbered { spots = apart(spots, size: reach, in: CGRect(origin: .zero, size: size)) }
+        let spots = self.spots(in: size)
+        if let photo, detail == .full, spots.indices.contains(progress.stop) {
+            let join = line([spots[progress.stop], photo.center])
+            context.stroke(join, with: .color(land), style: StrokeStyle(lineWidth: 7.5, lineCap: .round))
+            context.stroke(join, with: .color(walk), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        }
         for i in Array(spots.indices).filter({ $0 != current }) + [current].compactMap(\.self) {
-            let p = spots[i], r = reach(i), isNow = i == current, isPast = i < current ?? 0
+            let p = spots[i], r = reach(i), isNow = i == current, isPast = i < current ?? 0 || (photo != nil && !isNow && i == progress.stop)
             let face = isPast ? walk : isNow ? .white : land
             disc(context, p, r + 3, land)
             disc(context, p, r, face, rim: walk, rimWidth: detail == .small ? 1.8 : 3)
@@ -484,10 +628,11 @@ struct BigTicket: View {
     var body: some View {
         let tour = tour, color = TicketColor.of(listing.id, accent: tour?.accentColor), progress = store.progress(in: listing.id)
         (lying ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
-            TicketArt(tour: tour, color: color, progress: progress, size: lying ? CGSize(width: size.width - stub, height: size.height) : CGSize(width: size.width, height: max(1, size.height - stub)))
+            TicketArt(tour: tour, color: color, progress: progress, size: lying ? CGSize(width: size.width - stub, height: size.height) : CGSize(width: size.width, height: max(1, size.height - stub)),
+                      photoTear: lying ? .trailing : .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 Text(tour?.title ?? listing.title)
-                    .font(.ticket(31)).tracking(-0.9).lineSpacing(-3).lineLimit(lying ? 4 : 2).minimumScaleFactor(0.6)
+                    .heading(31).lineLimit(lying ? 4 : 2).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: lying ? .topLeading : .leading)
                     .accessibilityAddTraits(.isHeader)
                 HStack(alignment: .bottom, spacing: 12) {
@@ -567,10 +712,10 @@ struct SmallTicket: View {
     var body: some View {
         let tour = store.shown(id), color = TicketColor.of(id, accent: tour?.accentColor), progress = store.progress(in: id)
         VStack(spacing: 0) {
-            GeometryReader { g in TicketArt(tour: tour, color: color, progress: progress, size: g.size, detail: .small) }
+            GeometryReader { g in TicketArt(tour: tour, color: color, progress: progress, size: g.size, detail: .small, photoTear: .bottom) }
                 .aspectRatio(181 / 162, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tour?.title ?? title).font(.ticket(19, .bold, like: .headline)).tracking(-0.5).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.8)
+                Text(tour?.title ?? title).heading(19, like: .headline).lineLimit(2).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Group { if let note { Text(note) } else if let listing = tour?.listing ?? listing { TicketStatus(listing: listing, progress: progress) } }
                     .font(.ticket(14, .medium, like: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
@@ -605,7 +750,7 @@ struct StopTicket: View {
                 .frame(width: 34, height: 34)
                 .background(color.ink.color, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.ticket(17, .bold, like: .headline)).lineLimit(2, reservesSpace: isEven)
+                Text(title).heading(17, like: .headline).lineLimit(2, reservesSpace: isEven)
                 Text(detail).font(.subheadline).opacity(0.85).lineLimit(isEven ? 2 : 1, reservesSpace: isEven)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

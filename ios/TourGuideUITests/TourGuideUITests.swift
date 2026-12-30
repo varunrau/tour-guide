@@ -37,7 +37,13 @@ final class TourGuideUITests: XCTestCase {
         app.swipeUp()
         sleep(2)
         shot("03-stops")
-        XCTAssert(app.staticTexts["Before you go"].exists)
+        while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
+        let advice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Before you go'")).firstMatch
+        while !advice.isHittable { app.swipeDown() }
+        advice.tap()
+        XCTAssert(app.staticTexts["When to go"].waitForExistence(timeout: 5))
+        shot("03-advice")
+        app.buttons["Close"].firstMatch.tap()
         // Pulling down again from the top would close the tour.
         while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
 

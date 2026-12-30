@@ -35,16 +35,15 @@ nonisolated struct RGB: Equatable {
     }
 }
 
-/// Headers are bold sans-serif; body text is set in Newsreader, a variable serif bundled with the app.
+/// Headings are condensed capitals; body text is set in Newsreader, a variable serif bundled with the app.
 extension Font {
-    static func heading(_ style: Font.TextStyle) -> Font { Font(UIFont.heading(style.uiStyle)) }
     static func prose(_ style: Font.TextStyle = .body) -> Font { Font(UIFont.prose(style.uiStyle)) }
 }
 
 extension UIFont {
-    static func heading(_ style: UIFont.TextStyle, weight: UIFont.Weight = .bold) -> UIFont {
-        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize * 1.1
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size, weight: weight))
+    /// The lettering of every heading: heavy, narrow capitals, a little larger than the size given because they're narrow.
+    nonisolated static func heading(_ size: CGFloat, like style: UIFont.TextStyle = .title1) -> UIFont {
+        UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size * 1.12, weight: .heavy, width: .condensed))
     }
 
     static func prose(_ style: UIFont.TextStyle = .body) -> UIFont {
@@ -53,6 +52,14 @@ extension UIFont {
         let axis = 0x7767_6874 // 'wght'
         let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: 400]])
         return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
+    }
+}
+
+extension View {
+    /// Sets a heading in condensed capitals. VoiceOver still reads the words as they were written.
+    func heading(_ size: CGFloat, like style: UIFont.TextStyle = .title1) -> some View {
+        // Capitals have nothing below the line, so lines sit closer together.
+        font(Font(UIFont.heading(size, like: style))).lineSpacing(size * -0.18).textCase(.uppercase)
     }
 }
 

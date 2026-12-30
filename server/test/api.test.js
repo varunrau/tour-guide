@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { issueToken, signInWithApple } from '../src/auth'
 import worker from '../src/index'
 import { readable } from '../src/pages'
+import { drawTicket, pairFor } from '../src/ticket'
 import { payOut } from '../src/sales'
 import { leaf, leafKey, mid, root } from './appleChain.js'
 import { sha256 } from '../src/util'
@@ -175,7 +176,7 @@ describe('tours', () => {
   it('colours a tour with a readable accent', async () => {
     const t = await tool('create_tour', { title: 'T', accent_color: '#B5472F' })
     expect(t.accent_color).toBe('#B5472F')
-    expect(await (await raw('GET', `/t/${t.id}`)).text()).toContain(`--accent:${readable('#B5472F', false)}`)
+    expect(await (await raw('GET', `/t/${t.id}`)).text()).toContain(`--fill:${pairFor(t.id, '#B5472F').paper}`)
     expect(await tool('update_tour', { tour_id: t.id, accent_color: 'red;}' })).toMatchObject({ isError: true })
     expect((await tool('update_tour', { tour_id: t.id, accent_color: '' })).accent_color).toBeNull()
     expect(readable('#0B6E5B', false)).toBe('#0b6e5b') // already fine, so left alone
@@ -311,7 +312,7 @@ it('keeps tips, and shows them on the tour page', async () => {
   expect(t).toMatchObject({ tips })
   expect(t.restaurants).toBeUndefined()
   const html = await (await raw('GET', `/t/${t.id}`)).text()
-  expect(html).toContain('<h2>Before you go</h2><h3>What to wear</h3><p>Comfortable shoes: the streets are <strong>cobbled</strong>.</p>')
+  expect(html).toContain('<strong>Before you go</strong><span>What to wear</span></summary><h3>What to wear</h3><p>Comfortable shoes: the streets are <strong>cobbled</strong>.</p>')
   const { data: cleared } = await call('PATCH', `/v1/tours/${t.id}`, alice, { tips: [] })
   expect(cleared).toMatchObject({ tips: [] })
   expect(await (await raw('GET', `/t/${t.id}`)).text()).not.toContain('Before you go')
@@ -639,4 +640,19 @@ describe('connecting an agent with a code from the phone', () => {
     const bobSession = (await issueToken(env, 'bob', 'session')).secret
     expect((await call('GET', `/v1/connect/${pairing.data.id}`, bobSession)).data).toEqual({ status: 'expired' })
   })
+})
+
+it('gives a tour the pair of colours nearest its own, as the app does', () => {
+  expect(pairFor('x', '#5b2fb8').paper).toBe('#5b2fb8')
+  expect(pairFor('x', '#0B6FA4').paper).toBe('#1c3f94')
+  expect(pairFor('towerbridge001', null)).toEqual(pairFor('towerbridge001', null))
+  expect(pairFor('x', 'red;}').paper).toMatch(/^#[0-9a-f]{6}$/)
+})
+
+it('draws the stops on a ticket even when no streets could be fetched', async () => {
+  const svg = drawTicket([{ lat: 51.5, lng: -0.14 }, { lat: 51.503, lng: -0.13 }], pairFor('x', null), new Map())
+  expect(svg.match(/<text /g)).toHaveLength(2)
+  expect(svg).not.toContain('NaN')
+  expect(drawTicket([{ lat: 51.5, lng: -0.14 }], pairFor('x', null), new Map())).not.toMatch(/NaN|Infinity/)
+  expect((await raw('GET', '/t/nosuchtour/ticket.svg')).status).toBe(404)
 })
