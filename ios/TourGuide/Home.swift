@@ -234,9 +234,8 @@ private struct NextTicket: View {
     /// What's nearby without a tour, to ask for: as many as there's room for.
     private var places: some View {
         ViewThatFits(in: .vertical) {
-            ForEach((1...ideas.count).reversed(), id: \.self) { count in places(ideas.prefix(count)) }
-            // With very large words there may only be room for the places.
-            ForEach((1...ideas.count).reversed(), id: \.self) { count in places(ideas.prefix(count), explained: false) }
+            // One list, as ViewThatFits can't take two. The second half leaves out the explanation, for when the words are very large.
+            ForEach(0..<ideas.count * 2, id: \.self) { i in places(ideas.prefix(ideas.count - i % ideas.count), explained: i < ideas.count) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
