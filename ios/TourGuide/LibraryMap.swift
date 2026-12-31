@@ -132,7 +132,7 @@ struct LibraryMap: View {
     private func clusterMarker(_ cluster: Cluster) -> some View {
         let accents = Set(cluster.pins.map(\.place.tourID))
         return Text(cluster.pins.count, format: .number)
-            .font(.subheadline.bold()).monospacedDigit()
+            .font(.subheadline.weight(.semibold)).monospacedDigit()
             .foregroundStyle(.white)
             .frame(minWidth: 36, minHeight: 36)
             .padding(.horizontal, cluster.pins.count > 99 ? 4 : 0)

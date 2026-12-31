@@ -31,7 +31,7 @@ struct MapScreen: View {
                         .onAppear { location.request() } // a map image can't show where you are
                 }
             }
-            .background(tour.ticket.page, ignoresSafeAreaEdges: .all)
+            .background(Color.paper, ignoresSafeAreaEdges: .all)
             .safeAreaInset(edge: .bottom) { if selection != nil { StopCards(tour: tour, selection: $selection, pictures: pictures) { playing = .init(id: $0) } } }
             .tint(Color(tour.accent))
             .navigationTitle(tour.title)

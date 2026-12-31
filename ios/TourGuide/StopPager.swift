@@ -44,12 +44,12 @@ struct StopPager: View {
                         if !tour.isInOnePlace { Button("Directions", systemImage: "figure.walk") { openDirections() } }
                     }
                 }
-                .background(color.page, ignoresSafeAreaEdges: .all)
+                .background(Color.paper, ignoresSafeAreaEdges: .all)
                 .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
         }
         // The photo viewer's clear background would otherwise apply to this screen too.
-        .background(color.page, ignoresSafeAreaEdges: .all)
-        .presentationBackground(color.page)
+        .background(Color.paper, ignoresSafeAreaEdges: .all)
+        .presentationBackground(Color.paper)
         .interactiveDismissDisabled(audio.isPlaying) // pulling down by accident would stop the voice
         .onChange(of: current, initial: true) { old, new in
             audio.prepare(stop: stop, tour: tour, store: store)
@@ -166,12 +166,12 @@ private struct StopPage: View {
                 // The number is centered on the capitals of the title's first line, however many lines follow.
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     StopBadge(number: number, size: 38)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(31).capHeight / 2 }
-                    Text(stop.title).heading(31)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(.page).capHeight / 2 }
+                    Text(stop.title).heading(.page)
                 }
                 if !stop.directions.isEmpty {
                     Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }
-                        .font(.subheadline)
+                        .note()
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.tint.opacity(0.13), in: .rect(cornerRadius: 16))
@@ -189,7 +189,7 @@ private struct StopPage: View {
                         follows = true
                         audio.play(fromWord: word)
                     } lineMoved: { line = $0; follow() } after: { inline($0) }
-                } else { Prose(text: stop.text, leads: true, after: inline) }
+                } else { Prose(text: stop.text, after: inline) }
                 if text.paragraphs.isEmpty { inline(1) }
                 if let detail = stop.detailTour { DetailCard(detail: detail, door: stop.id, pictures: pictures) { goInside(detail) } }
             }
@@ -245,7 +245,7 @@ private struct DetailCard: View {
                 TicketArt(tour: tour, color: color, progress: store.progress(in: detail.id), size: CGSize(width: 112, height: 124), detail: .small)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Go deeper").font(.subheadline).opacity(0.85)
-                    Text(detail.title).heading(19, like: .headline).lineLimit(3)
+                    Text(detail.title).heading(.card).lineLimit(3)
                     Text("\(detail.stopCount) stops").font(.subheadline).opacity(0.85)
                 }
                 .multilineTextAlignment(.leading)
@@ -287,7 +287,7 @@ private struct PlayerBar: View {
             VStack(spacing: 8) {
                 if let inside {
                     Button { goInside(inside) } label: {
-                        Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.bold)).lineLimit(1)
+                        Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.semibold)).lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background(ink.opacity(0.13), in: .capsule)
                             .contentShape(.capsule)
@@ -303,8 +303,8 @@ private struct PlayerBar: View {
                         Label(audio.tracks[audio.index].title, systemImage: "chevron.up.chevron.down").font(.subheadline.weight(.semibold)).lineLimit(1)
                     }
                 }
-                if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").font(.footnote) }
-                if audio.failed { Label("This voice note couldn’t be played.", systemImage: "exclamationmark.triangle.fill").font(.footnote.weight(.semibold)) }
+                if audio.tracks.isEmpty { Text("This stop has no voice note, and the app’s guide only speaks English.").note() }
+                if audio.failed { Label("This voice note couldn’t be played.", systemImage: "exclamationmark.triangle.fill").note() }
                 HStack(spacing: 10) {
                     Text(clock(dragging ?? audio.elapsed))
                     Slider(value: Binding { dragging ?? (audio.duration > 0 ? audio.elapsed : 0) } set: { dragging = $0 }, in: 0...max(audio.duration, 1)) { editing in
@@ -318,13 +318,13 @@ private struct PlayerBar: View {
                             ForEach(AudioGuide.rates, id: \.self) { Text(speed($0)).tag($0) }
                         }
                     } label: {
-                        Text(speed(audio.rate)).font(.caption.weight(.bold))
+                        Text(speed(audio.rate)).font(.caption.weight(.semibold))
                             .padding(.horizontal, 9).padding(.vertical, 5).background(ink.opacity(0.13), in: .capsule)
                     }
                     .accessibilityLabel("Playback speed")
                     .accessibilityValue(speed(audio.rate))
                 }
-                .font(.caption.weight(.medium)).monospacedDigit()
+                .font(.caption).monospacedDigit()
             }
             .padding(EdgeInsets(top: 14, leading: 20, bottom: 10, trailing: 20))
             HStack(spacing: 44) {

@@ -15,21 +15,21 @@ struct ClaimView: View {
                 Spacer()
                 TicketFan(symbol: "building.columns.fill").padding(.bottom, 14)
                 if let invite {
-                    Text("A tour for \(invite.place.isEmpty ? invite.title : invite.place)").heading(31).multilineTextAlignment(.center)
+                    Text("A tour for \(invite.place.isEmpty ? invite.title : invite.place)").heading(.page).multilineTextAlignment(.center)
                     if invite.accepted {
-                        Text("Someone has already accepted this tour.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text("Someone has already accepted this tour.").story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
                     } else {
                         Text("“\(invite.title)” was made for your visitors. It’s private until you accept it. Once you do, you can change anything in it, here or with an AI agent.")
-                            .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            .story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
                     }
                     Spacer()
-                    Button("Preview the Tour") { dismiss(); store.path = [invite.tourId] }.fontWeight(.semibold).frame(minHeight: 44)
+                    Button("Preview the Tour") { dismiss(); store.path = [invite.tourId] }.font(.headline).frame(minHeight: 44)
                     if !invite.accepted {
                         if store.isSignedIn {
                             Button { accept(invite) } label: { Text("Accept") }
                                 .buttonStyle(TicketButtonStyle()).disabled(working)
                         } else {
-                            Text("Sign in to accept it.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Sign in to accept it.").note().foregroundStyle(Color.soft)
                             AppleSignInButton(failure: $failure)
                         }
                     }

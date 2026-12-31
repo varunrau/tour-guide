@@ -24,7 +24,7 @@ struct EarningsView: View {
                         .disabled(working != nil)
                     }
                 } footer: {
-                    Text("You keep 75% of each sale after Apple’s 15% fee. Your share is paid each month, about six weeks after the month ends, once it reaches $25. Stripe pays it, and handles your tax forms.")
+                    Text("You keep 75% of each sale after Apple’s 15% fee. Your share is paid each month, about six weeks after the month ends, once it reaches $25. Stripe pays it, and handles your tax forms.").note().foregroundStyle(Color.soft)
                 }
                 ForEach(summary.tours) { tour in tourSection(tour) }
             } else if failure == nil {
@@ -50,7 +50,7 @@ struct EarningsView: View {
             LabeledContent("Earned", value: dollars(tour.earnedCents))
             if tour.testSales > 0 { LabeledContent("Test purchases", value: tour.testSales.formatted()) }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Opened, last 30 days").font(.subheadline).foregroundStyle(.secondary)
+                Text("Opened, last 30 days").font(.subheadline).foregroundStyle(Color.soft)
                 Chart {
                     ForEach(tour.opens, id: \.day) { day in
                         BarMark(x: .value("Day", Self.date(day.day), unit: .day), y: .value("Opens", day.count)).foregroundStyle(.tint)
@@ -63,7 +63,7 @@ struct EarningsView: View {
         } header: {
             Text(tour.place.isEmpty ? tour.title : tour.place)
         } footer: {
-            if tour.priceCents != nil, !tour.forSale { Text("Getting it ready to sell…") }
+            if tour.priceCents != nil, !tour.forSale { Text("Getting it ready to sell…").note().foregroundStyle(Color.soft) }
         }
     }
 

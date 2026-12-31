@@ -130,9 +130,9 @@ struct ConnectFlow: View {
                 VStack(alignment: .leading, spacing: 22) {
                     AgentStrip(grid: .paper).frame(height: 150).background(Color.ink).clipShape(TicketShape(corner: 22, stub: 0))
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Connect your agent").heading(37, like: .largeTitle)
+                        Text("Connect your agent").heading(.page)
                         Text("Your agent researches a place and writes the tour, with photos and a map, straight into your library. It uses your own Claude or ChatGPT account.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .story().foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(spacing: 0) {
                         ForEach(Agent.allCases) { agent in
@@ -140,7 +140,7 @@ struct ConnectFlow: View {
                                 AgentBadge(agent: agent, size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(agent.name).font(.headline)
-                                    Text(agent.detail).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(agent.detail).font(.subheadline).foregroundStyle(Color.soft)
                                 }
                                 Spacer(minLength: 8)
                                 Button(agent == .other ? String(localized: "Set Up") : String(localized: "Add to \(agent.name)")) { add(agent) }
@@ -154,7 +154,7 @@ struct ConnectFlow: View {
                     }
                     .background(Color.panel, in: .rect(cornerRadius: 22))
                     Label("Each agent signs in with a code from this phone. Turn any of them off in Account.", systemImage: "lock.fill")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .note().foregroundStyle(Color.soft)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
@@ -294,19 +294,19 @@ private struct AgentSteps: View {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 56)
-                    Text("Finish in \(agent.called)").heading(31).fixedSize(horizontal: false, vertical: true)
+                    Text("Finish in \(agent.called)").heading(.page).fixedSize(horizontal: false, vertical: true)
                 }
-                Text(agent.afterAdding).font(.body).fixedSize(horizontal: false, vertical: true)
+                Text(agent.afterAdding).story().fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Your code").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+                    Text("Your code").font(.subheadline.weight(.semibold)).foregroundStyle(Color.soft)
                     CodeTiles(code: pairing?.code)
                     HStack(spacing: 10) {
                         Pulse(color: agent.tint)
-                        Text("Waiting for \(agent.called)…").font(.subheadline.weight(.medium))
+                        Text("Waiting for \(agent.called)…").font(.subheadline)
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.soft)
                     Text(failure ?? String(localized: "The code changes every 10 minutes and works once."))
-                        .font(.footnote).foregroundStyle(failure == nil ? .secondary : Color.red)
+                        .note().foregroundStyle(failure == nil ? Color.soft : Color.red)
                 }
                 .padding(16)
                 .background(Color.panel, in: .rect(cornerRadius: 22))
@@ -319,10 +319,10 @@ private struct AgentSteps: View {
                 }
                 DisclosureGroup("Or, add it manually") {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(agent.manual).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        Text(agent.manual).note().fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 10) {
                             Text(agent.isCommand ? agent.setup : Agent.address)
-                                .font(.system(.footnote, design: .monospaced).weight(.medium))
+                                .font(.system(.subheadline, design: .monospaced))
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
@@ -337,7 +337,7 @@ private struct AgentSteps: View {
                             Button("My Agent Needs a Key Instead", systemImage: "key.fill") { makeKey() }
                                 .font(.subheadline.weight(.semibold))
                             Text("For agents that can’t sign in to MCP servers. You’ll get a key to paste into it.")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .note().foregroundStyle(Color.soft)
                         }
                     }
                     .padding(.top, 10)
@@ -446,12 +446,12 @@ private struct Connected: View {
                 Handshake(tint: .green, agent: agent, connected: shown)
                     .padding(.top, 12)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(name) is connected").heading(37, like: .largeTitle)
+                    Text("\(name) is connected").heading(.page)
                     Text("Run your first prompt. \(name) asks before it uses Tour Guide, then the tour appears in your library.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .story().foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(agent.chat("") == nil ? "Tap one to copy it" : "Tap one to ask \(name)").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+                    Text(agent.chat("") == nil ? "Tap one to copy it" : "Tap one to ask \(name)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.soft)
                     ForEach(Array(asks.enumerated()), id: \.offset) { i, ask in
                         Button {
                             if let url = agent.chat(ask) { openURL(url) } else {
@@ -461,7 +461,7 @@ private struct Connected: View {
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: "text.bubble.fill").foregroundStyle(agent.tint)
-                                Text(verbatim: "“\(ask)”").foregroundStyle(.primary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: "“\(ask)”").story().foregroundStyle(.primary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                 Image(systemName: copied == ask ? "checkmark" : agent.chat("") == nil ? "doc.on.doc" : "arrow.up.forward")
                                     .font(.footnote.weight(.bold)).foregroundStyle(copied == ask ? Color.green : Color(.tertiaryLabel))
                             }
@@ -514,10 +514,10 @@ struct AskAgent: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 48)
-                    Text("What should \(agent.called) make a tour of?").heading(24, like: .title2).fixedSize(horizontal: false, vertical: true)
+                    Text("What should \(agent.called) make a tour of?").heading(.section).fixedSize(horizontal: false, vertical: true)
                 }
                 TextField("A place, a neighbourhood, a museum…", text: $place, axis: .vertical)
-                    .font(.title3)
+                    .story()
                     .lineLimit(1...3)
                     .padding(16)
                     .background(Color.panel, in: .rect(cornerRadius: 18))
@@ -536,9 +536,9 @@ struct AskAgent: View {
                 .disabled(place.trimmingCharacters(in: .whitespaces).isEmpty)
                 if agent.chat("") == nil {
                     Text("Paste it into \(agent.called) on your computer. The tour appears in your library once it’s written.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .note().foregroundStyle(Color.soft)
                 } else {
-                    Text("The tour appears in your library once it’s written.").font(.footnote).foregroundStyle(.secondary)
+                    Text("The tour appears in your library once it’s written.").note().foregroundStyle(Color.soft)
                 }
                 Spacer()
             }

@@ -21,7 +21,7 @@ struct BuyTourButton: View {
             }
             .buttonStyle(TicketButtonStyle(color))
             .disabled(product == nil || working)
-            Button("Restore Purchases") { restore() }.font(.footnote).disabled(working)
+            Button("Restore Purchases") { restore() }.font(.subheadline).disabled(working)
         }
         .task(id: productID) {
             guard let productID else { return }

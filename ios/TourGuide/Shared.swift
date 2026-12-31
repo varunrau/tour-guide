@@ -35,19 +35,41 @@ nonisolated struct RGB: Equatable {
     }
 }
 
-/// Headings are condensed capitals; body text is set in Newsreader, a variable serif bundled with the app.
+// Every word in the app is set in one of these, and each has one job. Numbers in discs are drawings, sized to fit.
+//
+//   Condensed capitals   .heading(.page)     the name of a page, or of a tour on its ticket
+//                        .heading(.section)  a part of a page, or a city across it
+//                        .heading(.card)     a name on a small ticket or card
+//   Serif                .story()             what a tour says, and what a page has to tell you
+//                        .note()              shorter sentences: directions, captions, explanations
+//   System               .headline           names in lists, and big buttons
+//                        .subheadline        counts, places and other details; semibold for small buttons
+//                        .caption            times, credits and the maps' attribution
+//   Fixed width          codes to copy or type
+//
+// Forms, menus and bars keep the system's own lettering.
+
+/// The three sizes of heading.
+nonisolated enum HeadingLevel {
+    case page, section, card
+    var size: CGFloat { switch self { case .page: 31; case .section: 24; case .card: 18 } }
+    /// The system style it grows with.
+    var style: UIFont.TextStyle { switch self { case .page: .title1; case .section: .title2; case .card: .headline } }
+}
+
+/// Sentences are set in Newsreader, a variable serif bundled with the app.
 extension Font {
-    static func prose(_ style: Font.TextStyle = .body) -> Font { Font(UIFont.prose(style.uiStyle)) }
+    static var story: Font { Font(UIFont.serif(20, like: .body)) }
+    static var note: Font { Font(UIFont.serif(17, like: .subheadline)) }
 }
 
 extension UIFont {
     /// The lettering of every heading: heavy, narrow capitals, a little larger than the size given because they're narrow.
-    nonisolated static func heading(_ size: CGFloat, like style: UIFont.TextStyle = .title1) -> UIFont {
-        UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size * 1.12, weight: .heavy, width: .condensed))
+    nonisolated static func heading(_ level: HeadingLevel) -> UIFont {
+        UIFontMetrics(forTextStyle: level.style).scaledFont(for: .systemFont(ofSize: level.size * 1.12, weight: .heavy, width: .condensed))
     }
 
-    static func prose(_ style: UIFont.TextStyle = .body) -> UIFont {
-        let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).pointSize * 1.18
+    static func serif(_ size: CGFloat, like style: UIFont.TextStyle) -> UIFont {
         // The font's weight is an axis that runs from 200 to 800.
         let axis = 0x7767_6874 // 'wght'
         let descriptor = UIFontDescriptor(fontAttributes: [.family: "Newsreader", kCTFontVariationAttribute as UIFontDescriptor.AttributeName: [axis: 400]])
@@ -56,22 +78,13 @@ extension UIFont {
 }
 
 extension View {
-    /// Sets a heading in condensed capitals. VoiceOver still reads the words as they were written.
-    func heading(_ size: CGFloat, like style: UIFont.TextStyle = .title1) -> some View {
-        // Capitals have nothing below the line, so lines sit closer together.
-        font(Font(UIFont.heading(size, like: style))).lineSpacing(size * -0.18).textCase(.uppercase)
-    }
-}
+    func story() -> some View { font(.story).lineSpacing(6) }
+    func note() -> some View { font(.note).lineSpacing(2) }
 
-private extension Font.TextStyle {
-    var uiStyle: UIFont.TextStyle {
-        switch self {
-        case .largeTitle: .largeTitle
-        case .title: .title1
-        case .title2: .title2
-        case .title3: .title3
-        default: .headline
-        }
+    /// Sets a heading in condensed capitals. VoiceOver still reads the words as they were written.
+    func heading(_ level: HeadingLevel) -> some View {
+        // Capitals have nothing below the line, so lines sit closer together.
+        font(Font(UIFont.heading(level))).lineSpacing(level.size * -0.18).textCase(.uppercase)
     }
 }
 
@@ -168,20 +181,17 @@ struct Prose: View {
     /// Counted as SpokenText counts them, so a photo after a paragraph lands in the same place either way.
     private var paragraphs: [String] { text.components(separatedBy: "\n\n").filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
     let text: String
-    /// Sets the first paragraph larger.
-    var leads = false
     /// What to show after each paragraph, counting from 1.
     var after: (Int) -> AnyView = { _ in AnyView(EmptyView()) }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(paragraphs.enumerated()), id: \.offset) { i, paragraph in
                 Text((try? AttributedString(markdown: paragraph, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(paragraph))
-                    .font(leads && i == 0 ? .prose(.title3) : .prose())
+                    .story()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 after(i + 1).textSelection(.disabled)
             }
         }
-        .lineSpacing(6)
         .textSelection(.enabled)
     }
 }

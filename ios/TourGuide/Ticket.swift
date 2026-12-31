@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A tour's two colours, paper and line, which its ticket is printed in and its pages are tinted with.
+/// A tour's two colours, paper and line, which its ticket, buttons and links are printed in. Its pages are the same plain paper as the rest of the app.
 /// White is a third with two jobs: words and buttons on dark paper, and the stop you're at. The walk, the
 /// other stops and the row of dots are always in the line's colour.
 nonisolated struct TicketColor: Equatable, Sendable {
@@ -125,32 +125,18 @@ extension Tour {
     var ticket: TicketColor { .of(id, accent: accentColor) }
 }
 
-extension TicketColor {
-    /// The page behind a ticket: a breath of its colour.
-    var page: Color { Color(light: paper.mixed(with: .white, 0.8), dark: paper.mixed(with: RGB(hex: "#0f0d0c")!, 0.84)) }
-    /// A panel on that page.
-    var panel: Color { Color(light: paper.mixed(with: .white, 0.93), dark: paper.mixed(with: RGB(hex: "#1b1816")!, 0.82)) }
-    /// Words and buttons on that page.
-    var pageInk: Color { Color(light: paper.mixed(with: RGB(hex: "#120806")!, 0.84), dark: paper.mixed(with: .white, 0.86)) }
-}
-
 extension Color {
     init(light: RGB, dark: RGB) {
         let light = UIColor(light), dark = UIColor(dark)
         self.init(uiColor: UIColor { @Sendable in $0.userInterfaceStyle == .dark ? dark : light })
     }
 
-    /// The page wherever no one tour sets the colour.
+    /// Every page, whichever tour it's about, so the colour comes from the tickets.
     static let paper = Color(light: RGB(hex: "#f4f1ec")!, dark: RGB(hex: "#141210")!)
     static let panel = Color(light: RGB(hex: "#fffdfa")!, dark: RGB(hex: "#231f1c")!)
     static let ink = Color(light: RGB(hex: "#1d1a18")!, dark: RGB(hex: "#f4f1ec")!)
-}
-
-extension Font {
-    /// The words on tickets and buttons that aren't headings, growing with the text size.
-    static func ticket(_ size: CGFloat, _ weight: UIFont.Weight = .heavy, like style: UIFont.TextStyle = .title1) -> Font {
-        Font(UIFontMetrics(forTextStyle: style).scaledFont(for: .systemFont(ofSize: size, weight: weight)))
-    }
+    /// Words that matter less, still easy to read on the paper.
+    static let soft = Color(light: RGB(hex: "#6b645e")!, dark: RGB(hex: "#b0a79e")!)
 }
 
 /// A ticket: rounded corners, and a half circle bitten out of two sides where it tears.
@@ -228,7 +214,7 @@ struct TicketButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.ticket(18, .bold, like: .headline))
+            .font(.headline)
             .foregroundStyle(label)
             .padding(.horizontal, 22).padding(.vertical, 12)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: wide ? 56 : 48)
@@ -480,6 +466,31 @@ private nonisolated enum StreetImage {
     }
 }
 
+/// The part of a walk you haven't done yet, as dots evenly spaced from one stop to the next.
+nonisolated enum WalkDots {
+    /// Where the dots go along a path, keeping clear of the stops, so none is cut off by a number.
+    static func along(_ path: [CGPoint], clearOf discs: [(center: CGPoint, radius: Double)], every gap: Double) -> [CGPoint] {
+        var points: [CGPoint] = []
+        for (a, b) in zip(path, path.dropFirst()) {
+            let steps = max(1, hypot(b.x - a.x, b.y - a.y).rounded(.up))
+            points += (0..<Int(steps)).map { let t = Double($0) / steps; return CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t) }
+        }
+        if let end = path.last { points.append(end) }
+        // Each stretch between stops is spaced on its own, so it begins and ends with a whole dot.
+        return points.split { p in discs.contains { hypot(p.x - $0.center.x, p.y - $0.center.y) < $0.radius } }.flatMap { stretch in
+            let stretch = Array(stretch)
+            var far = [0.0]
+            for (a, b) in zip(stretch, stretch.dropFirst()) { far.append(far[far.count - 1] + hypot(b.x - a.x, b.y - a.y)) }
+            let length = far[far.count - 1], count = Int((length / gap).rounded())
+            if count == 0 { return [stretch[stretch.count / 2]] }
+            return (0...count).map { i in
+                let at = length * Double(i) / Double(count)
+                return stretch[far.firstIndex { $0 >= at - 0.001 } ?? stretch.count - 1]
+            }
+        }
+    }
+}
+
 /// The walk: a line that's solid where you've been and dotted where you're going, and a disc for every stop.
 private struct WalkDrawing {
     let map: PosterMap
@@ -550,15 +561,18 @@ private struct WalkDrawing {
             return
         }
 
-        let legs = map.legs.map { $0.map(place) }
+        let legs = map.legs.map { $0.map(place) }, spots = self.spots(in: size)
         for leg in legs { context.stroke(line(leg), with: .color(land), style: StrokeStyle(lineWidth: width * 1.85, lineCap: .round, lineJoin: .round)) }
         for (i, leg) in legs.enumerated() {
-            let ahead = current.map { i >= $0 } ?? false
-            context.stroke(line(leg), with: .color(walk), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: ahead ? [0.01, width * 1.7] : []))
+            if let current, i >= current {
+                let discs = detail == .tiny ? [] : spots.enumerated().map { (center: $1, radius: reach($0) + 3 + width / 2) }
+                for dot in WalkDots.along(leg, clearOf: discs, every: width * 1.7) { disc(context, dot, width / 2, walk) }
+            } else {
+                context.stroke(line(leg), with: .color(walk), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
         }
         guard detail != .tiny else { return }
 
-        let spots = self.spots(in: size)
         if let photo, detail == .full, spots.indices.contains(progress.stop) {
             let join = line([spots[progress.stop], photo.center])
             context.stroke(join, with: .color(land), style: StrokeStyle(lineWidth: 7.5, lineCap: .round))
@@ -632,13 +646,13 @@ struct BigTicket: View {
                       photoTear: lying ? .trailing : .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 Text(tour?.title ?? listing.title)
-                    .heading(31).lineLimit(lying ? 4 : 2).minimumScaleFactor(0.6)
+                    .heading(.page).lineLimit(lying ? 4 : 2).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: lying ? .topLeading : .leading)
                     .accessibilityAddTraits(.isHeader)
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        if let tour, tour.stops.indices.contains(progress.stop) { Text(tour.stops[progress.stop].title).font(.ticket(17, .semibold, like: .headline)).lineLimit(lying ? 2 : 1) }
-                        TicketStatus(listing: listing, progress: progress, distance: distance).font(.ticket(15, .regular, like: .subheadline)).lineLimit(1)
+                        if let tour, tour.stops.indices.contains(progress.stop) { Text(tour.stops[progress.stop].title).font(.headline).lineLimit(lying ? 2 : 1) }
+                        TicketStatus(listing: listing, progress: progress, distance: distance).font(.subheadline).lineLimit(1)
                     }
                     .minimumScaleFactor(0.75)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -715,10 +729,10 @@ struct SmallTicket: View {
             GeometryReader { g in TicketArt(tour: tour, color: color, progress: progress, size: g.size, detail: .small, photoTear: .bottom) }
                 .aspectRatio(181 / 162, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tour?.title ?? title).heading(19, like: .headline).lineLimit(2).minimumScaleFactor(0.8)
+                Text(tour?.title ?? title).heading(.card).lineLimit(2).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Group { if let note { Text(note) } else if let listing = tour?.listing ?? listing { TicketStatus(listing: listing, progress: progress) } }
-                    .font(.ticket(14, .medium, like: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(EdgeInsets(top: 12, leading: 15, bottom: 12, trailing: 12))
@@ -744,25 +758,41 @@ struct StopTicket: View {
     var isEven = false
 
     var body: some View {
-        HStack(spacing: 14) {
+        // The top of the number is level with the top of the title's capitals.
+        HStack(alignment: .top, spacing: 14) {
             Text(number, format: .number).font(.system(size: 16, weight: .heavy))
                 .foregroundStyle(color.paper.color)
                 .frame(width: 34, height: 34)
                 .background(color.ink.color, in: .circle)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).heading(17, like: .headline).lineLimit(2, reservesSpace: isEven)
-                Text(detail).font(.subheadline).opacity(0.85).lineLimit(isEven ? 2 : 1, reservesSpace: isEven)
+            Group {
+                if isEven {
+                    // Room for two lines of each. A shorter title leaves its room to the words under it, not a gap between them.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "A\nA").heading(.card)
+                        Text(verbatim: "A\nA").note()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .hidden()
+                    .overlay(alignment: .topLeading) { words }
+                } else { words.frame(maxWidth: .infinity, alignment: .leading) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "play.fill").font(.title2).frame(width: 44).padding(.leading, 14)
+            .alignmentGuide(.top) { let font = UIFont.heading(.card); return $0[.top] + font.ascender - font.capHeight }
         }
-        .padding(.vertical, 16).padding(.leading, 16).padding(.trailing, 14)
+        .padding(.vertical, 16).padding(.leading, 16).padding(.trailing, 86)
+        .overlay(alignment: .trailing) { Image(systemName: "play.fill").font(.title2).frame(width: 44).padding(.trailing, 14) }
         .multilineTextAlignment(.leading)
         .foregroundStyle(color.ink.color)
         .background(color.paper.color)
         .overlay(alignment: .trailing) { Perforation(down: true).foregroundStyle(color.line.color).padding(.vertical, 14).padding(.trailing, 71) }
         .clipShape(TicketShape(corner: 20, notch: 9, stub: 72, lying: true))
         .contentShape(.rect)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).heading(.card).lineLimit(2).layoutPriority(1)
+            Text(detail).note().opacity(0.85).lineLimit(isEven ? 3 : 1)
+        }
     }
 }
 

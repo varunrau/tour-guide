@@ -38,7 +38,7 @@ struct TicketRow: View {
                         .frame(height: 64)
                     Button(action: showAll) {
                         Label("All tours", systemImage: "square.grid.2x2.fill")
-                            .font(.ticket(15, .semibold, like: .subheadline))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.ink)
                             .padding(.horizontal, 16).padding(.vertical, 8)
                             .background(Color.ink.opacity(0.07), in: .capsule)
@@ -196,11 +196,11 @@ private struct NextTicket: View {
             .clipped()
             VStack(alignment: .leading, spacing: 10) {
                 Text(isFirst ? "No tours yet" : needsAgent ? "Connect agents with Tour Guide" : "Your next tour")
-                    .heading(27).lineLimit(2).minimumScaleFactor(0.7)
+                    .heading(.page).lineLimit(2).minimumScaleFactor(0.7)
                 if explains {
                     Text(isFirst ? "Ask your AI agent to make a tour of anywhere, or open a link someone shared with you."
                          : "Agents can research a place, write the tour with photos and a map, and translate it, straight into your library.")
-                        .font(.subheadline).opacity(0.8).lineLimit(5).minimumScaleFactor(0.8)
+                        .note().opacity(0.8).lineLimit(5).minimumScaleFactor(0.8)
                 }
                 VStack(spacing: 8) {
                     if let agent = agents.first {
@@ -210,7 +210,7 @@ private struct NextTicket: View {
                     }
                     if isFirst {
                         Button { store.path = [API.sampleTourID] } label: {
-                            Text("Try a Sample Tour").font(.ticket(17, .semibold, like: .headline))
+                            Text("Try a Sample Tour").font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                         }
                     }
@@ -242,7 +242,7 @@ private struct NextTicket: View {
 
     private func places(_ ideas: ArraySlice<Idea>, explained: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            if explained { Text("Places near you without a tour yet. Tap one to copy a request for your AI agent.").font(.subheadline).opacity(0.8) }
+            if explained { Text("Places near you without a tour yet. Tap one to copy a request for your AI agent.").note().opacity(0.8) }
             FlowLayout(spacing: 8) {
                 ForEach(ideas) { idea in
                     Button {
@@ -320,7 +320,7 @@ struct AllTours: View {
                             CityTicket(tours: first, name: first.name(from: names), wide: true)
                             PairGrid { CityTickets(listings: first.listings, pictures: pictures, menu: menu) }.padding(.top, 8)
                         } else {
-                            if isNearestFirst { Text("Closest to you").font(.ticket(15, .semibold, like: .subheadline)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader) }
+                            if isNearestFirst { Text("Closest to you").font(.subheadline.weight(.semibold)).foregroundStyle(Color.soft).accessibilityAddTraits(.isHeader) }
                             ticket(first, wide: true)
                             PairGrid { ForEach(cities.dropFirst()) { ticket($0) } }
                         }
@@ -328,15 +328,15 @@ struct AllTours: View {
                 }
                 if !rest.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        if !cities.isEmpty { Text("Elsewhere").heading(24, like: .title2).accessibilityAddTraits(.isHeader) }
+                        if !cities.isEmpty { Text("Elsewhere").heading(.section).accessibilityAddTraits(.isHeader) }
                         PairGrid { CityTickets(listings: rest, pictures: pictures, menu: menu) }
                     }
                 }
                 if !deeper.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Go deeper").heading(24, like: .title2).accessibilityAddTraits(.isHeader)
-                            Text("Tours that open from the stops of tours you’ve started").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Go deeper").heading(.section).accessibilityAddTraits(.isHeader)
+                            Text("Tours that open from the stops of tours you’ve started").note().foregroundStyle(Color.soft)
                         }
                         PairGrid {
                             ForEach(deeper, id: \.detail.id) { item in
@@ -350,7 +350,7 @@ struct AllTours: View {
                         }
                     }
                 }
-                Text(verbatim: Basemap.attribution).font(.caption2).foregroundStyle(.tertiary).frame(maxWidth: .infinity)
+                Text(verbatim: Basemap.attribution).font(.caption).foregroundStyle(.tertiary).frame(maxWidth: .infinity)
             }
             .cityColumn()
         }
