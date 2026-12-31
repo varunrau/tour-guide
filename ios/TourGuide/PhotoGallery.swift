@@ -103,7 +103,7 @@ struct PhotoGallery: View {
                     tile(rest[i + 1], shape: .ratio(1))
                 }
             }
-            Text("Tap a photo to see more").font(.caption).foregroundStyle(.secondary)
+            Text("Tap a photo to see more").font(.caption).foregroundStyle(Color.soft)
         }
     }
 
@@ -142,7 +142,7 @@ struct PhotoGallery: View {
             MediaImage(url: store.url(for: photo, in: tourID), shape: shape, points: photo.points)
                 .overlay {
                     if hidden > 0 {
-                        Color.black.opacity(0.5).overlay { Text("+\(hidden)").font(.title2.weight(.heavy)).foregroundStyle(.white) }
+                        Color.black.opacity(0.5).overlay { Text("+\(hidden)").heading(.section).foregroundStyle(.white) }
                     }
                 }
                 .clipShape(.rect(cornerRadius: 20))
@@ -178,8 +178,8 @@ private struct PhotoNote: View {
 
     var body: some View {
         VStack(alignment: alignment, spacing: 2) {
-            if !photo.caption.isEmpty { Text(photo.caption).font(.footnote) }
-            if showsCredit, !photo.credit.isEmpty { Text(photo.credit).font(.caption2).foregroundStyle(.secondary) }
+            if !photo.caption.isEmpty { Text(photo.caption).note() }
+            if showsCredit, !photo.credit.isEmpty { Text(photo.credit).font(.caption).foregroundStyle(Color.soft) }
         }
         .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .top))
@@ -441,7 +441,7 @@ private struct PhotoViewer: View {
             if let point, photo.points.indices.contains(point) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(photo.points[point].label).font(.headline)
-                    if let text = photo.points[point].text, !text.isEmpty { Text(text).font(.subheadline) }
+                    if let text = photo.points[point].text, !text.isEmpty { Text(text).note() }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {

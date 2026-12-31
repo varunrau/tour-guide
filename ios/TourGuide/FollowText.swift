@@ -18,7 +18,7 @@ struct FollowText: View {
             ForEach(Array(text.paragraphs.enumerated()), id: \.offset) { i, range in
                 // Paragraphs that aren't being read get the same values each time, so they aren't redrawn.
                 let isSpoken = sentence.map(range.overlaps) ?? false
-                FollowParagraph(text: text, range: range, leads: i == 0, word: isSpoken ? word : nil, dimmed: word != nil, play: play, lineMoved: lineMoved)
+                FollowParagraph(text: text, range: range, word: isSpoken ? word : nil, dimmed: word != nil, play: play, lineMoved: lineMoved)
                 after(i + 1)
             }
         }
@@ -34,7 +34,6 @@ private struct FollowParagraph: View {
     @State private var held = Held()
     let text: SpokenText
     let range: Range<Int>
-    let leads: Bool
     let word: Int?
     let dimmed: Bool
     let play: (Int) -> Void
@@ -42,7 +41,7 @@ private struct FollowParagraph: View {
 
     var body: some View {
         // Joined in halves, so a long paragraph doesn't nest hundreds deep.
-        animated(joined(range).font(leads ? .prose(.title3) : .prose()))
+        animated(joined(range).font(.story))
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
                 GeometryReader { space in

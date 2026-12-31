@@ -37,20 +37,20 @@ struct AccountView: View {
                         Group {
                             if let used = key.lastUsedAt { Text("Last used \(Date(timeIntervalSince1970: used / 1000).formatted(.relative(presentation: .named)))") } else { Text("Not used yet") }
                         }
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(Color.soft)
                     }
                     .swipeActions { Button("Revoke", role: .destructive) { revoke(key) } }
                 }
             } header: { Text("AI agents") } footer: {
-                Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.")
+                Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.").note().foregroundStyle(Color.soft)
             }
             Section { DownloadSetting() }
             Section {
                 Button("Sign Out") { Task { await store.signOut(); dismiss() } }
                 Button("Delete Account", role: .destructive) { confirmingDelete = true }
             } footer: {
-                Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.")
-                Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).")
+                Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.").font(.caption).foregroundStyle(Color.soft)
+                Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).").font(.caption).foregroundStyle(Color.soft)
             }
         }
         .onPaper()
@@ -85,9 +85,9 @@ private struct SignInView: View {
         VStack(spacing: 14) {
             Spacer()
             TicketFan(symbol: "headphones").padding(.bottom, 18)
-            Text("Make your own tours").heading(31)
+            Text("Make your own tours").heading(.page)
             Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
             Spacer()
             AppleSignInButton(failure: $failure)
         }
@@ -169,15 +169,15 @@ struct ConnectView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(instructions).font(.callout).textSelection(.enabled)
+                    Text(instructions).note().textSelection(.enabled)
                     copyButton("Copy Instructions", instructions)
-                } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.") }
+                } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.").note().foregroundStyle(Color.soft) }
                 Section {
                     copyButton("Copy MCP Address", "\(API.origin.absoluteString)/mcp/\(key.key)")
                 } header: { Text("Apps that only ask for a URL") } footer: {
-                    Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.")
+                    Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.").note().foregroundStyle(Color.soft)
                 }
-                Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.") }
+                Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.").note().foregroundStyle(Color.soft) }
             }
             .onPaper()
             .navigationTitle("Connect an Agent")

@@ -82,9 +82,9 @@ struct CityTicket: View {
             .aspectRatio(wide ? 370 / 176 : 181 / 172, contentMode: .fit)
             let words = isRow ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             words {
-                Text(name).heading(wide ? 25 : 19, like: wide ? .title2 : .headline).minimumScaleFactor(0.7)
+                Text(name).heading(wide ? .section : .card).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                count.font(.ticket(14, .medium, like: .subheadline)).minimumScaleFactor(0.8).layoutPriority(1)
+                count.font(.subheadline).minimumScaleFactor(0.8).layoutPriority(1)
             }
             .lineLimit(1)
             .padding(.leading, wide ? 20 : 15).padding(.trailing, wide ? 20 : 12)
@@ -147,7 +147,7 @@ struct CityPage: View {
                 VStack(spacing: 20) {
                     CityTicket(tours: tours, name: tours.name(from: names), wide: true)
                     PairGrid { CityTickets(listings: tours.listings, pictures: pictures, menu: menu) }
-                    Text(verbatim: Basemap.attribution).font(.caption2).foregroundStyle(.tertiary)
+                    Text(verbatim: Basemap.attribution).font(.caption).foregroundStyle(.tertiary)
                 }
                 .cityColumn()
             }

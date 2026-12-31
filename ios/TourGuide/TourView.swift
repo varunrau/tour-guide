@@ -31,7 +31,7 @@ struct TourView: View {
             } else if let failure {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
-                } description: { Text(failure) } actions: { Button("Try Again") { Task { await load() } } }
+                } description: { Text(failure).note() } actions: { Button("Try Again") { Task { await load() } } }
             } else if let preview = store.preview(of: id) { GeometryReader { opening(preview, in: $0) } } else { ProgressView() }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -76,7 +76,7 @@ struct TourView: View {
     private func opening(_ preview: Store.Preview, in page: GeometryProxy) -> some View {
         let color = TicketColor.of(id, accent: nil), card = Card(in: page.size, text: textSize)
         return VStack(spacing: 0) {
-            Text(preview.title).heading(card.lying ? 32 : 26)
+            Text(preview.title).heading(.page)
                 .foregroundStyle(color.ink.color)
                 // Where it stays once the rest arrives.
                 .padding(EdgeInsets(top: card.lying ? 24 : card.art + 20, leading: 22, bottom: 22, trailing: 20))
@@ -90,14 +90,14 @@ struct TourView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .background(color.page, ignoresSafeAreaEdges: .all)
+        .background(Color.paper, ignoresSafeAreaEdges: .all)
     }
 
     /// The top of the page is the tour's ticket: its streets, then its name past the tear.
     private func ticket(_ tour: Tour, in page: GeometryProxy) -> some View {
         let color = tour.ticket, card = Card(in: page.size, text: textSize), lying = card.lying
         let height = lying ? max(card.height, stub) : card.art + stub, end = lying ? card.side : stub
-        let words = heading(tour, size: lying ? 32 : 26)
+        let words = heading(tour)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(EdgeInsets(top: lying ? 24 : 20, leading: 22, bottom: 22, trailing: 20))
             .fixedSize(horizontal: false, vertical: true)
@@ -152,7 +152,7 @@ struct TourView: View {
                     ticket(tour, in: page)
                     VStack(alignment: .leading, spacing: 26) {
                         actions()
-                        if let tips = tour.tips, !tips.isEmpty { TipsRow(tips: tips, color: tour.ticket) }
+                        if let tips = tour.tips, !tips.isEmpty { TipsRow(tips: tips) }
                         // The stops come before anything longer, so they're in view as soon as the page opens.
                         if !tour.stops.isEmpty {
                             if let plan = tour.mapImage { map(tour, plan: plan) }
@@ -180,15 +180,15 @@ struct TourView: View {
                         // Three buttons in a row are too much to float over the text, so they get a stub of their own.
                         .frame(maxWidth: .infinity)
                         .padding(.top, 16).padding(.horizontal, 20).padding(.bottom, 8)
-                        .background(tour.ticket.page, ignoresSafeAreaEdges: [.bottom, .horizontal])
-                        .overlay(alignment: .top) { Perforation(dot: 2.5).foregroundStyle(tour.ticket.pageInk.opacity(0.45)).padding(.horizontal, 20) }
+                        .background(Color.paper, ignoresSafeAreaEdges: [.bottom, .horizontal])
+                        .overlay(alignment: .top) { Perforation(dot: 2.5).foregroundStyle(Color.ink.opacity(0.45)).padding(.horizontal, 20) }
                     } else { startButton(tour).padding(.horizontal, 20).padding(.bottom, 8) }
                 }
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
             .onChange(of: door) { if playing != nil { reader.scrollTo(door, anchor: .center) } }
         }
-        .background(tour.ticket.page, ignoresSafeAreaEdges: .all)
+        .background(Color.paper, ignoresSafeAreaEdges: .all)
     }
 
     private func content(_ tour: Tour) -> some View {
@@ -214,12 +214,12 @@ struct TourView: View {
         }
     }
 
-    private func heading(_ tour: Tour, size: Double) -> some View {
+    private func heading(_ tour: Tour) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(tour.title).heading(size).accessibilityAddTraits(.isHeader)
-            byline(tour).font(.ticket(16, .medium, like: .subheadline)).opacity(0.9)
+            Text(tour.title).heading(.page).accessibilityAddTraits(.isHeader)
+            byline(tour).font(.subheadline).opacity(0.9)
             if tour.preview == true {
-                Label("Private preview, until the place accepts it", systemImage: "lock.fill").font(.footnote).opacity(0.9)
+                Label("Private preview, until the place accepts it", systemImage: "lock.fill").font(.subheadline).opacity(0.9)
             }
         }
     }
@@ -237,7 +237,7 @@ struct TourView: View {
     @ViewBuilder private func actions() -> some View {
         if store.downloads[id] == nil, let progress = store.narrating[id] {
             Label { Text("Recording the narration, \(progress.done + 1) of \(progress.total). Keep the app open.") } icon: { ProgressView() }
-                .font(.footnote).foregroundStyle(.secondary)
+                .note().foregroundStyle(Color.soft)
         }
     }
 
@@ -311,7 +311,7 @@ struct TourView: View {
             MediaImage(url: store.url(for: plan, in: id), shape: .natural)
                 .overlay { PlanPins(stops: tour.stops, color: tour.ticket, selection: nil, size: 22) }
                 .frame(maxWidth: .infinity, maxHeight: 360)
-                .background(tour.ticket.panel)
+                .background(Color.panel)
                 .allowsHitTesting(false)
                 .clipShape(.rect(cornerRadius: 22))
                 .overlay(alignment: .topTrailing) {
@@ -329,7 +329,7 @@ struct TourView: View {
     private func stops(_ tour: Tour) -> some View {
         let progress = store.progress(in: id), here = progress == .finished ? tour.stops.count : progress.stop
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Stops").heading(24, like: .title2).padding(.bottom, 14)
+            Text("Stops").heading(.section).padding(.bottom, 14)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {
@@ -338,12 +338,12 @@ struct TourView: View {
                             Group {
                                 if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
                             }
-                            .anchorPreference(key: BadgeCenter.self, value: .center) { $0 }
+                            .anchorPreference(key: BadgeCenters.self, value: .center) { [i: $0] }
                             // Centered on the first line's capitals, not sharing its baseline, which leaves the circle high.
                             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.preferredFont(forTextStyle: .headline).capHeight / 2 }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(stop.title).font(.headline)
-                                if !stop.directions.isEmpty { Text(stop.directions).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
+                                if !stop.directions.isEmpty { Text(stop.directions).note().foregroundStyle(Color.soft).lineLimit(2) }
                                 if let detail = stop.detailTour {
                                     Text("\(detail.stopCount) stops inside").font(.subheadline).foregroundStyle(.tint)
                                 }
@@ -351,7 +351,7 @@ struct TourView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if stop.locked == true {
-                            Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("In the full tour")
+                            Image(systemName: "lock.fill").foregroundStyle(Color.soft).accessibilityLabel("In the full tour")
                         }
                         if let image = stop.images.first {
                             MediaImage(url: store.url(for: image, in: id), maxPixels: 240)
@@ -361,12 +361,6 @@ struct TourView: View {
                     }
                     .multilineTextAlignment(.leading)
                     .padding(.vertical, 10)
-                    .backgroundPreferenceValue(BadgeCenter.self, alignment: .leading) { center in
-                        GeometryReader { row in
-                            StopLine(before: i == 0 ? nil : i <= here, after: i == tour.stops.count - 1 ? nil : i < here, badge: center.map { row[$0].y } ?? 0)
-                                .foregroundStyle(.tint)
-                        }
-                    }
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -374,33 +368,39 @@ struct TourView: View {
                 .accessibilityLabel("Stop \(i + 1), \(stop.title)")
             }
         }
+        // One line down the whole list, as pieces drawn by each row wouldn't meet neatly.
+        .backgroundPreferenceValue(BadgeCenters.self) { centers in
+            GeometryReader { list in
+                StopLine(badges: tour.stops.indices.compactMap { centers[$0].map { list[$0] } }, here: here).foregroundStyle(.tint)
+            }
+        }
     }
 }
 
-/// Where a stop's number sits in its row, for the line to run through.
-private struct BadgeCenter: PreferenceKey {
-    static let defaultValue: Anchor<CGPoint>? = nil
-    static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) { value = value ?? nextValue() }
+/// Where each stop's number is, for the line to run between them.
+private struct BadgeCenters: PreferenceKey {
+    static let defaultValue: [Int: Anchor<CGPoint>] = [:]
+    static func reduce(value: inout [Int: Anchor<CGPoint>], nextValue: () -> [Int: Anchor<CGPoint>]) { value.merge(nextValue()) { $1 } }
 }
 
-/// The walk down a list of stops, behind their numbers: solid where you've been, dotted where you haven't.
+/// The walk down a list of stops, between their numbers: solid where you've been, dotted where you haven't.
 private struct StopLine: View {
-    /// Whether the way to this stop, and on to the next, has been walked. Nil where there isn't one.
-    let before: Bool?
-    let after: Bool?
-    /// How far down the row its number is.
-    let badge: Double
+    let badges: [CGPoint]
+    /// The stop you're at.
+    let here: Int
 
     var body: some View {
-        Canvas { context, size in
-            for (walked, from, to) in [(before, 0, badge), (after, badge, size.height)] {
-                guard let walked else { continue }
-                // Dots keep their rhythm from one row to the next.
-                let line = Path { $0.move(to: CGPoint(x: 16, y: from)); $0.addLine(to: CGPoint(x: 16, y: to)) }
-                context.stroke(line, with: .style(.foreground), style: StrokeStyle(lineWidth: 4, lineCap: walked ? .butt : .round, dash: walked ? [] : [0.01, 9]))
+        Canvas { context, _ in
+            for (i, (from, to)) in zip(badges, badges.dropFirst()).enumerated() {
+                if i < here {
+                    context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .style(.foreground), lineWidth: 4)
+                } else {
+                    for dot in WalkDots.along([from, to], clearOf: [(from, 23), (to, 23)], every: 9) {
+                        context.fill(Path(ellipseIn: CGRect(x: dot.x - 2, y: dot.y - 2, width: 4, height: 4)), with: .style(.foreground))
+                    }
+                }
             }
         }
-        .frame(width: 32)
         .accessibilityHidden(true)
     }
 }

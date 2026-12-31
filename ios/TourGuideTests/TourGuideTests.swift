@@ -302,6 +302,14 @@ struct TourGuideTests {
         }
     }
 
+    @Test func dotsRunEvenlyBetweenStops() {
+        let ends = [CGPoint(x: 16, y: 0), CGPoint(x: 16, y: 96)], dots = WalkDots.along(ends, clearOf: [(ends[0], 23), (ends[1], 23)], every: 9)
+        let gaps = zip(dots, dots.dropFirst()).map { $1.y - $0.y }
+        #expect(dots.first!.y >= 23 && dots.last!.y <= 73)
+        #expect(gaps.allSatisfy { abs($0 - 9) <= 2 } && gaps.max()! - gaps.min()! <= 1.01)
+        #expect(WalkDots.along(ends, clearOf: [(ends[0], 50), (ends[1], 50)], every: 9).isEmpty) // numbers that touch
+    }
+
     @Test @MainActor func photosKeepClearOfTheWalk() throws {
         // A walk down the side, one across the top, a loop, a single place.
         let walks: [[CGPoint]] = [[CGPoint(x: 0.2, y: 0.1), CGPoint(x: 0.25, y: 0.5), CGPoint(x: 0.2, y: 0.9)], [CGPoint(x: 0.1, y: 0.2), CGPoint(x: 0.9, y: 0.25)],
