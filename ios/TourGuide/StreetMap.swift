@@ -9,6 +9,9 @@ struct StreetMap: UIViewRepresentable {
     /// The tour's saved streets, for when there's no connection. Nil for the whole world, live.
     let basemap: Basemap?
     let color: TicketColor
+    /// The walk from each stop to the next, as fractions of the whole world.
+    var walk: [[CGPoint]] = []
+    var progress = TourProgress.fresh
     var showsUser = false
     var tracking: Binding<MKUserTrackingMode> = .constant(.none)
     var pitched: Binding<Bool> = .constant(false)
@@ -47,7 +50,8 @@ struct StreetMap: UIViewRepresentable {
         let c = context.coordinator
         c.parent = self
         if map.styleURL != style { map.styleURL = style }
-        if c.stops != stops { c.show(stops, on: map) }
+        if c.stops != stops || c.progress != progress { c.show(stops, on: map) }
+        c.drawWalk(on: map)
         if map.showsUserLocation != showsUser { map.showsUserLocation = showsUser }
         let mode: MLNUserTrackingMode = switch tracking.wrappedValue { case .follow: .follow; case .followWithHeading: .followWithHeading; default: .none }
         if map.userTrackingMode != mode { map.setUserTrackingMode(mode, animated: true, completionHandler: nil) }
@@ -71,15 +75,20 @@ struct StreetMap: UIViewRepresentable {
     final class Coordinator: NSObject, MLNMapViewDelegate {
         var parent: StreetMap
         private(set) var stops: [Stop] = []
+        private(set) var progress = TourProgress.fresh
+        private var drawn: Walk?
+
+        private struct Walk: Equatable { let legs: [[CGPoint]]; let here: Int? }
 
         init(_ parent: StreetMap) { self.parent = parent }
 
         func show(_ stops: [Stop], on map: MLNMapView) {
-            self.stops = stops
+            let isNew = self.stops != stops
+            (self.stops, progress) = (stops, parent.progress)
             if let old = map.annotations { map.removeAnnotations(old.filter { $0 is Pin }) }
-            let pins = stops.enumerated().map { Pin(stop: $1, number: $0 + 1) }
+            let pins = stops.enumerated().map { Pin(stop: $1, number: $0 + 1, mark: progress.mark($0)) }
             map.addAnnotations(pins)
-            frame(on: map)
+            if isNew { frame(on: map) }
         }
 
         func frame(on map: MLNMapView) {
@@ -99,6 +108,52 @@ struct StreetMap: UIViewRepresentable {
             let edge = 60.0, sides = map.safeAreaInsets
             map.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: .init(latitude: south, longitude: west), ne: .init(latitude: north, longitude: east)),
                                            edgePadding: .init(top: edge + 10, left: edge + sides.left, bottom: edge, right: edge + sides.right), animated: false, completionHandler: nil)
+        }
+
+        /// A new style arrives with nothing drawn on it.
+        func mapView(_ map: MLNMapView, didFinishLoading style: MLNStyle) {
+            drawn = nil
+            drawWalk(on: map)
+        }
+
+        /// The walk as it is on the ticket: a line where you've been and dots where you're going, under the names of the streets.
+        func drawWalk(on map: MLNMapView) {
+            let walk = Walk(legs: parent.walk, here: parent.progress.here)
+            guard let style = map.style, let names = style.layer(withIdentifier: "area-name"), walk != drawn else { return }
+            drawn = walk
+            func shape(_ legs: ArraySlice<[CGPoint]>) -> MLNShape {
+                MLNShapeCollectionFeature(shapes: legs.map { leg in
+                    let points = leg.map { let p = PosterMap.Frame.place($0); return CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng) }
+                    return MLNPolylineFeature(coordinates: points, count: UInt(points.count))
+                })
+            }
+            let been = walk.legs.prefix(walk.here ?? walk.legs.count), width = 6.0
+            for (id, legs, dots) in [("ahead", walk.legs.dropFirst(been.count), true), ("been", been, false)] {
+                if let source = style.source(withIdentifier: "walk-\(id)") as? MLNShapeSource { source.shape = shape(legs); continue }
+                let source = MLNShapeSource(identifier: "walk-\(id)", shape: shape(legs))
+                style.addSource(source)
+                func line(_ name: String, _ color: RGB, _ width: Double) -> MLNLineStyleLayer {
+                    let layer = MLNLineStyleLayer(identifier: "walk-\(id)-\(name)", source: source)
+                    layer.lineColor = NSExpression(forConstantValue: UIColor(color))
+                    layer.lineWidth = NSExpression(forConstantValue: width)
+                    layer.lineCap = NSExpression(forConstantValue: "round")
+                    layer.lineJoin = NSExpression(forConstantValue: "round")
+                    return layer
+                }
+                style.insertLayer(line("edge", parent.color.paper, width * 1.85), below: names)
+                guard dots else { style.insertLayer(line("line", parent.color.line, width), below: names); continue }
+                // Pictures of a dot rather than a dashed line, whose dots come out oval.
+                let dot = CGRect(x: 0, y: 0, width: width, height: width)
+                style.setImage(UIGraphicsImageRenderer(size: dot.size).image { UIColor(parent.color.line).setFill(); $0.cgContext.fillEllipse(in: dot) }, forName: "walk-dot")
+                let layer = MLNSymbolStyleLayer(identifier: "walk-\(id)-dots", source: source)
+                layer.iconImageName = NSExpression(forConstantValue: "walk-dot")
+                layer.symbolPlacement = NSExpression(forConstantValue: "line")
+                layer.symbolSpacing = NSExpression(forConstantValue: width * 1.7)
+                layer.iconAllowsOverlap = NSExpression(forConstantValue: true)
+                layer.iconIgnoresPlacement = NSExpression(forConstantValue: true)
+                layer.iconPadding = NSExpression(forConstantValue: 0)
+                style.insertLayer(layer, below: names)
+            }
         }
 
         func mapView(_ map: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
@@ -146,22 +201,23 @@ private final class Pin: NSObject, MLNAnnotation {
     let number: Int
     let coordinate: CLLocationCoordinate2D
     let title: String?
-    init(stop: Stop, number: Int) {
+    let mark: TourProgress.Mark
+    init(stop: Stop, number: Int, mark: TourProgress.Mark) {
         id = stop.id
+        self.mark = mark
         self.number = number
         coordinate = stop.coordinate
         title = stop.title
     }
 }
 
-/// A stop's number in a circle, as on the ticket: white for the one chosen.
+/// A stop's number in a circle, as on the ticket. The one chosen is larger.
 private final class PinView: MLNAnnotationView {
-    private let badge: UILabel
-    private let color: TicketColor
+    private let mark: TourProgress.Mark
 
     init(pin: Pin, color: TicketColor) {
-        self.color = color
-        badge = UILabel(frame: CGRect(x: 0, y: 0, width: 34, height: 34))
+        mark = pin.mark
+        let badge = UILabel(frame: CGRect(x: 0, y: 0, width: 34, height: 34))
         super.init(reuseIdentifier: nil)
         frame = badge.frame
         badge.text = "\(pin.number)"
@@ -172,7 +228,10 @@ private final class PinView: MLNAnnotationView {
         badge.layer.borderWidth = 2.5
         badge.clipsToBounds = true
         addSubview(badge)
-        paint(chosen: false)
+        badge.backgroundColor = UIColor(mark.face(color))
+        badge.textColor = UIColor(mark.number(color))
+        transform = size(chosen: false)
+        layer.zPosition = depth(chosen: false)
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.35
         layer.shadowRadius = 3
@@ -186,16 +245,17 @@ private final class PinView: MLNAnnotationView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private func paint(chosen: Bool) {
-        badge.backgroundColor = UIColor(chosen ? .white : color.paper)
-        badge.textColor = UIColor(chosen ? color.numeral : color.line)
+    private func size(chosen: Bool) -> CGAffineTransform {
+        let scale = PlanPins.scale(mark, chosen: chosen)
+        return CGAffineTransform(scaleX: scale, y: scale)
     }
+
+    private func depth(chosen: Bool) -> CGFloat { chosen ? 2 : mark == .here ? 1 : 0 }
 
     override func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)
-        UIView.animate(withDuration: animated ? 0.25 : 0) { self.transform = selected ? CGAffineTransform(scaleX: 1.3, y: 1.3) : .identity }
-        paint(chosen: selected)
-        layer.zPosition = selected ? 1 : 0
+        UIView.animate(withDuration: animated ? 0.25 : 0) { self.transform = self.size(chosen: selected) }
+        layer.zPosition = depth(chosen: selected)
         accessibilityTraits = selected ? [.button, .selected] : .button
     }
 }

@@ -17,7 +17,7 @@ struct AccountView: View {
             Group { if store.isSignedIn { account } else { SignInView(failure: $failure) } }
                 .navigationTitle("Account")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+                .toolbar { CloseButton { dismiss() } }
                 .failureAlert("That didn’t work", message: $failure)
                 .sheet(isPresented: $connecting, onDismiss: { Task { await loadKeys() } }) { ConnectFlow() }
         }
@@ -25,33 +25,36 @@ struct AccountView: View {
 
     private var account: some View {
         Form {
-            if let name = store.user?.name { Section { LabeledContent("Signed in as", value: name) } }
-            if sells {
-                Section { NavigationLink { EarningsView() } label: { Label("Sales and Payouts", systemImage: "dollarsign.circle") } }
-            }
-            Section {
-                Button("Connect an Agent", systemImage: "sparkles") { connecting = true }
-                ForEach(keys) { key in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(key.label)
-                        Group {
-                            if let used = key.lastUsedAt { Text("Last used \(Date(timeIntervalSince1970: used / 1000).formatted(.relative(presentation: .named)))") } else { Text("Not used yet") }
-                        }
-                            .font(.subheadline).foregroundStyle(Color.soft)
-                    }
-                    .swipeActions { Button("Revoke", role: .destructive) { revoke(key) } }
+            Group {
+                if let name = store.user?.name { Section { LabeledContent("Signed in as", value: name).foregroundStyle(Color.ink) } }
+                if sells {
+                    Section { NavigationLink { EarningsView() } label: { Label("Sales and Payouts", systemImage: "dollarsign.circle") } }
                 }
-            } header: { Text("AI agents") } footer: {
-                Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.").note().foregroundStyle(Color.soft)
+                Section {
+                    Button("Connect an Agent", systemImage: "sparkles") { connecting = true }
+                    ForEach(keys) { key in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(key.label).foregroundStyle(Color.ink)
+                            Group {
+                                if let used = key.lastUsedAt { Text("Last used \(Date(timeIntervalSince1970: used / 1000).formatted(.relative(presentation: .named)))") } else { Text("Not used yet") }
+                            }
+                                .font(.subheadline).foregroundStyle(Color.soft)
+                        }
+                        .swipeActions { Button("Revoke", role: .destructive) { revoke(key) } }
+                    }
+                } header: { Text("AI agents") } footer: {
+                    Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.").note().foregroundStyle(Color.soft)
+                }
+                Section { DownloadSetting() }
+                Section {
+                    Button("Sign Out") { Task { await store.signOut(); dismiss() } }
+                    Button("Delete Account", role: .destructive) { confirmingDelete = true }
+                } footer: {
+                    Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.").font(.caption).foregroundStyle(Color.soft)
+                    Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).").font(.caption).foregroundStyle(Color.soft)
+                }
             }
-            Section { DownloadSetting() }
-            Section {
-                Button("Sign Out") { Task { await store.signOut(); dismiss() } }
-                Button("Delete Account", role: .destructive) { confirmingDelete = true }
-            } footer: {
-                Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.").font(.caption).foregroundStyle(Color.soft)
-                Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).").font(.caption).foregroundStyle(Color.soft)
-            }
+            .listRowBackground(Color.panel)
         }
         .onPaper()
         .task { await loadKeys() }
@@ -85,7 +88,7 @@ private struct SignInView: View {
         VStack(spacing: 14) {
             Spacer()
             TicketFan(symbol: "headphones").padding(.bottom, 18)
-            Text("Make your own tours").heading(.page)
+            Text("Make your own tours").heading(.page).foregroundStyle(Color.ink)
             Text("Sign in to connect an AI agent and keep your tours together. You don’t need an account to open a tour someone shared.")
                 .story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
             Spacer()
@@ -144,7 +147,7 @@ private struct DownloadSetting: View {
 
     var body: some View {
         @Bindable var store = store
-        Toggle("Download Tours over Cellular", systemImage: "antenna.radiowaves.left.and.right", isOn: $store.cellularDownloads)
+        Toggle("Download Tours over Cellular", systemImage: "antenna.radiowaves.left.and.right", isOn: $store.cellularDownloads).foregroundStyle(Color.ink)
     }
 }
 
@@ -168,21 +171,24 @@ struct ConnectView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Text(instructions).note().textSelection(.enabled)
-                    copyButton("Copy Instructions", instructions)
-                } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.").note().foregroundStyle(Color.soft) }
-                Section {
-                    copyButton("Copy MCP Address", "\(API.origin.absoluteString)/mcp/\(key.key)")
-                } header: { Text("Apps that only ask for a URL") } footer: {
-                    Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.").note().foregroundStyle(Color.soft)
+                Group {
+                    Section {
+                        Text(instructions).note().foregroundStyle(Color.ink).textSelection(.enabled)
+                        copyButton("Copy Instructions", instructions)
+                    } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.").note().foregroundStyle(Color.soft) }
+                    Section {
+                        copyButton("Copy MCP Address", "\(API.origin.absoluteString)/mcp/\(key.key)")
+                    } header: { Text("Apps that only ask for a URL") } footer: {
+                        Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.").note().foregroundStyle(Color.soft)
+                    }
+                    Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.").note().foregroundStyle(Color.soft) }
                 }
-                Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.").note().foregroundStyle(Color.soft) }
+                .listRowBackground(Color.panel)
             }
             .onPaper()
             .navigationTitle("Connect an Agent")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+            .toolbar { CloseButton { dismiss() } }
         }
         .interactiveDismissDisabled(copied == nil)
     }

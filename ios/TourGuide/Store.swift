@@ -44,7 +44,7 @@ final class Store {
     }
     var canDownload: Bool { mayDownload && (cellularDownloads || !onCellular) }
     /// How many stop screens are open. Updates wait, so a tour never changes while it's being followed.
-    private(set) var touring = 0
+    private var touring = 0
     private var isUpdating = false
     /// Asked to sync while one was running, so one more round is due.
     private var syncAgain = false

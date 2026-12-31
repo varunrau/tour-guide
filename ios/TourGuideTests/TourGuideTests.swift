@@ -281,6 +281,44 @@ struct TourGuideTests {
         for length in 0..<tile.count { VectorTile.read(tile.prefix(length), layers: ["transportation"]) { _, _, _ in } } // cut short, it mustn't crash
     }
 
+    @Test func marksStopsByProgress() {
+        #expect((0..<4).map(TourProgress.at(2).mark) == [.been, .been, .here, .ahead])
+        // Hardly begun, or done: nothing to pick up from, so every stop is drawn alike.
+        for progress in [TourProgress.fresh, .at(0), .finished] {
+            #expect(progress.here == nil && progress.stop == 0)
+            #expect((0..<4).allSatisfy { progress.mark($0) == .ahead })
+        }
+    }
+
+    @Test func putsTheWalkBackOnTheGround() throws {
+        let stops = try JSONDecoder.api.decode([Stop].self, from: Data(#"[{"id":"0","title":"","text":"","directions":"","lat":51.5014,"lng":-0.1419,"media":[]},{"id":"1","title":"","text":"","directions":"","lat":51.5027,"lng":-0.1512,"media":[]}]"#.utf8))
+        let map = PosterMap(stops: stops, frame: try #require(PosterMap.Frame(stops))) { _ in nil }
+        let walk = map.walk(through: stops).flatMap { $0.map(PosterMap.Frame.place) }
+        #expect(walk.count == 2)
+        for (stop, place) in zip(stops, walk) { #expect(abs(stop.lat - place.lat) < 1e-6 && abs(stop.lng - place.lng) < 1e-6) }
+    }
+
+    @Test func showsExtrasInTheToursLanguage() throws {
+        func tour(_ own: String, _ others: [String]) throws -> Tour {
+            let translations = others.map { #"{"language":"\#($0)","title":"\#($0)","stops":[]}"# }.joined(separator: ",")
+            return try JSONDecoder.api.decode(Tour.self, from: Data(#"{"id":"t","title":"own","summary":"","place":"","author":null,"revision":1,"updated_at":1,"is_owner":false,"anyone_can_edit":true,"share_url":"https://x.test/t/t","cover_media_id":null,"media":[],"stops":[],"language":"\#(own)","translations":[\#(translations)]}"#.utf8))
+        }
+        let extras = try tour("en", ["es", "fr"])
+        #expect(extras.language(matching: "es", or: "fr") == "es")
+        #expect(extras.language(matching: "en", or: "fr") == nil) // its own, not the phone's
+        #expect(extras.language(matching: "de", or: "fr") == "fr")
+        #expect(extras.language(matching: nil, or: "fr") == "fr")
+    }
+
+    @Test func offersExtrasOnlyWhenThereAreSome() throws {
+        func stop(_ detail: String) throws -> Stop {
+            try JSONDecoder.api.decode(Stop.self, from: Data(#"{"id":"s","title":"","text":"","directions":"","lat":0,"lng":0,"media":[],"detail_tour":\#(detail)}"#.utf8))
+        }
+        #expect(try stop("null").extras == nil)
+        #expect(try stop(#"{"id":"d","title":"","stop_count":0,"cover_media_id":null}"#).extras == nil)
+        #expect(try stop(#"{"id":"d","title":"","stop_count":3,"cover_media_id":null}"#).extras?.id == "d")
+    }
+
     @Test func framesAnyWalk() throws {
         func map(_ places: [(Double, Double)]) throws -> PosterMap {
             let stops = places.enumerated().map { "{\"id\":\"\($0)\",\"title\":\"\",\"text\":\"\",\"directions\":\"\",\"lat\":\($1.0),\"lng\":\($1.1),\"media\":[]}" }.joined(separator: ",")

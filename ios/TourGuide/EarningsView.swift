@@ -11,25 +11,28 @@ struct EarningsView: View {
 
     var body: some View {
         Form {
-            if let summary {
-                Section {
-                    LabeledContent("Earned", value: dollars(summary.earnedCents))
-                    LabeledContent("Paid to you", value: dollars(summary.paidCents))
-                    if summary.payoutsReady {
-                        Label("Payouts are set up", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Button { setUpPayouts() } label: {
-                            HStack { Label(summary.payoutsStarted ? "Finish Setting Up Payouts" : "Set Up Payouts", systemImage: "banknote"); Spacer(); if working == "payouts" { ProgressView() } }
+            Group {
+                if let summary {
+                    Section {
+                        LabeledContent("Earned", value: dollars(summary.earnedCents))
+                        LabeledContent("Paid to you", value: dollars(summary.paidCents))
+                        if summary.payoutsReady {
+                            Label("Payouts are set up", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else {
+                            Button { setUpPayouts() } label: {
+                                HStack { Label(summary.payoutsStarted ? "Finish Setting Up Payouts" : "Set Up Payouts", systemImage: "banknote"); Spacer(); if working == "payouts" { ProgressView() } }
+                            }
+                            .disabled(working != nil)
                         }
-                        .disabled(working != nil)
+                    } footer: {
+                        Text("You keep 75% of each sale after Apple’s 15% fee. Your share is paid each month, about six weeks after the month ends, once it reaches $25. Stripe pays it, and handles your tax forms.").note().foregroundStyle(Color.soft)
                     }
-                } footer: {
-                    Text("You keep 75% of each sale after Apple’s 15% fee. Your share is paid each month, about six weeks after the month ends, once it reaches $25. Stripe pays it, and handles your tax forms.").note().foregroundStyle(Color.soft)
+                    ForEach(summary.tours) { tour in tourSection(tour) }
+                } else if failure == nil {
+                    ProgressView().frame(maxWidth: .infinity)
                 }
-                ForEach(summary.tours) { tour in tourSection(tour) }
-            } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity)
             }
+            .listRowBackground(Color.panel)
         }
         .onPaper()
         .navigationTitle("Sales and Payouts")

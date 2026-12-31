@@ -19,8 +19,8 @@ struct TipsRow: View {
             .multilineTextAlignment(.leading)
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 18).padding(.vertical, 13)
-            .background(Color.panel, in: .rect(cornerRadius: 20))
-            .contentShape(.rect(cornerRadius: 20))
+            .background(Color.panel, in: .rect(cornerRadius: .card))
+            .contentShape(.rect(cornerRadius: .card))
         }
         .buttonStyle(PressStyle())
         .sheet(isPresented: $isOpen) { TipsPage(tips: tips) }
@@ -45,10 +45,10 @@ private struct TipsPage: View {
                 }
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24).padding(.bottom, 32)
+                .padding(.horizontal, .side).padding(.bottom, 32)
             }
             .foregroundStyle(Color.ink)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close", systemImage: "xmark") { dismiss() } } }
+            .toolbar { CloseButton { dismiss() } }
             .toolbarTitleDisplayMode(.inline)
         }
         .presentationBackground(Color.paper)

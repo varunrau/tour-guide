@@ -243,6 +243,18 @@ nonisolated enum TourProgress: Equatable, Sendable {
 
     /// The stop to begin at.
     var stop: Int { if case .at(let i) = self { i } else { 0 } }
+
+    /// The stop you're at, once you're past the first.
+    var here: Int? { if case .at(let i) = self, i > 0 { i } else { nil } }
+
+    /// How a stop is drawn on a ticket or a map: filled in once you've been, white where you are, and a ring until then.
+    enum Mark { case been, here, ahead }
+    func mark(_ i: Int) -> Mark { i == here ? .here : i < here ?? 0 ? .been : .ahead }
+}
+
+extension TourProgress.Mark {
+    func face(_ color: TicketColor) -> RGB { switch self { case .been: color.line; case .here: .white; case .ahead: color.paper } }
+    func number(_ color: TicketColor) -> RGB { switch self { case .been: color.paper; case .here: color.numeral; case .ahead: color.line } }
 }
 
 extension Store {
@@ -501,7 +513,7 @@ private struct WalkDrawing {
     /// The photo of the stop you're at, which that stop is joined to.
     var photo: PhotoSpot?
 
-    private var current: Int? { if case .at(let i) = progress, i > 0 { i } else { nil } }
+    private var current: Int? { progress.here }
     private var count: Int { map.stops.count }
     private var width: Double { switch detail { case .full: 7; case .small: 4.5; case .tiny: 2.4 } }
     private var radius: Double { detail == .small ? 4 : count <= 9 ? 14 : count <= 16 ? 11.5 : 5 }

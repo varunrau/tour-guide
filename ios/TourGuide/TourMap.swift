@@ -6,15 +6,23 @@ struct MapScreen: View {
     @Environment(\.dismiss) private var dismiss
     let tour: Tour
     let basemap: Basemap?
+    /// The colours to use, when it isn't the tour's own.
+    var color: TicketColor?
+    /// Goes to a stop on the screen underneath, instead of opening it here.
+    var pick: ((String) -> Void)?
     @State private var selection: String?
     @State private var playing: TourView.StopSelection?
     @State private var location = LocationPermission()
     @State private var tracking = MKUserTrackingMode.none
     @State private var pitched = false
+    /// The walk between the stops, along the streets, as on the ticket.
+    @State private var walk: [[CGPoint]] = []
     /// The tour's own map image rather than the streets, when it has one.
     @State private var showsPlan = true
     @Namespace private var pictures
 
+    private var ticket: TicketColor { color ?? tour.ticket }
+    private var progress: TourProgress { store.progress(in: tour.id) }
     private var plan: Media? { showsPlan ? tour.mapImage : nil }
 
     var body: some View {
@@ -22,22 +30,33 @@ struct MapScreen: View {
             Group {
                 if let plan {
                     ZoomablePhoto(url: store.url(for: plan, in: tour.id), label: String(localized: "Map of \(tour.title)"), zoomed: .constant(false)) { _ in
-                        PlanPins(stops: tour.stops, color: tour.ticket, selection: selection) { id in withAnimation { selection = id } }
+                        PlanPins(stops: tour.stops, color: ticket, progress: progress, selection: selection) { id in withAnimation { selection = id } }
                     }
                 } else {
-                    StreetMap(stops: tour.stops, basemap: store.isOnline ? nil : basemap, color: tour.ticket, showsUser: location.granted, tracking: $tracking, pitched: $pitched, selection: $selection)
+                    StreetMap(stops: tour.stops, basemap: store.isOnline ? nil : basemap, color: ticket, walk: walk, progress: progress, showsUser: location.granted, tracking: $tracking, pitched: $pitched, selection: $selection)
                         .id(store.isOnline) // the saved streets reach less far, so the map starts again
                         .ignoresSafeArea()
+                        .task { if let map = await Posters.shared.map(for: tour, in: store.folderURL(tour.id), mayFetch: store.canDownload) { walk = map.walk(through: tour.stops) } }
                         .onAppear { location.request() } // a map image can't show where you are
                 }
             }
             .background(Color.paper, ignoresSafeAreaEdges: .all)
-            .safeAreaInset(edge: .bottom) { if selection != nil { StopCards(tour: tour, selection: $selection, pictures: pictures) { playing = .init(id: $0) } } }
+            .safeAreaInset(edge: .bottom) { if selection != nil { StopCards(tour: tour, color: ticket, selection: $selection, pictures: pictures) { id in
+                if let pick { pick(id); dismiss() } else { playing = .init(id: id) }
+            } } }
             .tint(Color(tour.accent))
-            .navigationTitle(tour.title)
+            .navigationTitle(tour.mapImage != nil && plan == nil ? "" : tour.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+                CloseButton { dismiss() }
+                // The switch between plan and streets leaves no room for it.
+                if tour.mapImage == nil {
+                    // On a backing like the buttons' own, as the names of streets pass behind it.
+                    ToolbarItem(placement: .principal) {
+                        Text(tour.title).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
+                            .padding(.horizontal, 16).frame(height: 44).glassEffect()
+                    }
+                }
                 // In the toolbar rather than on the map, so it sits with Close: beside it on most phones,
                 // and under it on an iPhone Duo, where the toolbar runs down the side.
                 if plan == nil {
@@ -81,6 +100,7 @@ struct MapScreen: View {
 /// A card for each stop, side by side: swiping to one picks its pin, and picking a pin brings its card.
 private struct StopCards: View {
     let tour: Tour
+    let color: TicketColor
     @Binding var selection: String?
     let pictures: Namespace.ID
     let open: (String) -> Void
@@ -102,14 +122,14 @@ private struct StopCards: View {
         .onChange(of: selection) { shown = selection }
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, 12, for: .scrollContent)
+        .contentMargins(.horizontal, .side, for: .scrollContent)
         .scrollClipDisabled()
         .fixedSize(horizontal: false, vertical: true) // as tall as the cards, not the screen
     }
 
     private func card(_ stop: Stop, number: Int) -> some View {
         Button { open(stop.id) } label: {
-            StopTicket(number: number, title: stop.title, detail: stop.directions.isEmpty ? String(localized: "Open this stop") : stop.directions, color: tour.ticket, isEven: true)
+            StopTicket(number: number, title: stop.title, detail: stop.directions.isEmpty ? String(localized: "Open this stop") : stop.directions, color: color, isEven: true)
         }
         .buttonStyle(PressStyle())
         .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
@@ -117,28 +137,31 @@ private struct StopCards: View {
     }
 }
 
-/// Numbered pins for the stops on a tour's own map image, which fills the space this is given. The one chosen is white.
+/// Numbered pins for the stops on a tour's own map image, which fills the space this is given. The one chosen is larger.
 struct PlanPins: View {
     let stops: [Stop]
     let color: TicketColor
+    let progress: TourProgress
     let selection: String?
     var size = 30.0
     var select: ((String) -> Void)?
+
+    static func scale(_ mark: TourProgress.Mark, chosen: Bool) -> Double { chosen ? 1.35 : mark == .here ? 1.15 : 1 }
 
     var body: some View {
         GeometryReader { g in
             ForEach(Array(stops.enumerated()), id: \.element.id) { i, stop in
                 if let point = stop.mapPoint {
-                    let chosen = stop.id == selection
+                    let chosen = stop.id == selection, mark = progress.mark(i)
                     let badge = Text(i + 1, format: .number)
                         .font(.system(size: size * 0.47, weight: .heavy))
-                        .foregroundStyle((chosen ? color.numeral : color.line).color)
+                        .foregroundStyle(mark.number(color).color)
                         .frame(width: size, height: size)
-                        .background(chosen ? .white : color.paper.color, in: .circle)
+                        .background(mark.face(color).color, in: .circle)
                         .overlay { Circle().strokeBorder(color.line.color, lineWidth: size > 24 ? 2.5 : 1.5) }
                         .accessibilityHidden(true)
                         .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-                        .scaleEffect(chosen ? 1.3 : 1)
+                        .scaleEffect(Self.scale(mark, chosen: chosen))
                     Group {
                         if let select {
                             Button { select(stop.id) } label: { badge.frame(width: 44, height: 44).contentShape(.circle) }
@@ -148,7 +171,7 @@ struct PlanPins: View {
                         } else { badge }
                     }
                     .position(x: point.x * g.size.width, y: point.y * g.size.height)
-                    .zIndex(chosen ? 1 : 0)
+                    .zIndex(chosen ? 2 : mark == .here ? 1 : 0)
                 }
             }
         }

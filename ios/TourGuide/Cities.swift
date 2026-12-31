@@ -108,7 +108,7 @@ struct CityTicket: View {
 extension View {
     /// The middle of a wide screen, so a ticket across it isn't taller than the page.
     func cityColumn() -> some View {
-        padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 620).frame(maxWidth: .infinity)
+        padding(.horizontal, .side).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 620).frame(maxWidth: .infinity)
     }
 }
 

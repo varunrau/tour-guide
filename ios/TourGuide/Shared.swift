@@ -94,6 +94,25 @@ extension UIColor {
     nonisolated convenience init(_ rgb: RGB) { self.init(red: rgb.parts[0], green: rgb.parts[1], blue: rgb.parts[2], alpha: 1) }
 }
 
+/// Corners: one size for cards and pictures on a page, and a smaller one for whatever sits inside a card or a row.
+/// Tickets and stamps keep their own.
+extension CGFloat {
+    static let card = 20.0, inCard = 14.0
+}
+
+/// The space at the sides of every screen that scrolls, and of anything that floats over one.
+extension CGFloat {
+    static let side = 20.0
+}
+
+/// How every screen that opens over another is closed.
+struct CloseButton: ToolbarContent {
+    let action: () -> Void
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark", action: action).tint(Color.ink) }
+    }
+}
+
 /// The numbered disc that stands for a stop everywhere: list, player and map.
 struct StopBadge: View {
     let number: Int

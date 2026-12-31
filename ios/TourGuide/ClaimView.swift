@@ -43,7 +43,7 @@ struct ClaimView: View {
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.paper)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+            .toolbar { CloseButton { dismiss() } }
         }
         .task {
             do { invite = try await store.api.invite(code) } catch { failure = error.localizedDescription }
