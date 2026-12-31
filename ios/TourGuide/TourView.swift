@@ -12,6 +12,8 @@ struct TourView: View {
     /// How tall the words on the ticket are.
     @State private var stub = 0.0
     @State private var playing: StopSelection?
+    /// The tour inside a stop, which opens in place of the stop itself.
+    @State private var inside: String?
 
     /// The stop whose picture the open one closes to.
     @State private var door = ""
@@ -208,6 +210,7 @@ struct TourView: View {
                 .navigationTransition(.zoom(sourceID: "map", in: pictures))
                 .interactiveDismissDisabled() // dragging moves the map
         }
+        .navigationDestination(item: $inside) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
         .fullScreenCover(item: $playing) { playing in
             StopPager(tour: tour, startingAt: playing.id) { door = $0 }
                 .navigationTransition(.zoom(sourceID: door, in: pictures))
@@ -292,6 +295,15 @@ struct TourView: View {
         }
     }
 
+    /// A stop with a tour inside opens that tour's page, rather than its own.
+    private func open(_ stop: Stop) {
+        door = stop.id
+        if let detail = stop.detailTour, stop.locked != true {
+            store.heard(stop.id, in: id)
+            inside = detail.id
+        } else { playing = .init(id: stop.id) }
+    }
+
     private func start(_ tour: Tour) {
         if let first = tour.stops.first { door = first.id; playing = .init(id: first.id) }
     }
@@ -331,7 +343,7 @@ struct TourView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text("Stops").heading(.section).padding(.top, 16).padding(.bottom, 14)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                Button { door = stop.id; playing = .init(id: stop.id) } label: {
+                Button { open(stop) } label: {
                     HStack(spacing: 14) {
                         // The number lines up with the first line of the title, however many lines follow.
                         HStack(alignment: .firstTextBaseline, spacing: 14) {
