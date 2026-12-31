@@ -128,9 +128,9 @@ struct ConnectFlow: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    AgentStrip(grid: .paper).frame(height: 150).background(Color.ink).clipShape(TicketShape(corner: 22, stub: 0))
+                    AgentStrip(grid: .paper).frame(height: 150).background(Color.ink).clipShape(TicketShape(corner: CGFloat.card, stub: 0))
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Connect your agent").heading(.page)
+                        Text("Connect your agent").heading(.page).foregroundStyle(Color.ink)
                         Text("Your agent researches a place and writes the tour, with photos and a map, straight into your library. It uses your own Claude or ChatGPT account.")
                             .story().foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                     }
@@ -139,7 +139,7 @@ struct ConnectFlow: View {
                             HStack(spacing: 14) {
                                 AgentBadge(agent: agent, size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(agent.name).font(.headline)
+                                    Text(agent.name).font(.headline).foregroundStyle(Color.ink)
                                     Text(agent.detail).font(.subheadline).foregroundStyle(Color.soft)
                                 }
                                 Spacer(minLength: 8)
@@ -152,16 +152,16 @@ struct ConnectFlow: View {
                             if agent != Agent.allCases.last { Divider().padding(.leading, 74) }
                         }
                     }
-                    .background(Color.panel, in: .rect(cornerRadius: 22))
+                    .background(Color.panel, in: .rect(cornerRadius: .card))
                     Label("Each agent signs in with a code from this phone. Turn any of them off in Account.", systemImage: "lock.fill")
                         .note().foregroundStyle(Color.soft)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, .side)
                 .padding(.bottom, 32)
             }
             .background(Color.paper)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
+            .toolbar { CloseButton { dismiss() } }
             .navigationDestination(for: Agent.self) { AgentSteps(agent: $0) { dismiss() } }
         }
     }
@@ -213,7 +213,7 @@ private struct Handshake: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if let agent { AgentBadge(agent: agent, size: 64).shadow(color: .black.opacity(0.12), radius: 8, y: 4) } else { tile(Image(systemName: "sparkles"), Color(.label)) }
+            if let agent { AgentBadge(agent: agent, size: 64).shadow(color: .black.opacity(0.12), radius: 8, y: 4) } else { tile(Image(systemName: "sparkles"), Color.ink) }
             ZStack {
                 Line().stroke(tint.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: connected ? [] : [1, 9], dashPhase: phase))
                     .frame(height: 3)
@@ -234,7 +234,7 @@ private struct Handshake: View {
     }
 
     private func tile(_ image: Image, _ color: Color) -> some View {
-        image.font(.system(size: 26, weight: .semibold)).foregroundStyle(color == Color(.label) ? Color(.systemBackground) : .white)
+        image.font(.system(size: 26, weight: .semibold)).foregroundStyle(color == Color.ink ? Color.paper : .white)
             .frame(width: 64, height: 64)
             .background(color, in: .rect(cornerRadius: 18))
             .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
@@ -294,9 +294,9 @@ private struct AgentSteps: View {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 56)
-                    Text("Finish in \(agent.called)").heading(.page).fixedSize(horizontal: false, vertical: true)
+                    Text("Finish in \(agent.called)").heading(.page).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 }
-                Text(agent.afterAdding).story().fixedSize(horizontal: false, vertical: true)
+                Text(agent.afterAdding).story().foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Your code").font(.subheadline.weight(.semibold)).foregroundStyle(Color.soft)
                     CodeTiles(code: pairing?.code)
@@ -309,7 +309,7 @@ private struct AgentSteps: View {
                         .note().foregroundStyle(failure == nil ? Color.soft : Color.red)
                 }
                 .padding(16)
-                .background(Color.panel, in: .rect(cornerRadius: 22))
+                .background(Color.panel, in: .rect(cornerRadius: .card))
                 if agent.link != nil || agent.copies != nil {
                     Button(agent.link == nil ? "Copy Again" : "Open \(agent.called) Again", systemImage: agent.link == nil ? "doc.on.doc" : "arrow.up.forward.app") {
                         if let text = agent.copies { UIPasteboard.general.string = text }
@@ -319,7 +319,7 @@ private struct AgentSteps: View {
                 }
                 DisclosureGroup("Or, add it manually") {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(agent.manual).note().fixedSize(horizontal: false, vertical: true)
+                        Text(agent.manual).note().foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 10) {
                             Text(agent.isCommand ? agent.setup : Agent.address)
                                 .font(.system(.subheadline, design: .monospaced))
@@ -332,7 +332,7 @@ private struct AgentSteps: View {
                             .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
                         }
                         .padding(12)
-                        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 14))
+                        .background(Color.panel, in: .rect(cornerRadius: .card))
                         if agent == .other {
                             Button("My Agent Needs a Key Instead", systemImage: "key.fill") { makeKey() }
                                 .font(.subheadline.weight(.semibold))
@@ -343,9 +343,9 @@ private struct AgentSteps: View {
                     .padding(.top, 10)
                 }
                 .font(.subheadline.weight(.semibold))
-                .tint(.secondary)
+                .tint(Color.soft)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, .side)
             .padding(.bottom, 32)
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -394,8 +394,8 @@ private struct CodeTiles: View {
                 .font(.system(size: 30, weight: .bold, design: .monospaced))
                 .frame(maxWidth: 46).frame(height: 58)
                 .frame(maxWidth: .infinity)
-                .background(Color.panel, in: .rect(cornerRadius: 12))
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1.5) }
+                .background(Color.panel, in: .rect(cornerRadius: .inCard))
+                .overlay { RoundedRectangle(cornerRadius: .inCard).strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1.5) }
                 .redacted(reason: code == nil ? .placeholder : [])
                 if i == 2 { Spacer().frame(width: 10) }
             }
@@ -446,7 +446,7 @@ private struct Connected: View {
                 Handshake(tint: .green, agent: agent, connected: shown)
                     .padding(.top, 12)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(name) is connected").heading(.page)
+                    Text("\(name) is connected").heading(.page).foregroundStyle(Color.ink)
                     Text("Run your first prompt. \(name) asks before it uses Tour Guide, then the tour appears in your library.")
                         .story().foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
                 }
@@ -461,12 +461,12 @@ private struct Connected: View {
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: "text.bubble.fill").foregroundStyle(agent.tint)
-                                Text(verbatim: "“\(ask)”").story().foregroundStyle(.primary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: "“\(ask)”").story().foregroundStyle(Color.ink).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                 Image(systemName: copied == ask ? "checkmark" : agent.chat("") == nil ? "doc.on.doc" : "arrow.up.forward")
                                     .font(.footnote.weight(.bold)).foregroundStyle(copied == ask ? Color.green : Color(.tertiaryLabel))
                             }
                             .padding(16)
-                            .background(Color.panel, in: .rect(cornerRadius: 18))
+                            .background(Color.panel, in: .rect(cornerRadius: .card))
                         }
                         .buttonStyle(PressStyle())
                         .opacity(shown ? 1 : 0)
@@ -475,11 +475,11 @@ private struct Connected: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, .side)
             .padding(.bottom, 32)
         }
         .navigationBarBackButtonHidden()
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done", action: done).fontWeight(.semibold) } }
+        .toolbar { CloseButton(action: done) }
         .onAppear { withAnimation(.bouncy) { shown = true } }
     }
 }
@@ -514,13 +514,13 @@ struct AskAgent: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 14) {
                     AgentBadge(agent: agent, size: 48)
-                    Text("What should \(agent.called) make a tour of?").heading(.section).fixedSize(horizontal: false, vertical: true)
+                    Text("What should \(agent.called) make a tour of?").heading(.section).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 TextField("A place, a neighbourhood, a museum…", text: $place, axis: .vertical)
                     .story()
                     .lineLimit(1...3)
                     .padding(16)
-                    .background(Color.panel, in: .rect(cornerRadius: 18))
+                    .background(Color.panel, in: .rect(cornerRadius: .card))
                     .focused($focused)
                     .submitLabel(.go)
                     .onSubmit(ask)
@@ -544,7 +544,7 @@ struct AskAgent: View {
             }
             .padding(20)
             .background(Color.paper)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
+            .toolbar { CloseButton { dismiss() } }
             .onAppear { focused = true }
         }
         .presentationDetents([.medium, .large])

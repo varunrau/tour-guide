@@ -76,6 +76,12 @@ nonisolated struct PosterMap: Codable, Sendable {
 
     // MARK: Placing it on the ground
 
+    /// The walk between each pair of stops, as fractions of the whole world, for drawing on another map.
+    func walk(through stops: [Stop]) -> [[CGPoint]] {
+        guard let frame = Frame(stops) else { return [] }
+        return legs.map { $0.map(frame.world) }
+    }
+
     /// Turns places on the map, as fractions of the whole world, into a ticket's points.
     struct Frame: Sendable {
         let origin: CGPoint
@@ -101,6 +107,11 @@ nonisolated struct PosterMap: Codable, Sendable {
         }
 
         func point(_ world: CGPoint) -> CGPoint { CGPoint(x: (world.x - origin.x) * scale, y: (world.y - origin.y) * scale) }
+        /// The other way: a ticket's point as a fraction of the whole world.
+        func world(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x / scale + origin.x, y: point.y / scale + origin.y) }
+
+        /// The latitude and longitude of a fraction of the whole world.
+        static func place(_ world: CGPoint) -> (lat: Double, lng: Double) { (atan(sinh(.pi * (1 - 2 * world.y))) * 180 / .pi, world.x * 360 - 180) }
 
         /// The tiles under the ground kept, zoomed out until there are few enough.
         var tiles: [Basemap.Tile] {

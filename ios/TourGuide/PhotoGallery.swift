@@ -145,7 +145,7 @@ struct PhotoGallery: View {
                         Color.black.opacity(0.5).overlay { Text("+\(hidden)").heading(.section).foregroundStyle(.white) }
                     }
                 }
-                .clipShape(.rect(cornerRadius: 20))
+                .clipShape(.rect(cornerRadius: .card))
                 .contentShape(.rect)
                 .modifier(Liftable(id: photo.id, frames: frames, lifted: lifted))
         }
@@ -221,7 +221,7 @@ private struct PhotoComparison: View {
                 }
             }
             .coordinateSpace(.named("comparison"))
-            .clipShape(.rect(cornerRadius: 20))
+            .clipShape(.rect(cornerRadius: .card))
             .accessibilityElement()
             .accessibilityLabel("Comparison of \(before.caption) and \(after.caption)")
             .accessibilityValue("\(Int(split * 100)) percent")
@@ -351,7 +351,7 @@ private struct PhotoViewer: View {
             Color.clear
                 .overlay { Image(uiImage: image).resizable().scaledToFill() }
                 .overlay { PointOverlay(points: photo.points, imageSize: image.size) }
-                .clipShape(.rect(cornerRadius: max(0, 20 * (1 - arrival))))
+                .clipShape(.rect(cornerRadius: max(0, .card * (1 - arrival))))
                 .frame(width: max(1, box.width), height: max(1, box.height))
                 .scaleEffect(1 - pull * 0.25)
                 .position(x: box.midX - origin.x + drag.width, y: box.midY - origin.y + drag.height)

@@ -111,13 +111,13 @@ private struct TicketStrip: View {
     var body: some View {
         GeometryReader { g in
             let width = Double(ids.count) * 30 + 8
-            if width + 32 <= g.size.width {
+            if width + .side * 2 <= g.size.width {
                 row.frame(maxWidth: .infinity)
                     .contentShape(.rect)
                     .gesture(DragGesture(minimumDistance: 6).onChanged { slide(to: $0.location.x - (g.size.width - width) / 2) })
             } else {
                 ScrollViewReader { reader in
-                    ScrollView(.horizontal) { row.padding(.horizontal, 16) }
+                    ScrollView(.horizontal) { row.padding(.horizontal, .side) }
                         .scrollIndicators(.hidden)
                         .onChange(of: front, initial: true) { withAnimation(.snappy) { reader.scrollTo(front, anchor: .center) } }
                 }
@@ -332,7 +332,7 @@ struct AllTours: View {
                 if !deeper.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Go deeper").heading(.section).accessibilityAddTraits(.isHeader)
+                            Text("Look closer").heading(.section).accessibilityAddTraits(.isHeader)
                             Text("Tours that open from the stops of tours you’ve started").note().foregroundStyle(Color.soft)
                         }
                         PairGrid {

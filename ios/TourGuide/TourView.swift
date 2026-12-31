@@ -3,8 +3,6 @@ import SwiftUI
 struct TourView: View {
     @Environment(Store.self) private var store
     let id: String
-    /// Opened from a stop of another tour, rather than from the library or a link.
-    var fromStop = false
     @State private var failure: String?
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
@@ -52,7 +50,7 @@ struct TourView: View {
     private func load() async {
         failure = nil
         defer { Task { await store.narrate(id) } } // picks up where an interrupted recording left off
-        do { try await store.load(id, fromStop: fromStop) } catch is CancellationError {} catch { failure = error.localizedDescription }
+        do { try await store.load(id) } catch is CancellationError {} catch { failure = error.localizedDescription }
     }
 
     /// The ticket's place on the page: as wide as the words below it, and on its side where there's room.
@@ -61,7 +59,7 @@ struct TourView: View {
         let lying: Bool
 
         init(in page: CGSize, text: DynamicTypeSize) {
-            width = max(1, min(page.width - 40, 720))
+            width = max(1, min(page.width - .side * 2, 720))
             lying = page.width >= 600 && !text.isAccessibilitySize // very large words don't fit beside the map
             height = lying ? min(300, max(200, page.height * 0.55)) : min(width * 1.12, max(300, page.height * 0.68))
         }
@@ -160,13 +158,14 @@ struct TourView: View {
                         }
                         if let cover = tour.cover {
                             MediaImage(url: store.url(for: cover, in: id), shape: .ratio(16 / 10))
-                                .clipShape(.rect(cornerRadius: 22))
+                                .clipShape(.rect(cornerRadius: .card))
                         }
                         if !tour.summary.isEmpty { Prose(text: tour.summary) }
                         if !tour.photos.isEmpty { PhotoGallery(photos: tour.photos, subject: tour.title, tourID: id) }
                     }
+                    .foregroundStyle(Color.ink)
                     .frame(maxWidth: 720, alignment: .leading)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, .side)
                 }
                 .padding(.bottom, 40)
             }
@@ -179,10 +178,10 @@ struct TourView: View {
                         }
                         // Three buttons in a row are too much to float over the text, so they get a stub of their own.
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 16).padding(.horizontal, 20).padding(.bottom, 8)
+                        .padding(.top, 16).padding(.horizontal, .side).padding(.bottom, 8)
                         .background(Color.paper, ignoresSafeAreaEdges: [.bottom, .horizontal])
-                        .overlay(alignment: .top) { Perforation(dot: 2.5).foregroundStyle(Color.ink.opacity(0.45)).padding(.horizontal, 20) }
-                    } else { startButton(tour).padding(.horizontal, 20).padding(.bottom, 8) }
+                        .overlay(alignment: .top) { Perforation(dot: 2.5).foregroundStyle(Color.ink.opacity(0.45)).padding(.horizontal, .side) }
+                    } else { startButton(tour).padding(.horizontal, .side).padding(.bottom, 8) }
                 }
             }
             // Keeps the stop that's open in view underneath, so it closes to somewhere you can see.
@@ -292,13 +291,15 @@ struct TourView: View {
         }
     }
 
+    /// Carries on from the stop you were at.
     private func start(_ tour: Tour) {
-        if let first = tour.stops.first { door = first.id; playing = .init(id: first.id) }
+        let next = store.progress(in: id).stop
+        if tour.stops.indices.contains(next) { door = tour.stops[next].id; playing = .init(id: door) }
     }
 
     private func startButton(_ tour: Tour) -> some View {
         Button { start(tour) } label: {
-            Label("Start Tour", systemImage: "play.fill")
+            Label { if let here = store.progress(in: id).here { Text("Continue at Stop \(here + 1)") } else { Text("Start Tour") } } icon: { Image(systemName: "play.fill") }
         }
         .buttonStyle(TicketButtonStyle(tour.ticket))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
@@ -309,18 +310,18 @@ struct TourView: View {
     private func map(_ tour: Tour, plan: Media) -> some View {
         Button { showMap = true } label: {
             MediaImage(url: store.url(for: plan, in: id), shape: .natural)
-                .overlay { PlanPins(stops: tour.stops, color: tour.ticket, selection: nil, size: 22) }
+                .overlay { PlanPins(stops: tour.stops, color: tour.ticket, progress: store.progress(in: id), selection: nil, size: 22) }
                 .frame(maxWidth: .infinity, maxHeight: 360)
                 .background(Color.panel)
                 .allowsHitTesting(false)
-                .clipShape(.rect(cornerRadius: 22))
+                .clipShape(.rect(cornerRadius: .card))
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: "arrow.up.left.and.arrow.down.right").font(.subheadline.bold())
                         .foregroundStyle(tour.ticket.paper.color)
                         .frame(width: 40, height: 40).background(tour.ticket.ink.color, in: .circle).padding(12)
                 }
                 .contentShape(.rect)
-                .opens("map", in: pictures, corner: 22)
+                .opens("map", in: pictures, corner: .card)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open map")
@@ -336,7 +337,7 @@ struct TourView: View {
                         // The number lines up with the first line of the title, however many lines follow.
                         HStack(alignment: .firstTextBaseline, spacing: 14) {
                             Group {
-                                if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: 16) } else { StopBadge(number: i + 1) }
+                                if stop.images.isEmpty { StopBadge(number: i + 1).opens(stop.id, in: pictures, corner: .inCard) } else { StopBadge(number: i + 1) }
                             }
                             .anchorPreference(key: BadgeCenters.self, value: .center) { [i: $0] }
                             // Centered on the first line's capitals, not sharing its baseline, which leaves the circle high.
@@ -344,8 +345,8 @@ struct TourView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(stop.title).font(.headline)
                                 if !stop.directions.isEmpty { Text(stop.directions).note().foregroundStyle(Color.soft).lineLimit(2) }
-                                if let detail = stop.detailTour {
-                                    Text("\(detail.stopCount) stops inside").font(.subheadline).foregroundStyle(.tint)
+                                if let extras = stop.extras {
+                                    Text("\(extras.stopCount) extras").font(.subheadline).foregroundStyle(.tint)
                                 }
                             }
                         }
@@ -355,8 +356,8 @@ struct TourView: View {
                         }
                         if let image = stop.images.first {
                             MediaImage(url: store.url(for: image, in: id), maxPixels: 240)
-                                .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: 16))
-                                .opens(stop.id, in: pictures, corner: 16)
+                                .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: .inCard))
+                                .opens(stop.id, in: pictures, corner: .inCard)
                         }
                     }
                     .multilineTextAlignment(.leading)

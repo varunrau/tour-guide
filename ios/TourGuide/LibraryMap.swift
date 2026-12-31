@@ -114,7 +114,7 @@ struct LibraryMap: View {
                let i = tour.stops.firstIndex(where: { $0.id == selection.stopID }) {
                 card(tour: tour, stop: tour.stops[i], number: i + 1)
                     .opens("library-card", in: pictures, corner: 20)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, .side)
                     .id(selection)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

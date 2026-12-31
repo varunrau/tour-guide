@@ -86,6 +86,8 @@ final class TourGuideUITests: XCTestCase {
         shot("05b-third-stop")
         XCTAssertNotNil(visible("The East Front and the Balcony", in: app))
         app.buttons["Close"].tap()
+        // The big button carries on from there.
+        XCTAssert(app.buttons["Continue at Stop 3"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchEnvironment["TG_OFFLINE"] = "1"
@@ -139,10 +141,10 @@ final class TourGuideUITests: XCTestCase {
         XCTAssert(app.buttons["Copy Instructions"].waitForExistence(timeout: 10))
         shot("09-connect")
         app.buttons["Copy Instructions"].tap()
-        app.navigationBars["Connect an Agent"].buttons["Done"].tap()
+        app.navigationBars["Connect an Agent"].buttons["Close"].tap()
         sleep(2)
         shot("10-agents")
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         app.staticTexts["Buckingham Palace"].firstMatch.tap()
         XCTAssert(app.buttons["Tour settings"].waitForExistence(timeout: 10))
         app.buttons["Tour settings"].tap()
