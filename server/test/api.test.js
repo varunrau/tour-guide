@@ -131,8 +131,14 @@ describe('tours', () => {
     expect(listed.find(t => t.id === inner.id).part_of).toEqual([outer.id])
     expect(listed.find(t => t.id === outer.id).part_of).toEqual([])
     const html = await (await raw('GET', `/t/${outer.id}`)).text()
-    expect(html).toContain(`href="/t/${inner.id}"`)
+    // They open in place, and lead on to the next stop, rather than to a second tour page.
+    expect(html).toContain('Look closer · 2 extras')
+    expect(html).toContain('id="stop-1-extra-2"')
+    expect(html).toContain('href="#stop-2">Continue to Stop 2</a>')
+    expect(html).not.toContain(`href="/t/${inner.id}"`)
     expect(html).not.toContain('<i>Roof')
+    expect(await (await raw('GET', `/t/${outer.id}/${outer.stops[0].id}`)).text()).toContain(`href="/t/${outer.id}#stop-2">Continue to Stop 2</a>`)
+    expect(await (await raw('GET', `/t/${inner.id}`)).text()).not.toContain('Look closer')
 
     // No loops, however long, and no missing tours.
     const set = (tour_id, stop_id, detail_tour_id) => tool('update_stop', { tour_id, stop_id, detail_tour_id })
@@ -350,6 +356,23 @@ it('keeps a tour private for a place until someone there accepts it', async () =
   const carol = (await issueToken(env, 'carol', 'session')).secret
   expect((await call('POST', `/v1/invites/${code}`, carol)).status).toBe(410)
   expect(await (await raw('GET', `/claim/${code}`)).text()).toContain('has been accepted')
+})
+
+it('shows extras in the tour’s language, and names their photographers', async () => {
+  const { data: inner } = await call('POST', '/v1/tours', alice, { title: 'Up Close', language: 'en', stops: [stop('Door')] })
+  const { data: t } = await call('POST', '/v1/tours', alice, { title: 'Walk', language: 'en', stops: [{ ...stop('Gate'), detail_tour_id: inner.id }] })
+  await call('POST', `/v1/tours/${inner.id}/stops/${inner.stops[0].id}/photos`, alice, { photos: [{ data_base64: btoa(String.fromCharCode(...PNG)), credit: 'Ana Ruiz' }] })
+  for (const [tour, title, name] of [[inner, 'De cerca', 'Puerta'], [t, 'Paseo', 'Verja']]) {
+    await call('PUT', `/v1/tours/${tour.id}/translations/es`, alice, { title, stops: [{ stop_id: tour.stops[0].id, title: name, text: 'Hola.' }] })
+  }
+  const spanish = await (await raw('GET', `/t/${t.id}?lang=es`)).text()
+  expect(spanish).toContain('<h3>De cerca</h3>')
+  expect(spanish).toContain('Puerta')
+  const english = await (await raw('GET', `/t/${t.id}`)).text()
+  expect(english).toContain('<h3>Up Close</h3>')
+  expect(english).toContain('Look closer · 1 extra<')
+  expect(english).toContain('Stop 1, extra 1: Ana Ruiz')
+  expect(english).not.toContain('Continue to Stop')
 })
 
 it('shows one stop on its own page', async () => {

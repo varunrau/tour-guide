@@ -12,7 +12,7 @@ const CSS = `.preview{margin:0 0 20px;padding:12px 16px;border-radius:12px;backg
 @media(prefers-color-scheme:dark){:root{--ink:#f4f1ec;--soft:#b0a79e;--line:#38322d;--bg:#141210;--card:#231f1c;--accent:#ff7a5c;--fill:#f4f1ec;--on:#1d1a18;--dots:#f4f1ec}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:var(--story);-webkit-font-smoothing:antialiased}
 main{max-width:680px;margin:0 auto;padding:24px 20px 80px}img{max-width:100%;display:block;border-radius:18px}a{color:var(--accent)}
-h1,h2,.cities li,.inside strong,.top strong{font-family:system-ui,-apple-system,'Roboto Flex','Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;font-weight:800;line-height:1.05;text-transform:uppercase;text-wrap:balance}
+h1,h2,.cities li,.closer>h3,.top strong{font-family:system-ui,-apple-system,'Roboto Flex','Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;font-weight:800;line-height:1.05;text-transform:uppercase;text-wrap:balance}
 h1{font-size:var(--page);margin:22px 0 10px}h2{font-size:var(--section);margin:0 0 16px}
 .soft{color:var(--soft);font:var(--note)}audio{width:100%;margin:12px 0}
 .btn{display:inline-block;background:var(--fill);color:var(--on);padding:15px 28px;border-radius:99px;text-decoration:none;font:var(--name);margin:14px 0}
@@ -22,7 +22,7 @@ h1{font-size:var(--page);margin:22px 0 10px}h2{font-size:var(--section);margin:0
 .ticket .words::before{content:'';position:absolute;inset:-1.5px 24px auto;height:3px;background:radial-gradient(circle,var(--dots) 1.3px,transparent 1.8px) 0 0/7px 3px repeat-x}
 .ticket .words::after{content:'';position:absolute;top:calc(-1*var(--notch));left:calc(-1*var(--notch));right:calc(-1*var(--notch));height:calc(2*var(--notch));background:radial-gradient(circle at var(--notch) 50%,var(--bg) var(--notch),transparent calc(var(--notch) + .5px)),radial-gradient(circle at calc(100% - var(--notch)) 50%,var(--bg) var(--notch),transparent calc(var(--notch) + .5px));pointer-events:none}
 .cover{margin:0 0 24px}.cover img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:22px}
-.cities li,.inside strong,.top strong{font-size:var(--card-name)}.cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:32px 0;padding:0;list-style:none}
+.cities li,.top strong{font-size:var(--card-name)}.cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:32px 0;padding:0;list-style:none}
 .cities li{position:relative;overflow:hidden;border-radius:18px;box-shadow:0 3px 9px rgb(0 0 0/.12)}
 .cities img{width:100%;aspect-ratio:181/172;object-fit:cover;border-radius:0}.cities span{display:block;padding:15px 15px 16px;position:relative}.cities span::before{content:'';position:absolute;left:18px;right:18px;top:-1px;height:2px;background:radial-gradient(circle,var(--dots) 1px,transparent 1.300px) 0 0/6px 2px repeat-x}.cities li::before,.cities li::after{content:'';position:absolute;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--bg);left:-8px;top:calc(100% - 60px)}.cities li::after{left:auto;right:-8px}
 .stop{padding:44px 0 8px}.stop h2{display:flex;gap:12px;align-items:flex-start}.stop h2 .n{margin-top:-3px}
@@ -40,8 +40,11 @@ figure{margin:0}figcaption{margin-top:8px;overflow-wrap:anywhere}.photos{margin:
 .points{margin:8px 0 0;padding-left:1.5em;font:var(--note)}.points li{margin:3px 0}
 @font-face{font-family:Newsreader;src:url(/fonts/Newsreader.ttf) format('truetype');font-weight:200 800;font-display:swap}
 h3{font:var(--name)}.credits li{font:var(--note)}
-.inside{display:flex;gap:14px;align-items:center;margin:18px 0;padding:12px;background:var(--card);border-radius:18px;text-decoration:none;color:inherit}
-.inside img{width:84px;height:84px;object-fit:cover;border-radius:12px}.inside strong{display:block}.inside em,.inside .soft{font:var(--detail)}.inside em{color:var(--accent)}
+.closer{margin:26px 0}.closer>summary,.on{display:block;list-style:none;text-align:center;padding:14px 24px;border-radius:99px;background:var(--fill);color:var(--on);font:var(--name);text-decoration:none;cursor:pointer}.closer>summary::-webkit-details-marker,.pick summary::-webkit-details-marker{display:none}
+.closer>summary::after{content:'';display:inline-block;width:8px;height:8px;margin:0 0 3px 10px;border:solid;border-width:0 2.500px 2.500px 0;transform:rotate(45deg)}.closer[open]>summary::after{margin-bottom:-2px;transform:rotate(225deg)}
+.closer>h3{font-size:var(--section);margin:28px 0 10px}.closer>h3+p{margin-top:0}.picks{margin:18px 0;border-radius:20px;background:var(--card);overflow:hidden}
+.pick{scroll-margin-top:12px}.pick+.pick{border-top:1px solid var(--line)}.pick summary{display:flex;gap:14px;align-items:center;padding:12px 16px;list-style:none;font:var(--name);cursor:pointer}.pick summary img{flex:none;width:52px;height:52px;object-fit:cover;border-radius:14px}
+.pick .n{width:26px;height:26px;font-size:.82rem}.pick summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 6px 0 auto;border:solid var(--soft);border-width:0 2.500px 2.500px 0;transform:rotate(45deg)}.pick[open] summary::after{margin-top:4px;transform:rotate(225deg)}.pick>div{padding:0 16px 20px}.pick>div>:first-child{margin-top:4px}.pick .carousel{margin-inline:-16px;padding-inline:16px;scroll-padding:16px}
 .tips{margin:18px 0;padding:0 18px;border-radius:20px;background:var(--card)}.tips summary{position:relative;list-style:none;cursor:pointer;padding:13px 30px 13px 0}.tips summary::-webkit-details-marker{display:none}.tips summary strong{display:block;font:var(--name)}.tips summary span{display:block;color:var(--soft);font:var(--detail);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tips summary::after{content:'';position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-8px;border:solid var(--soft);border-width:0 2.500px 2.500px 0;transform:rotate(45deg)}.tips[open] summary::after{margin-top:-2px;transform:rotate(225deg)}.tips[open]{padding-bottom:12px}.tips h3{margin:22px 0 4px;font:800 var(--card-name)/1.05 system-ui,-apple-system,'Roboto Flex','Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;text-transform:uppercase}.tips h3+p{margin-top:0}
 .plan{margin-top:32px}.plan .pic{width:100%}.plan img{width:100%}.plan .mark{text-decoration:none;background:var(--fill);color:var(--on)}
 .languages{margin:0 0 8px;font:var(--detail)}.languages a{margin:0}
@@ -58,10 +61,10 @@ main{max-width:1240px;padding:24px 40px 120px}
 .top a{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;text-decoration:none;font:var(--detail)}.top a:hover,.top a:focus-visible{background:var(--fill);color:var(--on)}
 .intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 72px;align-items:start}.intro>div>p:first-of-type{margin-top:0}.intro>:only-child{max-width:720px}.intro .tips:first-child,.btn+.tips{margin-top:0}
 .contents{display:block;margin:0;padding:8px 0;list-style:none;background:var(--card);border-radius:22px}
-.contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none}.contents a:hover strong{color:var(--accent)}.contents strong{font:var(--name)}
+.contents a{display:flex;gap:14px;align-items:center;padding:9px 20px;color:inherit;text-decoration:none}.contents a:hover strong{color:var(--accent)}.contents strong{font:var(--name)}.contents em{display:block;color:var(--soft);font:var(--detail)}
 .contents .n{width:28px;height:28px;font-size:.92rem}
 .stop{max-width:720px;margin-top:72px;padding:72px 0 0;border-top:1px solid var(--line);scroll-margin-top:56px}
-.stop h2 .n{margin-top:0}.body>p:first-of-type{margin-top:12px}
+.pick{scroll-margin-top:72px}.stop h2 .n{margin-top:0}.body>p:first-of-type{margin-top:12px}
 .pic{width:fit-content}.pic img{width:auto;max-height:72vh}
 .stop .carousel{display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;margin-inline:0;padding-inline:0}.carousel figure:nth-child(odd):last-child{grid-column:1/-1}
 .stack:has(figure:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack:has(figure:nth-child(3)) figure{margin:0}.stack:has(figure:nth-child(3)) figure:is(:first-child,:nth-child(even):last-child){grid-column:1/-1}
@@ -129,9 +132,12 @@ function photosHtml(items: any[], layout = 'carousel') {
 
 /** Names that a photo's licence requires, kept together and out of the way. */
 function creditsHtml(t: any) {
-  const all = [t, ...t.stops].flatMap((o: any, i: number) => o.media.filter((m: any) => m.credit).map((m: any) => `<li>${i ? `Stop ${i}` : 'Introduction'}${m.caption ? `, ${h(m.caption)}` : ''}: ${h(m.credit)}</li>`))
+  const lines = (o: any, where: string) => o.media.filter((m: any) => m.credit).map((m: any) => `<li>${where}${m.caption ? `, ${h(m.caption)}` : ''}: ${h(m.credit)}</li>`)
+  const all = [...lines(t, 'Introduction'), ...t.stops.flatMap((s: any, i: number) => stopCredits(s, i, lines))]
   return all.length ? `<details class="credits soft"><summary>Photo credits</summary><ul>${all.join('')}</ul></details>` : ''
 }
+const stopCredits = (s: any, i: number, lines: (o: any, where: string) => string[]) => [
+  ...lines(s, `Stop ${i + 1}`), ...s.extras ? [...lines(s.extras, `Stop ${i + 1}, extras`), ...s.extras.stops.flatMap((x: any, n: number) => lines(x, `Stop ${i + 1}, extra ${n + 1}`))] : []]
 
 const sourcesHtml = (list: Source[]) => list.length ? `<p class="soft">Sources: ${list.map(s => `<a href="${h(s.url)}" rel="noopener nofollow">${h(s.title)}</a>`).join(' · ')}</p>` : ''
 
@@ -141,16 +147,44 @@ function tipsHtml(list: { title: string; text: string }[]) {
 
 
 /** The tour's own map image with a numbered mark for each stop on it. */
-function planHtml(t: any) {
+function planHtml(t: any, anchor = 'stop') {
   const image = t.media.find((m: any) => m.id === t.map_media_id)
   if (!image) return ''
   const marks = t.stops.map((s: any, i: number) => s.map_x === null || s.map_y === null ? ''
-    : `<a class="mark" href="#stop-${i + 1}" style="left:${s.map_x * 100}%;top:${s.map_y * 100}%" title="${h(s.title)}">${i + 1}</a>`).join('')
+    : `<a class="mark" href="#${anchor}-${i + 1}" style="left:${s.map_x * 100}%;top:${s.map_y * 100}%" title="${h(s.title)}">${i + 1}</a>`).join('')
   return `<figure class="plan"><div class="pic"><img loading="lazy" src="/media/${image.id}" alt="Map of ${h(t.title)}">${marks}</div>${image.caption ? `<figcaption class="soft">${h(image.caption)}</figcaption>` : ''}</figure>`
 }
 
-const insideHtml = (d: any) => d ? `<a class="inside" href="/t/${d.id}">${d.cover_media_id ? `<img loading="lazy" src="/media/${d.cover_media_id}" alt="">` : ''}
-  <span><em>Go deeper</em><strong>${h(d.title)}</strong><span class="soft">${d.stop_count} ${d.stop_count === 1 ? 'stop' : 'stops'}</span></span></a>` : ''
+const count = (n: number) => `${n} ${n === 1 ? 'extra' : 'extras'}`
+
+/** The tour inside a stop, offered as extras: they open in place, and lead on to the next stop. */
+function extrasHtml(s: any, i: number, next: string) {
+  const d = s.detail_tour, t = s.extras
+  if (!d?.stop_count) return ''
+  if (!t) return `<p class="soft">Look closer · ${count(d.stop_count)}</p>` // comes with the rest of a tour for sale
+  const intro = t.media.filter((m: any) => m.id !== t.cover_media_id && m.id !== t.map_media_id), anchor = `stop-${i + 1}-extra`
+  return `<details class="closer"${t.shown ? ` lang="${h(t.shown)}"` : ''}><summary lang="en">Look closer · ${count(t.stops.length)}</summary>
+    <h3>${h(t.title)}</h3>${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${tipsHtml(t.tips)}${photosHtml(intro)}${planHtml(t, anchor)}
+    <div class="picks">${t.stops.map((x: any, n: number) => extraHtml(x, `${anchor}-${n + 1}`, n === 0, t.map_media_id ? n + 1 : null)).join('')}</div>${next}</details>`
+}
+
+/** `number` is its mark on the extras' own plan, if they have one. */
+function extraHtml(s: any, anchor: string, isOpen: boolean, number: number | null) {
+  const photo = s.media.find((m: any) => m.kind === 'image'), d = s.detail_tour
+  return `<details class="pick" id="${anchor}"${isOpen ? ' open' : ''}><summary>${photo ? `<img loading="lazy" src="/media/${photo.id}" alt="">` : ''}${number ? `<span class="n">${number}</span>` : ''}${h(s.title)}</summary><div>
+    ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}${s.locked ? '<p class="soft">This one is in the app.</p>' : `${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}`}${d?.stop_count ? `<p><a href="/t/${d.id}">Look closer · ${count(d.stop_count)}</a></p>` : ''}${sourcesHtml(s.sources)}
+    ${mapLink(s)}</div></details>`
+}
+
+/** Adds each stop's extras, in the language the tour is shown in if they come in it. A locked stop's stay out. */
+async function withExtras(env: Env, t: any, shown: string | null) {
+  return { ...t, stops: await Promise.all(t.stops.map(async (s: any) => {
+    if (s.locked || !s.detail_tour?.stop_count) return s
+    const inner = await loadTour(env, s.detail_tour.id)
+    const language = inner.language !== shown && inner.translations.some(x => x.language === shown) ? shown : null
+    return { ...s, extras: { ...translate(inner, language), shown: language ?? inner.language } }
+  })) }
+}
 
 /** A language's name in that language, such as "Español". */
 const languageName = (code: string) => {
@@ -183,7 +217,7 @@ function languagesHtml(t: any, current: string | null) {
 export async function tourPage(env: Env, id: string, lang: string | null = null) {
   const original = await loadTour(env, id)
   const language = original.translations.some(x => x.language === lang) ? lang : null
-  const t = translate(original, language)
+  const t = await withExtras(env, translate(original, language), language ?? original.language)
   const cover = t.cover_media_id ? `/media/${t.cover_media_id}` : null
   const head = `<meta property="og:title" content="${h(t.title)}"><meta property="og:description" content="${h(t.summary.slice(0, 200))}">
     ${cover ? `<meta property="og:image" content="${env.ORIGIN}${cover}">` : ''}<meta name="robots" content="noindex">`
@@ -192,8 +226,8 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
   return page(t.title, `${previewNote(t)}${lockedNote(t)}<header class="ticket">${t.stops.length ? `<div class="art"><img src="/t/${t.id}/ticket.svg" alt=""></div>` : ''}<div class="words"><h1>${h(t.title)}</h1><p>${about}</p></div></header>
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${tipsHtml(t.tips)}${cover ? `<figure class="cover"><img src="${cover}" alt=""></figure>` : ''}${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${planHtml(t)}</div>
-    ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><strong>${h(s.title)}</strong></a></li>`).join('')}</ol>` : ''}</div>
-    ${t.stops.map(stopHtml).join('')}${creditsHtml(t)}${t.stops.length ? '<p class="soft">Map © OpenMapTiles © OpenStreetMap</p>' : ''}`, head, t, language ?? original.language ?? 'en')
+    ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><span><strong>${h(s.title)}</strong>${s.detail_tour?.stop_count ? `<em>${count(s.detail_tour.stop_count)}</em>` : ''}</span></a></li>`).join('')}</ol>` : ''}</div>
+    ${t.stops.map((s: any, i: number) => stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="#stop-${i + 2}">Continue to Stop ${i + 2}</a>` : '')).join('')}${creditsHtml(t)}${t.stops.length ? '<p class="soft">Map © OpenMapTiles © OpenStreetMap</p>' : ''}`, head, t, language ?? original.language ?? 'en')
 }
 
 /** A tour for sale shows its first stop here; the rest is in the app. */
@@ -204,9 +238,12 @@ const lockedNote = (t: any) => t.locked
 const previewNote = (t: any) => t.preview
   ? `<p class="preview">Private preview${t.place ? ` made for ${h(t.place)}` : ''}. It isn’t published or for sale, and only people with this link can see it.</p>` : ''
 
-const stopHtml = (s: any, i: number) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
-      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div><div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}${insideHtml(s.detail_tour)}${sourcesHtml(s.sources)}
-      <a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a></div></section>`
+const mapLink = (s: any) => `<a class="soft" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&q=${encodeURIComponent(s.title)}">Show on map</a>`
+
+/** `next` is the way on from the end of its extras. */
+const stopHtml = (s: any, i: number, next: string) => `<section class="stop" id="stop-${i + 1}"><div class="head"><h2><span class="n">${i + 1}</span>${h(s.title)}</h2>
+      ${s.directions ? `<p class="soft">${h(s.directions)}</p>` : ''}</div><div class="body">${audioHtml(s.media)}${storyHtml(s.text, s.media, s.photo_layout)}${sourcesHtml(s.sources)}
+      ${mapLink(s)}${extrasHtml(s, i, next)}</div></section>`
 
 /** One stop on its own, for a link to just that stop. */
 export async function stopPage(env: Env, id: string, stopId: string, lang: string | null = null) {
@@ -215,14 +252,14 @@ export async function stopPage(env: Env, id: string, stopId: string, lang: strin
   const t = translate(original, language)
   const i = t.stops.findIndex((s: any) => s.id === stopId)
   if (i < 0) throw new HttpError(404, 'No such stop')
-  const s = t.stops[i]
+  const [s] = (await withExtras(env, { stops: [t.stops[i]] }, language ?? original.language)).stops
   const query = language ? `?lang=${encodeURIComponent(language)}` : ''
   const photo = s.media.find((m: any) => m.kind === 'image')?.id ?? t.cover_media_id
   const plain = s.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim()
   const head = `<meta property="og:title" content="${h(s.title)}"><meta property="og:description" content="${h(plain.slice(0, 200))}">
     ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
   return page(`${s.title} · ${t.title}`, `${previewNote(t)}${s.locked ? lockedNote(t) : ''}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
-    <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i)}
+    <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="/t/${t.id}${query}#stop-${i + 2}">Continue to Stop ${i + 2}</a>` : '')}
     <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t, language ?? original.language ?? 'en')
 }
 
