@@ -79,7 +79,7 @@ struct TourView: View {
             Text(preview.title).heading(.page)
                 .foregroundStyle(color.ink.color)
                 // Where it stays once the rest arrives.
-                .padding(EdgeInsets(top: card.lying ? 24 : card.art + 20, leading: 22, bottom: 22, trailing: 20))
+                .padding(EdgeInsets(top: card.lying ? 24 : card.art + 20, leading: 22, bottom: 22, trailing: 22))
                 .frame(width: card.lying ? card.side : card.width, alignment: .leading)
                 .frame(width: card.width, alignment: .trailing)
                 .frame(minHeight: card.height, alignment: .top)
@@ -99,7 +99,7 @@ struct TourView: View {
         let height = lying ? max(card.height, stub) : card.art + stub, end = lying ? card.side : stub
         let words = heading(tour)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: lying ? 24 : 20, leading: 22, bottom: 22, trailing: 20))
+            .padding(EdgeInsets(top: lying ? 24 : 20, leading: 22, bottom: 22, trailing: 22))
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
         return Group {
@@ -329,7 +329,7 @@ struct TourView: View {
     private func stops(_ tour: Tour) -> some View {
         let progress = store.progress(in: id), here = progress == .finished ? tour.stops.count : progress.stop
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Stops").heading(.section).padding(.bottom, 14)
+            Text("Stops").heading(.section).padding(.top, 16).padding(.bottom, 14)
             ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                 Button { door = stop.id; playing = .init(id: stop.id) } label: {
                     HStack(spacing: 14) {

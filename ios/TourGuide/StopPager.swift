@@ -39,10 +39,7 @@ struct StopPager: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        ShareLink(item: tour.shareUrl.appending(path: stop.id), subject: Text(stop.title))
-                        if !tour.isInOnePlace { Button("Directions", systemImage: "figure.walk") { openDirections() } }
-                    }
+                    ToolbarItem(placement: .topBarTrailing) { ShareLink(item: tour.shareUrl.appending(path: stop.id), subject: Text(stop.title)) }
                 }
                 .background(Color.paper, ignoresSafeAreaEdges: .all)
                 .navigationDestination(for: String.self) { TourView(id: $0, fromStop: true).navigationTransition(.zoom(sourceID: door, in: pictures)) }
@@ -79,7 +76,7 @@ struct StopPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                    StopPage(stop: stop, number: i + 1, tourID: tour.id, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
+                    StopPage(stop: stop, number: i + 1, tourID: tour.id, isWalk: !tour.isInOnePlace, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
                         .safeAreaPadding(sides)
                         .containerRelativeFrame(.horizontal)
                 }
@@ -97,7 +94,7 @@ struct StopPager: View {
     private var spread: some View { words.frame(maxWidth: 640).frame(maxWidth: .infinity) }
 
     private var words: some View {
-        StopPage(stop: stop, number: index + 1, tourID: tour.id, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
+        StopPage(stop: stop, number: index + 1, tourID: tour.id, isWalk: !tour.isInOnePlace, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
             .id(stop.id)
             .safeAreaInset(edge: .bottom) { player }
     }
@@ -126,13 +123,6 @@ struct StopPager: View {
         audio.prepare(stop: stop, tour: tour, store: store)
         withAnimation { current = stop.id }
     }
-
-    private func openDirections() {
-        let stop = tour.stops[index]
-        let item = MKMapItem(location: CLLocation(latitude: stop.lat, longitude: stop.lng), address: nil)
-        item.name = stop.title
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
-    }
 }
 
 private struct StopPage: View {
@@ -141,6 +131,8 @@ private struct StopPage: View {
     let stop: Stop
     let number: Int
     let tourID: String
+    /// Whether it's a walk to get here, rather than a few steps inside the same building.
+    let isWalk: Bool
     let pictures: Namespace.ID
     /// The tour to buy, when this stop is held back until then.
     var lockedIn: Tour?
@@ -152,8 +144,8 @@ private struct StopPage: View {
     @State private var line: CGFloat?
     private let text: SpokenText
 
-    init(stop: Stop, number: Int, tourID: String, pictures: Namespace.ID, lockedIn: Tour? = nil, goInside: @escaping (DetailTour) -> Void) {
-        (self.stop, self.number, self.tourID, self.pictures, self.lockedIn, self.goInside) = (stop, number, tourID, pictures, lockedIn, goInside)
+    init(stop: Stop, number: Int, tourID: String, isWalk: Bool, pictures: Namespace.ID, lockedIn: Tour? = nil, goInside: @escaping (DetailTour) -> Void) {
+        (self.stop, self.number, self.tourID, self.isWalk, self.pictures, self.lockedIn, self.goInside) = (stop, number, tourID, isWalk, pictures, lockedIn, goInside)
         text = SpokenText(stop.text)
     }
 
@@ -169,9 +161,21 @@ private struct StopPage: View {
                         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + UIFont.heading(.page).capHeight / 2 }
                     Text(stop.title).heading(.page)
                 }
-                if !stop.directions.isEmpty {
-                    Label { Text(stop.directions) } icon: { Image(systemName: "figure.walk").foregroundStyle(.tint) }
-                        .note()
+                if isWalk || !stop.directions.isEmpty {
+                    // How to get here, and the way there in Maps.
+                    Label {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if !stop.directions.isEmpty { Text(stop.directions).note() }
+                            if isWalk {
+                                Button { openDirections() } label: {
+                                    HStack(spacing: 5) { Text("Directions"); Image(systemName: "arrow.up.forward").imageScale(.small).accessibilityHidden(true) }
+                                        .font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                                        .padding(.vertical, 10).contentShape(.rect).padding(.vertical, -10) // easier to tap than it looks
+                                }
+                                .buttonStyle(PressStyle())
+                            }
+                        }
+                    } icon: { Image(systemName: "figure.walk").note().foregroundStyle(.tint) }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.tint.opacity(0.13), in: .rect(cornerRadius: 16))
@@ -213,6 +217,12 @@ private struct StopPage: View {
             }
         }
         .animation(.default, value: follows)
+    }
+
+    private func openDirections() {
+        let item = MKMapItem(location: CLLocation(latitude: stop.lat, longitude: stop.lng), address: nil)
+        item.name = stop.title
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
     }
 
     /// The photos shown after one of the text's paragraphs, laid out the way the stop asks.

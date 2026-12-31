@@ -31,7 +31,7 @@ struct LibraryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in
                 if id == AllTours.path {
-                    AllTours(listings: ordered, isNearestFirst: !distances.isEmpty, pictures: pictures, menu: menu)
+                    AllTours(listings: ordered, pictures: pictures, menu: menu)
                 } else if let city = CityPage.id(from: id) {
                     CityPage(id: city, listings: ordered, pictures: pictures, menu: menu).navigationTransition(.zoom(sourceID: id, in: pictures))
                 } else {

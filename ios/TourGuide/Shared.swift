@@ -83,8 +83,10 @@ extension View {
 
     /// Sets a heading in condensed capitals. VoiceOver still reads the words as they were written.
     func heading(_ level: HeadingLevel) -> some View {
-        // Capitals have nothing below the line, so lines sit closer together.
-        font(Font(UIFont.heading(level))).lineSpacing(level.size * -0.18).textCase(.uppercase)
+        // Capitals have nothing below the line, so lines sit closer together. The last line keeps its usual room below.
+        let font = UIFont.heading(level)
+        return self.font(Font(font)).lineHeight(.multiple(factor: 1)).textCase(.uppercase)
+            .padding(.bottom, max(0, font.lineHeight - font.pointSize))
     }
 }
 

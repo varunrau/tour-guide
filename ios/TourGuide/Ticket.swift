@@ -659,7 +659,7 @@ struct BigTicket: View {
                     Color.clear.frame(width: PlayDisc.size, height: PlayDisc.size) // where the play button goes
                 }
             }
-            .padding(EdgeInsets(top: lying ? 52 : 14, leading: 24, bottom: 22, trailing: 20)) // below the download badge
+            .padding(EdgeInsets(top: lying ? 52 : 14, leading: 24, bottom: 22, trailing: 24)) // below the download badge
             .frame(width: lying ? stub : nil, height: lying ? nil : stub)
             .overlay(alignment: lying ? .leading : .top) { Perforation(down: lying).foregroundStyle(color.line.color).padding(lying ? .vertical : .horizontal, 24).offset(x: lying ? -1 : 0, y: lying ? 0 : -1) }
         }
@@ -691,7 +691,7 @@ struct PlayDisc: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(progress == .fresh || progress == .finished ? Text("Start Tour") : Text("Pick up where you left off: \(tour.title), stop \(progress.stop + 1) of \(tour.stops.count)"))
-            .padding(EdgeInsets(top: 0, leading: 0, bottom: 22, trailing: 20))
+            .padding(EdgeInsets(top: 0, leading: 0, bottom: 22, trailing: 24))
         }
     }
 }
@@ -735,7 +735,7 @@ struct SmallTicket: View {
                     .font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 12, leading: 15, bottom: 12, trailing: 12))
+            .padding(EdgeInsets(top: 12, leading: 15, bottom: 12, trailing: 15))
             .frame(height: stub)
             .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 18).offset(y: -1) }
         }

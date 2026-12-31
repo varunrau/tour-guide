@@ -284,8 +284,6 @@ struct TicketMenu: View {
 struct AllTours: View {
     @Environment(Store.self) private var store
     let listings: [Listing]
-    /// Whether the listings are nearest first, rather than in the order they were added.
-    let isNearestFirst: Bool
     let pictures: Namespace.ID
     let menu: (Listing) -> TicketMenu
     @State private var names = PlaceNames()
@@ -320,7 +318,6 @@ struct AllTours: View {
                             CityTicket(tours: first, name: first.name(from: names), wide: true)
                             PairGrid { CityTickets(listings: first.listings, pictures: pictures, menu: menu) }.padding(.top, 8)
                         } else {
-                            if isNearestFirst { Text("Closest to you").font(.subheadline.weight(.semibold)).foregroundStyle(Color.soft).accessibilityAddTraits(.isHeader) }
                             ticket(first, wide: true)
                             PairGrid { ForEach(cities.dropFirst()) { ticket($0) } }
                         }
