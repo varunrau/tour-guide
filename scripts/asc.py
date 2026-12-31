@@ -4,6 +4,8 @@
   asc.py next-build        # one more than the newest uploaded build
   asc.py wait BUILD        # wait until BUILD has finished processing
   asc.py share BUILD GROUP # add BUILD to a tester group, by name, and submit it for Beta App Review
+                           # (What to Test comes from $WHATS_NEW, or the last build's)
+  asc.py notes BUILD TEXT  # set BUILD's What to Test
   asc.py app               # the app's App Store Connect id
   asc.py config NAME       # a value from .local/asc.json
   asc.py get PATH          # raw GET, e.g. /v1/apps
@@ -84,7 +86,7 @@ def share(version, group):
     gid = next((g["id"] for g in groups.get("data", []) if g["attributes"]["name"] == group), None)
     if not build or not gid:
         sys.exit(f"Can't find {'the group ' + group if build else 'build ' + version}")
-    notes(app, build)
+    notes(app, build, os.environ.get("WHATS_NEW"))
     submit(build, version)
     # Apple answers 404 when adding a build to a group until it has been submitted for review, and sometimes for a while after.
     for attempt in range(20):
@@ -116,16 +118,30 @@ def submit(build, version):
             waiting = True
         time.sleep(600)
 
-def notes(app, build):
-    """Copies the last build's notes for testers, which Apple requires, unless this build has its own."""
+def build_id(app, version):
+    _, found = call(f"/v1/builds?filter[app]={app}&filter[version]={version}")
+    hit = next((b["id"] for b in found.get("data", []) if b["attributes"]["version"] == version), None)
+    if not hit:
+        sys.exit(f"Can't find build {version}")
+    return hit
+
+
+def notes(app, build, text=None):
+    """Sets What to Test, which Apple requires: the text given, or else the last build's, unless this build has its own."""
     _, mine = call(f"/v1/builds/{build}/betaBuildLocalizations")
+    text = (text or "").strip()[:4000] or None
+    if text:
+        return write_notes(build, mine, text)
     if any(x["attributes"].get("whatsNew") for x in mine.get("data", [])):
         return
     _, recent = call(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=10&include=betaBuildLocalizations"
                      "&fields[betaBuildLocalizations]=locale,whatsNew")
     text = next((x["attributes"]["whatsNew"] for x in recent.get("included", []) if x["attributes"].get("whatsNew")), None)
-    if not text:
-        return
+    if text:
+        write_notes(build, mine, text)
+
+
+def write_notes(build, mine, text):
     for x in mine.get("data", []):
         call(f"/v1/betaBuildLocalizations/{x['id']}", "PATCH", {"data": {
             "type": "betaBuildLocalizations", "id": x["id"], "attributes": {"whatsNew": text}}})
@@ -154,6 +170,9 @@ def main():
         sys.exit(f"Timed out waiting for build {want}")
     elif cmd == "share":
         share(sys.argv[2], sys.argv[3])
+    elif cmd == "notes":
+        app = app_id()
+        notes(app, build_id(app, sys.argv[2]), sys.argv[3])
     elif cmd == "app":
         print(app_id())
     elif cmd == "config":
