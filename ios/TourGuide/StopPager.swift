@@ -49,7 +49,7 @@ struct StopPager: View {
         .presentationBackground(Color.paper)
         .interactiveDismissDisabled(audio.isPlaying) // pulling down by accident would stop the voice
         .onChange(of: current, initial: true) { old, new in
-            audio.prepare(stop: stop, tour: tour, store: store)
+            listen(to: stop)
             store.heard(new, in: tour.id)
             if old != new { moved(new) }
             if path.isEmpty { takeSkips() }
@@ -57,7 +57,13 @@ struct StopPager: View {
         .onChange(of: path.isEmpty) { _, isBack in
             guard isBack else { return }
             // The tour inside may have used the player. Carry on from where this one was.
-            audio.prepare(stop: stop, tour: tour, store: store, at: leftOffAt)
+            listen(to: stop, at: leftOffAt)
+            takeSkips()
+        }
+        .onChange(of: store.touring) { old, new in
+            // The tour on one of these pages had its stops open over this one, which leaves the player empty.
+            guard new < old, path.isEmpty else { return }
+            listen(to: stop)
             takeSkips()
         }
         .onAppear {
@@ -76,7 +82,7 @@ struct StopPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
-                    StopPage(stop: stop, number: i + 1, tourID: tour.id, isWalk: !tour.isInOnePlace, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
+                    page(stop, number: i + 1)
                         .safeAreaPadding(sides)
                         .containerRelativeFrame(.horizontal)
                 }
@@ -94,13 +100,29 @@ struct StopPager: View {
     private var spread: some View { words.frame(maxWidth: 640).frame(maxWidth: .infinity) }
 
     private var words: some View {
-        StopPage(stop: stop, number: index + 1, tourID: tour.id, isWalk: !tour.isInOnePlace, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
+        page(stop, number: index + 1)
             .id(stop.id)
             .safeAreaInset(edge: .bottom) { player }
     }
 
+    /// A stop with a tour inside shows that tour's page, rather than its own.
+    @ViewBuilder private func page(_ stop: Stop, number: Int) -> some View {
+        if let detail = Self.inside(stop) {
+            TourView(id: detail.id, fromStop: true) { goInside($0, from: detail.id) }
+        } else {
+            StopPage(stop: stop, number: number, tourID: tour.id, isWalk: !tour.isInOnePlace, pictures: pictures, lockedIn: stop.locked == true ? tour : nil) { goInside($0, from: stop.id) }
+        }
+    }
+
+    private static func inside(_ stop: Stop) -> DetailTour? { stop.locked == true ? nil : stop.detailTour }
+
+    /// Readies the voice for the stop that's showing; a tour's page has none of its own.
+    private func listen(to stop: Stop, at seconds: Double = 0) {
+        if Self.inside(stop) == nil { audio.prepare(stop: stop, tour: tour, store: store, at: seconds) } else { audio.unload() }
+    }
+
     private var player: some View {
-        PlayerBar(color: color, index: index, count: tour.stops.count, inside: stop.detailTour, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
+        PlayerBar(color: color, index: index, count: tour.stops.count, inside: Self.inside(stop) == nil ? stop.detailTour : nil, listens: Self.inside(stop) == nil, pictures: pictures, goInside: { goInside($0, from: "button") }, go: go)
     }
 
     /// AirPods' double tap, and next on the lock screen, go on to the next stop; triple tap goes back.
@@ -120,7 +142,7 @@ struct StopPager: View {
         guard tour.stops.indices.contains(index + step) else { return }
         let stop = tour.stops[index + step]
         // Prepare now rather than on the change callback, which waits for the screen to be on.
-        audio.prepare(stop: stop, tour: tour, store: store)
+        listen(to: stop)
         withAnimation { current = stop.id }
     }
 }
@@ -283,6 +305,8 @@ private struct PlayerBar: View {
     let index: Int
     let count: Int
     let inside: DetailTour?
+    /// Whether the page has a voice to play, rather than being a tour's page.
+    let listens: Bool
     let pictures: Namespace.ID
     let goInside: (DetailTour) -> Void
     let go: (Int) -> Void
@@ -294,7 +318,7 @@ private struct PlayerBar: View {
     var body: some View {
         let ink = color.ink.color
         VStack(spacing: 0) {
-            VStack(spacing: 8) {
+            if listens { VStack(spacing: 8) {
                 if let inside {
                     Button { goInside(inside) } label: {
                         Text("Go deeper · \(inside.stopCount) stops").font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -336,7 +360,7 @@ private struct PlayerBar: View {
                 }
                 .font(.caption).monospacedDigit()
             }
-            .padding(EdgeInsets(top: 14, leading: 20, bottom: 10, trailing: 20))
+            .padding(EdgeInsets(top: 14, leading: 20, bottom: 10, trailing: 20)) }
             HStack(spacing: 44) {
                 Button("Previous stop", systemImage: "backward.end.fill") { go(-1) }.disabled(index == 0).opacity(index == 0 ? 0.35 : 1)
                 Button { audio.toggle() } label: {
@@ -350,13 +374,14 @@ private struct PlayerBar: View {
                 }
                 .accessibilityLabel(audio.isPlaying ? "Pause" : "Play")
                 .disabled(audio.tracks.isEmpty)
+                .opacity(listens ? 1 : 0).accessibilityHidden(!listens)
                 Button("Next stop", systemImage: "forward.end.fill") { go(1) }.disabled(index == count - 1).opacity(index == count - 1 ? 0.35 : 1)
             }
             .labelStyle(.iconOnly).font(.title2)
             .buttonStyle(PressStyle())
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 20).offset(y: -1) }
+            .overlay(alignment: .top) { if listens { Perforation().foregroundStyle(color.line.color).padding(.horizontal, 20).offset(y: -1) } }
             .onGeometryChange(for: Double.self) { $0.size.height } action: { stub = $0 }
         }
         .foregroundStyle(ink)

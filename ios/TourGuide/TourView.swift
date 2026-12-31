@@ -5,6 +5,8 @@ struct TourView: View {
     let id: String
     /// Opened from a stop of another tour, rather than from the library or a link.
     var fromStop = false
+    /// Set when it's shown as one of another tour's stops: opens a tour inside one of its own stops there.
+    var inPager: ((DetailTour) -> Void)? = nil
     @State private var failure: String?
     @State private var settingFailure: String?
     @State private var basemap: Basemap?
@@ -198,10 +200,13 @@ struct TourView: View {
         GeometryReader { scroll(tour, in: $0) }
         .tint(Color(tour.accent)) // not the toolbar
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                saving
-                ShareLink(item: tour.shareUrl, subject: Text(tour.title))
-                settings(tour)
+            // In another tour's pager, whose own buttons are at the top.
+            if inPager == nil {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    saving
+                    ShareLink(item: tour.shareUrl, subject: Text(tour.title))
+                    settings(tour)
+                }
             }
         }
         .failureAlert("Couldn’t change that setting", message: $settingFailure)
@@ -300,7 +305,7 @@ struct TourView: View {
         door = stop.id
         if let detail = stop.detailTour, stop.locked != true {
             store.heard(stop.id, in: id)
-            inside = detail.id
+            if let inPager { inPager(detail) } else { inside = detail.id }
         } else { playing = .init(id: stop.id) }
     }
 
