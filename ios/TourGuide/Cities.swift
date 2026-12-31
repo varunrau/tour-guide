@@ -87,7 +87,7 @@ struct CityTicket: View {
                 count.font(.subheadline).minimumScaleFactor(0.8).layoutPriority(1)
             }
             .lineLimit(1)
-            .padding(.leading, wide ? 20 : 15).padding(.trailing, wide ? 20 : 12)
+            .padding(.horizontal, wide ? 20 : 15)
             .frame(height: stub)
             .overlay(alignment: .top) { Perforation().foregroundStyle(color.line.color).padding(.horizontal, wide ? 24 : 18).offset(y: -1) }
         }

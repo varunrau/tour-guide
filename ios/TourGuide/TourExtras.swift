@@ -34,11 +34,11 @@ private struct TipsPage: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 30) {
                     Text("Before you go").heading(.page).accessibilityAddTraits(.isHeader)
                     ForEach(tips, id: \.self) { tip in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(tip.title).font(.headline).accessibilityAddTraits(.isHeader)
+                            Text(tip.title).heading(.section).accessibilityAddTraits(.isHeader)
                             Prose(text: tip.text)
                         }
                     }
