@@ -46,12 +46,16 @@ struct AccountView: View {
                     Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.").note().foregroundStyle(Color.soft)
                 }
                 Section { DownloadSetting() }
+                Section { NavigationLink { AppIconPicker() } label: { Label("App Icon", systemImage: "app.badge.checkmark").foregroundStyle(Color.ink) } }
                 Section {
                     Button("Sign Out") { Task { await store.signOut(); dismiss() } }
                     Button("Delete Account", role: .destructive) { confirmingDelete = true }
                 } footer: {
-                    Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.").font(.caption).foregroundStyle(Color.soft)
-                    Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).").font(.caption).foregroundStyle(Color.soft)
+                    // A footer shows only the first of several views.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Narration uses [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to Core ML by FluidInference.").font(.caption).foregroundStyle(Color.soft)
+                        Text("Maps on tickets © [OpenStreetMap](https://www.openstreetmap.org/copyright), from [OpenFreeMap](https://openfreemap.org).").font(.caption).foregroundStyle(Color.soft)
+                    }
                 }
             }
             .listRowBackground(Color.panel)
@@ -93,6 +97,10 @@ private struct SignInView: View {
                 .story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
             Spacer()
             AppleSignInButton(failure: $failure)
+            NavigationLink { AppIconPicker() } label: {
+                Text("App Icon").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                    .frame(minHeight: 44).padding(.horizontal, 16).contentShape(.rect)
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

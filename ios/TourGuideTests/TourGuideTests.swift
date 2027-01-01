@@ -5,6 +5,15 @@ import SwiftUI
 @testable import TourGuide
 
 struct TourGuideTests {
+    /// A missing one would only show as an error when someone taps it.
+    @Test func everyAppIconIsInTheApp() {
+        let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any], alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
+        for icon in AppIcon.allCases {
+            #expect(UIImage(named: icon.preview) != nil, "\(icon.preview)")
+            if let name = icon.alternate { #expect(alternates?[name] != nil, "\(name)") }
+        }
+    }
+
     @Test func translates() throws {
         let json = #"""
         {"id":"t","title":"Bridge","summary":"A walk.","place":"Seville","author":null,"revision":1,"updated_at":0,"is_owner":false,"anyone_can_edit":false,
