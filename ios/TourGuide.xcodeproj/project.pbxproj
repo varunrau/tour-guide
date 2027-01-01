@@ -47,6 +47,7 @@
 		EF36B44A52781419C756B9DF /* Nearby.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFB13AEFE8018428AFEEF87B /* Nearby.swift */; };
 		F12F8F85195CD5B51C5A9A2C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 84FBCE9DB80D6393096450F3 /* Localizable.xcstrings */; };
 		F340E209241359C1837B527C /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F8B6605BF4DF9D9CF7567C /* Shared.swift */; };
+		A1C0A55E7B1E4D2C9F300001 /* AppIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0A55E7B1E4D2C9F300002 /* AppIcons.swift */; };
 		F4079AFD5EAC03FC86A1F422 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40083A3211EA5B845BFE2345 /* AccountView.swift */; };
 		F585EC6783945A28F2F6A33A /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35906124EF7ED7F1879A5FC0 /* API.swift */; };
 /* End PBXBuildFile section */
@@ -80,6 +81,7 @@
 		2542D554D9615DE9FD2D2243 /* Basemap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Basemap.swift; sourceTree = "<group>"; };
 		35906124EF7ED7F1879A5FC0 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
 		36371B49B95438C9631132D3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		A1C0A55E7B1E4D2C9F300002 /* AppIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcons.swift; sourceTree = "<group>"; };
 		40083A3211EA5B845BFE2345 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		4E11BE2D43C5FA029BDC4D7E /* ClaimView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimView.swift; sourceTree = "<group>"; };
 		51AACC222988DAA54215DED8 /* TourGuideUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TourGuideUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -162,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				40083A3211EA5B845BFE2345 /* AccountView.swift */,
+				A1C0A55E7B1E4D2C9F300002 /* AppIcons.swift */,
 				35906124EF7ED7F1879A5FC0 /* API.swift */,
 				D641D4415C88986464B1ECAD /* Assets.xcassets */,
 				BC2E6A7CBB966338334334B8 /* AudioGuide.swift */,
@@ -378,6 +381,7 @@
 			files = (
 				F585EC6783945A28F2F6A33A /* API.swift in Sources */,
 				F4079AFD5EAC03FC86A1F422 /* AccountView.swift in Sources */,
+				A1C0A55E7B1E4D2C9F300001 /* AppIcons.swift in Sources */,
 				E3796E3CF65F8180EE9F61DA /* AudioGuide.swift in Sources */,
 				2C79657690C2CFBD8D26F03B /* Basemap.swift in Sources */,
 				89E188387F0350F1C72B7884 /* BuyTourButton.swift in Sources */,
@@ -449,6 +453,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = TourGuide/TourGuide.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = TourGuide/Info.plist;
@@ -565,6 +570,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = TourGuide/TourGuide.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = TourGuide/Info.plist;
