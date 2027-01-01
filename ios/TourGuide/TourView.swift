@@ -29,13 +29,13 @@ struct TourView: View {
             } else if let failure {
                 ContentUnavailableView {
                     Label("Couldn’t open this tour", systemImage: "exclamationmark.triangle")
-                } description: { Text(failure).note() } actions: { Button("Try Again") { Task { await load() } } }
+                } description: { Text(failure).note() } actions: { Button("Try again") { Task { await load() } } }
             } else if let preview = store.preview(of: id) { GeometryReader { opening(preview, in: $0) } } else { ProgressView() }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: id) { await load() }
         .task(id: store.tours[id]?.stops.first) {
-            // Ready for Start Tour, so the first stop doesn't open with gaps.
+            // Ready for Start tour, so the first stop doesn't open with gaps.
             for photo in store.tours[id]?.stops.first?.images.prefix(4) ?? [] { _ = await MediaImage.load(store.url(for: photo, in: id), maxPixels: 1400) }
         }
         .onChange(of: store.tours[id] != nil && store.openingStop?.tour == id, initial: true) { _, ready in
@@ -174,7 +174,7 @@ struct TourView: View {
                     if tour.locked == true {
                         VStack(spacing: 6) {
                             BuyTourButton(tour: tour, color: tour.ticket)
-                            Button("Try the First Stop") { start(tour) }.font(.subheadline.weight(.semibold)).padding(.vertical, 4)
+                            Button("Try the first stop") { start(tour) }.font(.subheadline.weight(.semibold)).padding(.vertical, 4)
                         }
                         // Three buttons in a row are too much to float over the text, so they get a stub of their own.
                         .frame(maxWidth: .infinity)
@@ -299,7 +299,7 @@ struct TourView: View {
 
     private func startButton(_ tour: Tour) -> some View {
         Button { start(tour) } label: {
-            Label { if let here = store.progress(in: id).here { Text("Continue at Stop \(here + 1)") } else { Text("Start Tour") } } icon: { Image(systemName: "play.fill") }
+            Label { if let here = store.progress(in: id).here { Text("Continue at stop \(here + 1)") } else { Text("Start tour") } } icon: { Image(systemName: "play.fill") }
         }
         .buttonStyle(TicketButtonStyle(tour.ticket))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 6)

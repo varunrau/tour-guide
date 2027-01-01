@@ -23,7 +23,7 @@ struct ClaimView: View {
                             .story().foregroundStyle(Color.soft).multilineTextAlignment(.center)
                     }
                     Spacer()
-                    Button("Preview the Tour") { dismiss(); store.path = [invite.tourId] }.font(.headline).frame(minHeight: 44)
+                    Button("Preview the tour") { dismiss(); store.path = [invite.tourId] }.font(.headline).frame(minHeight: 44)
                     if !invite.accepted {
                         if store.isSignedIn {
                             Button { accept(invite) } label: { Text("Accept") }

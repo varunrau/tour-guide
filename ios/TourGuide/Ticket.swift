@@ -702,7 +702,7 @@ struct PlayDisc: View {
                     .contentShape(.circle)
             }
             .buttonStyle(PressStyle())
-            .accessibilityLabel(progress == .fresh || progress == .finished ? Text("Start Tour") : Text("Pick up where you left off: \(tour.title), stop \(progress.stop + 1) of \(tour.stops.count)"))
+            .accessibilityLabel(progress == .fresh || progress == .finished ? Text("Start tour") : Text("Pick up where you left off: \(tour.title), stop \(progress.stop + 1) of \(tour.stops.count)"))
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 22, trailing: 24))
         }
     }

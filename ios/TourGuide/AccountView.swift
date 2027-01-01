@@ -28,10 +28,10 @@ struct AccountView: View {
             Group {
                 if let name = store.user?.name { Section { LabeledContent("Signed in as", value: name).foregroundStyle(Color.ink) } }
                 if sells {
-                    Section { NavigationLink { EarningsView() } label: { Label("Sales and Payouts", systemImage: "dollarsign.circle") } }
+                    Section { NavigationLink { EarningsView() } label: { Label("Sales and payouts", systemImage: "dollarsign.circle") } }
                 }
                 Section {
-                    Button("Connect an Agent", systemImage: "sparkles") { connecting = true }
+                    Button("Connect an agent", systemImage: "sparkles") { connecting = true }
                     ForEach(keys) { key in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(key.label).foregroundStyle(Color.ink)
@@ -46,10 +46,10 @@ struct AccountView: View {
                     Text("An agent can create, edit and delete your tours. Swipe left on one to revoke its access.").note().foregroundStyle(Color.soft)
                 }
                 Section { DownloadSetting() }
-                Section { NavigationLink { AppIconPicker() } label: { Label("App Icon", systemImage: "app.badge.checkmark").foregroundStyle(Color.ink) } }
+                Section { NavigationLink { AppIconPicker() } label: { Label("App icon", systemImage: "app.badge.checkmark").foregroundStyle(Color.ink) } }
                 Section {
-                    Button("Sign Out") { Task { await store.signOut(); dismiss() } }
-                    Button("Delete Account", role: .destructive) { confirmingDelete = true }
+                    Button("Sign out") { Task { await store.signOut(); dismiss() } }
+                    Button("Delete account", role: .destructive) { confirmingDelete = true }
                 } footer: {
                     // A footer shows only the first of several views.
                     VStack(alignment: .leading, spacing: 8) {
@@ -64,7 +64,7 @@ struct AccountView: View {
         .task { await loadKeys() }
         .task { if let summary = try? await store.api.partner() { sells = summary.selling == true && !summary.tours.isEmpty } }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete Account", role: .destructive) {
+            Button("Delete account", role: .destructive) {
                 attempt { try await store.deleteAccount(); dismiss() }
             }
         } message: { Text("This deletes every tour you’ve made, for everyone you shared it with. It can’t be undone.") }
@@ -98,7 +98,7 @@ private struct SignInView: View {
             Spacer()
             AppleSignInButton(failure: $failure)
             NavigationLink { AppIconPicker() } label: {
-                Text("App Icon").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                Text("App icon").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                     .frame(minHeight: 44).padding(.horizontal, 16).contentShape(.rect)
             }
         }
@@ -155,7 +155,7 @@ private struct DownloadSetting: View {
 
     var body: some View {
         @Bindable var store = store
-        Toggle("Download Tours over Cellular", systemImage: "antenna.radiowaves.left.and.right", isOn: $store.cellularDownloads).foregroundStyle(Color.ink)
+        Toggle("Download tours over cellular", systemImage: "antenna.radiowaves.left.and.right", isOn: $store.cellularDownloads).foregroundStyle(Color.ink)
     }
 }
 
@@ -182,19 +182,19 @@ struct ConnectView: View {
                 Group {
                     Section {
                         Text(instructions).note().foregroundStyle(Color.ink).textSelection(.enabled)
-                        copyButton("Copy Instructions", instructions)
+                        copyButton("Copy instructions", instructions)
                     } header: { Text("Paste this to your agent") } footer: { Text("Replace [PLACE] with anywhere you like.").note().foregroundStyle(Color.soft) }
                     Section {
-                        copyButton("Copy MCP Address", "\(API.origin.absoluteString)/mcp/\(key.key)")
+                        copyButton("Copy MCP address", "\(API.origin.absoluteString)/mcp/\(key.key)")
                     } header: { Text("Apps that only ask for a URL") } footer: {
                         Text("Use this for a custom connector in an app like Claude. The address includes your key, so treat it like a password.").note().foregroundStyle(Color.soft)
                     }
-                    Section { copyButton("Copy Key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.").note().foregroundStyle(Color.soft) }
+                    Section { copyButton("Copy key", key.key) } footer: { Text("This key won’t be shown again. You can always make another.").note().foregroundStyle(Color.soft) }
                 }
                 .listRowBackground(Color.panel)
             }
             .onPaper()
-            .navigationTitle("Connect an Agent")
+            .navigationTitle("Connect an agent")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { CloseButton { dismiss() } }
         }

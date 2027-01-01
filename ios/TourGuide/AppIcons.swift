@@ -53,7 +53,7 @@ struct AppIconPicker: View {
             .frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .background(Color.paper)
-        .navigationTitle("App Icon")
+        .navigationTitle("App icon")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: chosen)
         .failureAlert("That didn’t work", message: $failure)

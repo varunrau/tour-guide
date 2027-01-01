@@ -21,23 +21,23 @@ final class TourGuideUITests: XCTestCase {
         app.launch()
         sleep(6) // the opening animation covers the home screen, and takes any taps
         shot("01-first-launch")
-        if app.buttons["Try a Sample Tour"].exists { app.buttons["Try a Sample Tour"].tap() } else { app.staticTexts["Buckingham Palace"].firstMatch.tap() }
-        // The ticket on the home screen has a Start Tour button too; only the tour's page can be shared.
+        if app.buttons["Try a sample tour"].exists { app.buttons["Try a sample tour"].tap() } else { app.staticTexts["Buckingham Palace"].firstMatch.tap() }
+        // The ticket on the home screen has a Start tour button too; only the tour's page can be shared.
         XCTAssert(app.buttons["Share…"].waitForExistence(timeout: 20))
         sleep(3)
-        XCTAssert(app.buttons["Start Tour"].exists)
+        XCTAssert(app.buttons["Start tour"].exists)
         shot("02-tour")
-        let before = [app.buttons["Start Tour"].frame, app.buttons["Share…"].frame]
+        let before = [app.buttons["Start tour"].frame, app.buttons["Share…"].frame]
         // The tour saves itself for offline use without being asked.
         let saving = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Saving for offline' OR label BEGINSWITH 'Updating'")).firstMatch
         if saving.exists { shot("02b-saving") }
         XCTAssert(saving.waitForNonExistence(timeout: 90))
         sleep(1)
-        XCTAssertEqual([app.buttons["Start Tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
+        XCTAssertEqual([app.buttons["Start tour"].frame, app.buttons["Share…"].frame], before, "Downloading shouldn't move anything")
         app.swipeUp()
         sleep(2)
         shot("03-stops")
-        while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
+        while !app.buttons["Start tour"].isHittable { app.swipeDown() }
         let advice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Before you go'")).firstMatch
         while !advice.isHittable { app.swipeDown() }
         advice.tap()
@@ -45,9 +45,9 @@ final class TourGuideUITests: XCTestCase {
         shot("03-advice")
         app.buttons["Close"].firstMatch.tap()
         // Pulling down again from the top would close the tour.
-        while !app.buttons["Start Tour"].isHittable { app.swipeDown() }
+        while !app.buttons["Start tour"].isHittable { app.swipeDown() }
 
-        app.buttons["Start Tour"].tap()
+        app.buttons["Start tour"].tap()
         XCTAssert(app.buttons["Play"].waitForExistence(timeout: 5))
         // At double speed the 35-second recording is over in under 20. Changed before playing, because
         // taps wait for the screen to settle, which it doesn't while the words are being followed.
@@ -87,7 +87,7 @@ final class TourGuideUITests: XCTestCase {
         XCTAssertNotNil(visible("The East Front and the Balcony", in: app))
         app.buttons["Close"].tap()
         // The big button carries on from there.
-        XCTAssert(app.buttons["Continue at Stop 3"].waitForExistence(timeout: 5))
+        XCTAssert(app.buttons["Continue at stop 3"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchEnvironment["TG_OFFLINE"] = "1"
@@ -136,12 +136,12 @@ final class TourGuideUITests: XCTestCase {
         app.launchEnvironment["TG_SESSION"] = token
         app.launch()
         app.buttons["Account"].tap()
-        XCTAssert(app.buttons["Connect an Agent"].waitForExistence(timeout: 10))
-        app.buttons["Connect an Agent"].tap()
-        XCTAssert(app.buttons["Copy Instructions"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Connect an agent"].waitForExistence(timeout: 10))
+        app.buttons["Connect an agent"].tap()
+        XCTAssert(app.buttons["Copy instructions"].waitForExistence(timeout: 10))
         shot("09-connect")
-        app.buttons["Copy Instructions"].tap()
-        app.navigationBars["Connect an Agent"].buttons["Close"].tap()
+        app.buttons["Copy instructions"].tap()
+        app.navigationBars["Connect an agent"].buttons["Close"].tap()
         sleep(2)
         shot("10-agents")
         app.buttons["Close"].tap()

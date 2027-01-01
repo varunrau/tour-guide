@@ -1994,7 +1994,7 @@
         }
       }
     },
-    "Ask %@ for a Tour" : {
+    "Ask %@ for a tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2226,7 +2226,7 @@
         }
       }
     },
-    "Buy the Full Tour" : {
+    "Buy the full tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2284,7 +2284,7 @@
         }
       }
     },
-    "Buy the Full Tour · %@" : {
+    "Buy the full tour · %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2748,7 +2748,7 @@
         }
       }
     },
-    "Connect an Agent" : {
+    "Connect an agent" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2806,7 +2806,7 @@
         }
       }
     },
-    "Connect Another Agent" : {
+    "Connect another agent" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2922,7 +2922,7 @@
         }
       }
     },
-    "Continue at Stop %lld" : {
+    "Continue at stop %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3154,7 +3154,7 @@
         }
       }
     },
-    "Copy Again" : {
+    "Copy again" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3270,7 +3270,7 @@
         }
       }
     },
-    "Copy Instructions" : {
+    "Copy instructions" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3328,7 +3328,7 @@
         }
       }
     },
-    "Copy Key" : {
+    "Copy key" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3386,7 +3386,7 @@
         }
       }
     },
-    "Copy MCP Address" : {
+    "Copy MCP address" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3618,7 +3618,7 @@
         }
       }
     },
-    "Delete Account" : {
+    "Delete account" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3676,7 +3676,7 @@
         }
       }
     },
-    "Delete Tour" : {
+    "Delete tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3908,7 +3908,7 @@
         }
       }
     },
-    "Download Tours over Cellular" : {
+    "Download tours over cellular" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4256,7 +4256,7 @@
         }
       }
     },
-    "Finish Setting Up Payouts" : {
+    "Finish setting up payouts" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4372,7 +4372,7 @@
         }
       }
     },
-    "Follow Along" : {
+    "Follow along" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5648,7 +5648,7 @@
         }
       }
     },
-    "My Agent Needs a Key Instead" : {
+    "My agent needs a key instead" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6054,7 +6054,7 @@
         }
       }
     },
-    "Open %@ Again" : {
+    "Open %@ again" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6112,7 +6112,7 @@
         }
       }
     },
-    "Open Tour" : {
+    "Open tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7388,7 +7388,7 @@
         }
       }
     },
-    "Preview the Tour" : {
+    "Preview the tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7737,7 +7737,7 @@
         }
       }
     },
-    "Remove from Library" : {
+    "Remove from library" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7853,7 +7853,7 @@
         }
       }
     },
-    "Restore Purchases" : {
+    "Restore purchases" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8143,7 +8143,7 @@
         }
       }
     },
-    "Sales and Payouts" : {
+    "Sales and payouts" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8259,7 +8259,7 @@
         }
       }
     },
-    "Set Up" : {
+    "Set up" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8317,7 +8317,7 @@
         }
       }
     },
-    "Set Up Payouts" : {
+    "Set up payouts" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8375,7 +8375,7 @@
         }
       }
     },
-    "Show as Tickets" : {
+    "Show as tickets" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8607,7 +8607,7 @@
         }
       }
     },
-    "Show on Map" : {
+    "Show on map" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8665,7 +8665,7 @@
         }
       }
     },
-    "Sign Out" : {
+    "Sign out" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9071,7 +9071,7 @@
         }
       }
     },
-    "Start Tour" : {
+    "Start tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10695,7 +10695,7 @@
         }
       }
     },
-    "Try Again" : {
+    "Try again" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10753,7 +10753,7 @@
         }
       }
     },
-    "Try a Sample Tour" : {
+    "Try a sample tour" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10811,7 +10811,7 @@
         }
       }
     },
-    "Try the First Stop" : {
+    "Try the first stop" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12813,7 +12813,7 @@
         }
       }
     },
-    "Back to Extra %lld" : {
+    "Back to extra %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12871,7 +12871,7 @@
         }
       }
     },
-    "Back to Stop %lld" : {
+    "Back to stop %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12929,7 +12929,7 @@
         }
       }
     },
-    "Continue to Stop %lld" : {
+    "Continue to stop %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13103,7 +13103,7 @@
         }
       }
     },
-    "App Icon" : {
+    "App icon" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {

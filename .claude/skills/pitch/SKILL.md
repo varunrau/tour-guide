@@ -23,7 +23,7 @@ Find out who runs the place, such as a museum, a parish, a trust or a city. Find
 
 ## 2. Make the guide
 
-You need the Tour Guide MCP server. Its tools are named like `create_tour` and `invite_place`. If they aren't available, stop. Tell the user to make an agent key in the app (Account, then Connect an Agent), and then to run this in their own terminal:
+You need the Tour Guide MCP server. Its tools are named like `create_tour` and `invite_place`. If they aren't available, stop. Tell the user to make an agent key in the app (Account, then Connect an agent), and then to run this in their own terminal:
 
 `claude mcp add --transport http tour-guide https://tours.varunrau.com/mcp/<their key>`
 

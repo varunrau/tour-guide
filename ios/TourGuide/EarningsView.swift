@@ -20,7 +20,7 @@ struct EarningsView: View {
                             Label("Payouts are set up", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                         } else {
                             Button { setUpPayouts() } label: {
-                                HStack { Label(summary.payoutsStarted ? "Finish Setting Up Payouts" : "Set Up Payouts", systemImage: "banknote"); Spacer(); if working == "payouts" { ProgressView() } }
+                                HStack { Label(summary.payoutsStarted ? "Finish setting up payouts" : "Set up payouts", systemImage: "banknote"); Spacer(); if working == "payouts" { ProgressView() } }
                             }
                             .disabled(working != nil)
                         }
@@ -35,7 +35,7 @@ struct EarningsView: View {
             .listRowBackground(Color.panel)
         }
         .onPaper()
-        .navigationTitle("Sales and Payouts")
+        .navigationTitle("Sales and payouts")
         .refreshable { await load() }
         .task { await load() }
         .failureAlert("That didn’t work", message: $failure)

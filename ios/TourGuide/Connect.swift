@@ -143,7 +143,7 @@ struct ConnectFlow: View {
                                     Text(agent.detail).font(.subheadline).foregroundStyle(Color.soft)
                                 }
                                 Spacer(minLength: 8)
-                                Button(agent == .other ? String(localized: "Set Up") : String(localized: "Add to \(agent.name)")) { add(agent) }
+                                Button(agent == .other ? String(localized: "Set up") : String(localized: "Add to \(agent.name)")) { add(agent) }
                                     .font(.subheadline.weight(.semibold))
                                     .buttonStyle(.bordered).buttonBorderShape(.capsule)
                                     .fixedSize()
@@ -311,7 +311,7 @@ private struct AgentSteps: View {
                 .padding(16)
                 .background(Color.panel, in: .rect(cornerRadius: .card))
                 if agent.link != nil || agent.copies != nil {
-                    Button(agent.link == nil ? "Copy Again" : "Open \(agent.called) Again", systemImage: agent.link == nil ? "doc.on.doc" : "arrow.up.forward.app") {
+                    Button(agent.link == nil ? "Copy again" : "Open \(agent.called) again", systemImage: agent.link == nil ? "doc.on.doc" : "arrow.up.forward.app") {
                         if let text = agent.copies { UIPasteboard.general.string = text }
                         if let link = agent.link { openURL(link) }
                     }
@@ -334,7 +334,7 @@ private struct AgentSteps: View {
                         .padding(12)
                         .background(Color.panel, in: .rect(cornerRadius: .card))
                         if agent == .other {
-                            Button("My Agent Needs a Key Instead", systemImage: "key.fill") { makeKey() }
+                            Button("My agent needs a key instead", systemImage: "key.fill") { makeKey() }
                                 .font(.subheadline.weight(.semibold))
                             Text("For agents that can’t sign in to MCP servers. You’ll get a key to paste into it.")
                                 .note().foregroundStyle(Color.soft)
