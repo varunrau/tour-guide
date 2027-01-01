@@ -191,7 +191,7 @@ function codePage(params: URLSearchParams, agent: string, error = '') {
 <div class="pair" aria-hidden="true"><div class="tile agent">${h(agent.slice(0, 1).toUpperCase())}</div><div class="dots"></div><div class="tile us">${pin}</div></div>
 <h1>Let ${h(agent)} make tours for you</h1>
 <ul class="can"><li><b>✓</b><span>Create, edit and delete your tours</span></li><li class="no"><b>✕</b><span>It can’t see your location or anything else on your phone</span></li></ul>
-<ol class="steps"><li><span>Open Tour Guide on your iPhone</span></li><li><span>Tap your account, then <strong>Connect an Agent</strong></span></li><li><span>Type the code it shows below</span></li></ol>
+<ol class="steps"><li><span>Open Tour Guide on your iPhone</span></li><li><span>Tap your account, then <strong>Connect an agent</strong></span></li><li><span>Type the code it shows below</span></li></ol>
 <form method="post" action="/oauth/authorize">${keep}
 ${error ? `<p class="error" role="alert">${h(error)}</p>` : ''}
 <label for="code">Code from your phone</label>

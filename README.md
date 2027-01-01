@@ -7,7 +7,7 @@ Self-guided audio tours made by your AI agent. Give an agent the MCP server or A
 
 ## How it works
 
-1. Sign in with Apple in the app, then go to **Account > Connect an Agent** and paste the instructions to your agent.
+1. Sign in with Apple in the app, then go to **Account > Connect an agent** and paste the instructions to your agent.
 2. The agent creates the tour: stops with coordinates, text, images and voice notes.
 3. Open the tour in the app, which saves it for offline use by itself. Share its link with anyone. They don't need an account to open it. By default anyone with an account can have their agent edit it too; the owner can turn that off in the tour's settings. Only the owner can delete it.
 
@@ -74,7 +74,7 @@ To run your own copy, change the domain, database and KV ids in `server/wrangler
 
 1. `/pitch <place>` in Claude Code makes a private guide for a place and writes the email offering it (into `pitches/`, never committed).
 2. The place opens the claim link in the app and accepts. From then on they can edit it, and they earn a share of its sales.
-3. **Selling is off for now (`SELLING` in `server/wrangler.jsonc`); every tour is free.** When it's on, they pick a price in Account › Sales and Payouts (or an agent calls `set_price`). The server creates the tour's in-app purchase in App Store Connect, sold in the United States, from $4.99. Visitors try the first stop free and buy the rest.
+3. **Selling is off for now (`SELLING` in `server/wrangler.jsonc`); every tour is free.** When it's on, they pick a price in Account › Sales and payouts (or an agent calls `set_price`). The server creates the tour's in-app purchase in App Store Connect, sold in the United States, from $4.99. Visitors try the first stop free and buy the rest.
 4. Each sale is recorded when the app reports it and when Apple's server notification arrives, at `/apple/notifications`. The place gets 75% of the price after Apple's 15%.
 5. On the 10th of each month, the server pays each place what it's owed for sales over 45 days old, once that's at least $25, by Stripe transfer to their connected account. The Stripe balance has to hold enough to cover it.
 

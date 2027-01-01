@@ -227,7 +227,7 @@ export async function tourPage(env: Env, id: string, lang: string | null = null)
     ${t.stops.length > 1 ? `<nav class="top" aria-label="Stops"><strong>${h(t.title)}</strong>${t.stops.map((s: any, i: number) => `<a href="#stop-${i + 1}" title="${h(s.title)}">${i + 1}</a>`).join('')}</nav>` : ''}
     <div class="intro"><div>${languagesHtml(original, language)}<a class="btn" href="tourguide://t/${t.id}">Open in Tour Guide</a>${tipsHtml(t.tips)}${cover ? `<figure class="cover"><img src="${cover}" alt=""></figure>` : ''}${prose(t.summary)}${audioHtml(intro)}${sourcesHtml(t.sources)}${photosHtml(intro)}${planHtml(t)}</div>
     ${t.stops.length > 1 ? `<ol class="contents">${t.stops.map((s: any, i: number) => `<li><a href="#stop-${i + 1}"><span class="n">${i + 1}</span><span><strong>${h(s.title)}</strong>${s.detail_tour?.stop_count ? `<em>${count(s.detail_tour.stop_count)}</em>` : ''}</span></a></li>`).join('')}</ol>` : ''}</div>
-    ${t.stops.map((s: any, i: number) => stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="#stop-${i + 2}">Continue to Stop ${i + 2}</a>` : '')).join('')}${creditsHtml(t)}${t.stops.length ? '<p class="soft">Map © OpenMapTiles © OpenStreetMap</p>' : ''}`, head, t, language ?? original.language ?? 'en')
+    ${t.stops.map((s: any, i: number) => stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="#stop-${i + 2}">Continue to stop ${i + 2}</a>` : '')).join('')}${creditsHtml(t)}${t.stops.length ? '<p class="soft">Map © OpenMapTiles © OpenStreetMap</p>' : ''}`, head, t, language ?? original.language ?? 'en')
 }
 
 /** A tour for sale shows its first stop here; the rest is in the app. */
@@ -259,7 +259,7 @@ export async function stopPage(env: Env, id: string, stopId: string, lang: strin
   const head = `<meta property="og:title" content="${h(s.title)}"><meta property="og:description" content="${h(plain.slice(0, 200))}">
     ${photo ? `<meta property="og:image" content="${env.ORIGIN}/media/${photo}">` : ''}<meta name="robots" content="noindex">`
   return page(`${s.title} · ${t.title}`, `${previewNote(t)}${s.locked ? lockedNote(t) : ''}<p class="soft">Stop ${i + 1} of ${t.stops.length} in <a href="/t/${t.id}${query}">${h(t.title)}</a></p>
-    <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="/t/${t.id}${query}#stop-${i + 2}">Continue to Stop ${i + 2}</a>` : '')}
+    <a class="btn" href="tourguide://t/${t.id}/${s.id}">Open in Tour Guide</a>${stopHtml(s, i, i + 1 < t.stops.length ? `<a class="on" lang="en" href="/t/${t.id}${query}#stop-${i + 2}">Continue to stop ${i + 2}</a>` : '')}
     <p><a href="/t/${t.id}${query}#stop-${i + 1}">See the whole tour</a></p>`, head, t, language ?? original.language ?? 'en')
 }
 
@@ -279,7 +279,7 @@ export async function claimPage(env: Env, secret: string) {
 /** Where Stripe sends a partner back after they give their payout details. */
 export const payoutsPage = (done: boolean) => page('Payouts · Tour Guide', done
   ? '<h1>You’re set up for payouts</h1><p>Go back to Tour Guide. Your share of each month’s sales is paid about six weeks after the month ends.</p>'
-  : '<h1>That link has expired</h1><p>Go back to Tour Guide and tap Set Up Payouts again.</p>')
+  : '<h1>That link has expired</h1><p>Go back to Tour Guide and tap Set up payouts again.</p>')
 
 /** Cities with tours, each drawn in one of the ticket colours. */
 const CITIES = [['new-york', 'New York', '#ffd23d'], ['granada', 'Granada', '#f6b9a3'], ['sevilla', 'Sevilla', '#f08a24'], ['cordoba', 'Córdoba', '#db2c18'], ['malaga', 'Málaga', '#8fdcf0'], ['london', 'London', '#1c3f94']]
@@ -320,11 +320,11 @@ ${INSTRUCTIONS}
 
 ## Connect
 
-Add \`${env.ORIGIN}/mcp\` as an MCP server (Streamable HTTP). Clients that support MCP's OAuth sign in on their own: a page opens, and the user types in the code that Tour Guide on their phone shows under Account > Connect an Agent.
+Add \`${env.ORIGIN}/mcp\` as an MCP server (Streamable HTTP). Clients that support MCP's OAuth sign in on their own: a page opens, and the user types in the code that Tour Guide on their phone shows under Account > Connect an agent.
 
 In Claude, this link opens the add-connector box with Tour Guide filled in: https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Tours&connectorUrl=${encodeURIComponent(env.ORIGIN + '/mcp')}
 
-Without OAuth you need an agent key. The user makes one in the app under Account > Connect an Agent > Another agent.
+Without OAuth you need an agent key. The user makes one in the app under Account > Connect an agent > Another agent.
 
 - MCP: \`${env.ORIGIN}/mcp\` with header \`Authorization: Bearer KEY\`
 - MCP clients that can't send headers: \`${env.ORIGIN}/mcp/KEY\`. Treat that whole address as a secret.

@@ -134,10 +134,10 @@ describe('tours', () => {
     // They open in place, and lead on to the next stop, rather than to a second tour page.
     expect(html).toContain('Look closer · 2 extras')
     expect(html).toContain('id="stop-1-extra-2"')
-    expect(html).toContain('href="#stop-2">Continue to Stop 2</a>')
+    expect(html).toContain('href="#stop-2">Continue to stop 2</a>')
     expect(html).not.toContain(`href="/t/${inner.id}"`)
     expect(html).not.toContain('<i>Roof')
-    expect(await (await raw('GET', `/t/${outer.id}/${outer.stops[0].id}`)).text()).toContain(`href="/t/${outer.id}#stop-2">Continue to Stop 2</a>`)
+    expect(await (await raw('GET', `/t/${outer.id}/${outer.stops[0].id}`)).text()).toContain(`href="/t/${outer.id}#stop-2">Continue to stop 2</a>`)
     expect(await (await raw('GET', `/t/${inner.id}`)).text()).not.toContain('Look closer')
 
     // No loops, however long, and no missing tours.
@@ -372,7 +372,7 @@ it('shows extras in the tour’s language, and names their photographers', async
   expect(english).toContain('<h3>Up Close</h3>')
   expect(english).toContain('Look closer · 1 extra<')
   expect(english).toContain('Stop 1, extra 1: Ana Ruiz')
-  expect(english).not.toContain('Continue to Stop')
+  expect(english).not.toContain('Continue to stop')
 })
 
 it('shows one stop on its own page', async () => {

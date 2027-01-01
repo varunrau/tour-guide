@@ -163,7 +163,7 @@ struct StopWalk: View {
                 Button {
                     carriesOn = closer.next != nil
                     path.removeLast()
-                } label: { (closer.next.map { Text("Continue to Stop \($0)") } ?? closer.backLabel).playerAction(color, isMain: true) }
+                } label: { (closer.next.map { Text("Continue to stop \($0)") } ?? closer.backLabel).playerAction(color, isMain: true) }
             } else if let extras = stop.extras {
                 Button { lookCloser(at: stop, number: index + 1, extra: nil, from: Closer.button) } label: { Text("Look closer · \(extras.stopCount) extras").playerAction(color) }
                     .opens(Closer.button, in: pictures, corner: .card)
@@ -288,7 +288,7 @@ private struct StopPage: View {
         .overlay(alignment: .bottom) {
             if isPlaying, word != nil, !follows {
                 Button { follows = true; follow() } label: {
-                    Label("Follow Along", systemImage: "text.line.first.and.arrowtriangle.forward").font(.subheadline.weight(.semibold)).padding(.horizontal, 6)
+                    Label("Follow along", systemImage: "text.line.first.and.arrowtriangle.forward").font(.subheadline.weight(.semibold)).padding(.horizontal, 6)
                 }
                 .buttonStyle(.glassProminent)
                 .padding(.bottom, 12)

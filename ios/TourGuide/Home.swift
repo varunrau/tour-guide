@@ -204,13 +204,13 @@ private struct NextTicket: View {
                 }
                 VStack(spacing: 8) {
                     if let agent = agents.first {
-                        Button("Ask \(agent.called) for a Tour") { ask(agent) }.buttonStyle(TicketButtonStyle(fill: .paper, label: .ink))
+                        Button("Ask \(agent.called) for a tour") { ask(agent) }.buttonStyle(TicketButtonStyle(fill: .paper, label: .ink))
                     } else {
-                        Button("Connect an Agent", action: connect).buttonStyle(TicketButtonStyle(fill: .paper, label: .ink))
+                        Button("Connect an agent", action: connect).buttonStyle(TicketButtonStyle(fill: .paper, label: .ink))
                     }
                     if isFirst {
                         Button { store.path = [API.sampleTourID] } label: {
-                            Text("Try a Sample Tour").font(.headline)
+                            Text("Try a sample tour").font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                         }
                     }
@@ -273,9 +273,9 @@ struct TicketMenu: View {
     var body: some View {
         ShareLink(item: listing.shareUrl)
         if listing.isOwner {
-            Button("Delete Tour", systemImage: "trash", role: .destructive, action: delete)
+            Button("Delete tour", systemImage: "trash", role: .destructive, action: delete)
         } else {
-            Button("Remove from Library", systemImage: "minus.circle", role: .destructive, action: remove)
+            Button("Remove from library", systemImage: "minus.circle", role: .destructive, action: remove)
         }
     }
 }

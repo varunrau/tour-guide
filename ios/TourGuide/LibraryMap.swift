@@ -159,7 +159,7 @@ struct LibraryMap: View {
         .buttonStyle(PressStyle())
         .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
         .contextMenu {
-            Button("Open Tour", systemImage: "headphones") { store.path = [tour.id] }
+            Button("Open tour", systemImage: "headphones") { store.path = [tour.id] }
         }
         .accessibilityLabel("\(stop.title), stop \(number) of \(tour.title)")
         .accessibilityHint("Plays this stop")

@@ -16,12 +16,12 @@ struct BuyTourButton: View {
         VStack(spacing: 8) {
             Button { buy() } label: {
                 Group {
-                    if working { ProgressView() } else if let product { Text("Buy the Full Tour · \(product.displayPrice)") } else { Text("Buy the Full Tour") }
+                    if working { ProgressView() } else if let product { Text("Buy the full tour · \(product.displayPrice)") } else { Text("Buy the full tour") }
                 }
             }
             .buttonStyle(TicketButtonStyle(color))
             .disabled(product == nil || working)
-            Button("Restore Purchases") { restore() }.font(.subheadline).disabled(working)
+            Button("Restore purchases") { restore() }.font(.subheadline).disabled(working)
         }
         .task(id: productID) {
             guard let productID else { return }

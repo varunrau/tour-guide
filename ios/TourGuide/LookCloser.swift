@@ -19,7 +19,7 @@ struct Closer: Hashable {
     static let button = "button"
 
     var back: Text { isExtra ? Text("Extra \(number)") : Text("Stop \(number)") }
-    var backLabel: Text { isExtra ? Text("Back to Extra \(number)") : Text("Back to Stop \(number)") }
+    var backLabel: Text { isExtra ? Text("Back to extra \(number)") : Text("Back to stop \(number)") }
 }
 
 extension Stop {
@@ -72,7 +72,7 @@ struct ExtrasScreen: View {
             } else if let failure {
                 ContentUnavailableView {
                     Label("Couldn’t open these extras", systemImage: "exclamationmark.triangle")
-                } description: { Text(failure).note() } actions: { Button("Try Again") { Task { await load() } } }
+                } description: { Text(failure).note() } actions: { Button("Try again") { Task { await load() } } }
             } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .background(Color.paper, ignoresSafeAreaEdges: .all)

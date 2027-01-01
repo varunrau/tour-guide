@@ -45,7 +45,7 @@ struct LibraryView: View {
                 .matchedTransitionSource(id: "account", in: pictures)
                 if !store.shelf.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(showsMap ? "Show as Tickets" : "Show on Map", systemImage: showsMap ? "ticket" : "map") {
+                        Button(showsMap ? "Show as tickets" : "Show on map", systemImage: showsMap ? "ticket" : "map") {
                             withAnimation { showsMap.toggle() }
                         }
                         .contentTransition(.symbolEffect(.replace))
@@ -61,7 +61,7 @@ struct LibraryView: View {
                                     Button(agent == .other ? String(localized: "Your agent") : agent.name, systemImage: agent.symbol) { asking = agent }
                                 }
                             }
-                            Button("Connect Another Agent", systemImage: "plus.circle") { connect() }
+                            Button("Connect another agent", systemImage: "plus.circle") { connect() }
                         }
                     }
                 }
@@ -72,7 +72,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showAccount) { AccountView().navigationTransition(.zoom(sourceID: "account", in: pictures)) }
             .sheet(item: Binding { store.claiming.map(Claim.init) } set: { store.claiming = $0?.id }) { ClaimView(code: $0.id) }
             .confirmationDialog("Delete “\(deleting?.title ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, titleVisibility: .visible, presenting: deleting) { listing in
-                Button("Delete Tour", role: .destructive) { remove(listing) }
+                Button("Delete tour", role: .destructive) { remove(listing) }
             } message: { _ in Text("It will be deleted for everyone, and its link will stop working.") }
             .failureAlert("That didn’t work", message: $failure)
             .task(id: store.isSignedIn) {
